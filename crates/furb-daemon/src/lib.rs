@@ -10,7 +10,7 @@ use crate::{core::{Act, Core, Happened, MOST, Whom, fleet}, faces::Mouth, pool::
 use furb_machine::{At as _, Fault, Result, aside, files::there, held, job, now, opens_many, sign, takes, zone};
 use furb_protocol::{Hello, Line, Place, Told, What};
 use rustix::process::setsid;
-use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, mem, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::Duration};
+use std::{collections::BTreeMap, env, fs, io::{self, Write as _}, os::unix::{fs::{MetadataExt as _, PermissionsExt as _}, net::UnixListener}, path::PathBuf, ptr, sync::{Arc, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::Duration};
 
 mod before;
 mod core;
@@ -95,7 +95,7 @@ pub fn serve(place: Place) -> Result<()> {
   }, |_| ());
   let cores = thread::available_parallelism().map_or(4, usize::from);
   let one = |name| Pool::new(name, 1, 0);
-  let mut shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), packs: one("pack"), stops: one("stop"), starts: one("start"), logins: Arc::default(), recalls: mpsc::channel() };
+  let mut shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), packs: one("pack"), stops: one("stop"), starts: one("start"), logins: Arc::default(), recalls: BTreeMap::new() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
   let mut ways = BTreeMap::<u64, Sender<Line>>::new();
   loop {
@@ -202,8 +202,8 @@ struct Shell {
   starts: Pool,
   logins: Arc<login::Logins>,
   left: Sender<PathBuf>,
-  /// What reads an answer out of a log holds the first, and a removal waits at the second.
-  recalls: (Sender<()>, Receiver<()>),
+  /// What reads an answer out of the log of a session holds the first, and its removal waits at the second.
+  recalls: BTreeMap<String, (Sender<()>, Receiver<()>)>,
 }
 
 impl Shell {
@@ -243,7 +243,7 @@ impl Shell {
           Act::Settings(_) => (&self.sets, Info::default(), false),
           _ => (&self.reads, Info::default(), false),
         };
-        let recalls = matches!(act, Act::Recall { .. }).then(|| self.recalls.0.clone());
+        let recalls = if let Act::Recall { info, .. } = &act { Some(self.recalls.entry(info.id.clone()).or_insert_with(mpsc::channel).0.clone()) } else { None };
         self.there(pool, info, first, move || drop((looks(&site, act, &say), recalls)));
       }
       Act::First(id) => {
@@ -271,9 +271,11 @@ impl Shell {
       }
       Act::Stop { id, name, anew } => self.marks(id, name, "stopped", move |site, id, name| jobs::stop(site, id, name, anew.as_deref())),
       Act::Remove { info, top, whom, key } => {
-        let recalls = mem::replace(&mut self.recalls, mpsc::channel()).1;
+        let recalls = self.recalls.remove(&info.id).map(|(_, reads)| reads);
         self.starts.does("", true, move || aside("remove", move || {
-          recalls.recv_timeout(Duration::from_secs(9)).unwrap_or_default();
+          if let Some(reads) = recalls {
+            reads.recv_timeout(Duration::from_secs(9)).unwrap_or_default();
+          }
           let told = site.remove(&info).map_or_else(|why| Told::refused(key.clone(), why.0), |()| Told::Kept { key: key.clone(), row: 0 });
           // The disk refused it. It is back before he hears so, or his next word finds nothing.
           if site.folder(&info.id).exists() {

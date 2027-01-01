@@ -3314,7 +3314,8 @@ short = '''core | Agents that are removed while they begin leave no folder and n
 model async def one(n):\n  kid = $DOES "begin", "folder": me.cwd, "name": f"kid{n}"})\n  await asyncio.sleep(n / 40)\n  $DOES "remove", "in": kid["id"]})\nawait asyncio.gather(*map(one, range(40)))\nsay("all are gone")
 say Go
 see/60 all are gone
-$ furb begin two; furb run two 'call("furb", {"do": "begin", "folder": me.cwd}); call("furb", {"do": "remove"})'
+$ furb begin two; furb begin four; furb run two 'call("furb", {"do": "begin", "folder": me.cwd}); print("my " + "last"); call("furb", {"do": "remove", "in": "four"}); call("furb", {"do": "remove"})'
+see my last
 wait 3
 holds for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); do test -n "$(sqlite3 ../h/index "select id from session where id = '$one'")" || exit 1; done
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
