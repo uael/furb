@@ -187,4 +187,5 @@ def joins(name, url, code):
   lays(HIS_OWN / name, json.dumps({"url": url, "secret": secret}), 0o600)
   tells(HIS_OWN / name)
 def parts(name):
-  for at in HIS_OWN / name, WAYS / name: at.unlink(missing_ok=True)
+  if (HIS_OWN / name).exists():  # else its way is one that he laid himself
+    for at in WAYS / name, HIS_OWN / name: at.unlink(missing_ok=True)
