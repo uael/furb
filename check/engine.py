@@ -424,7 +424,7 @@ also("A kit that shows nothing leaves no empty row", "if face(name): tell", "tel
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
-  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk = 'x', 0\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")
+  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk, me.old.mark = 'x', None, 6\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")
   w.step("run", "# @ada\nstop('it')\nnames = 7\nN += 1\nprint('his', names, N)\ndel stop")
   assert "his 7 5" in w.past()
   w.load("web", KITS["web"] + "# newer\n")
@@ -434,10 +434,10 @@ def _():
   assert "# 60 more names are in globals()\napple = 5\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == 1 for name in KITS)
   w.say("Go on")
   id = w.last()
-  w.part(id, "del __builtins__, me\nexec(\"page('there')\", {})\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(eight)[:9], type(me.c) is C, f'{me.old}/{await long}/')\n(await long).code\n")
+  w.part(id, "del __builtins__, me\nexec(\"page('there')\", {})\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(eight)[:9], type(me.c) is C, f'{me.old}/{await long}/', me.old.disk, me.old.mark)\n(await long).code\n")
   assert w.all("page") == ["there"]
   w.done()
-  assert "7 8 2.5 p def eight True b/long ran/\n0\n" in w.past(id)
+  assert "7 8 2.5 p def eight True b/long ran/ None 6\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.rpartition("# Who I am")[0]) and told.count("from before\n") == 1
@@ -448,6 +448,7 @@ def _():
 also("A def by exec() keeps its text", '"exec": runs, ', "")
 also("One line that a command wrote loses its line break", "else one, *code", "else text, *code")
 also("So does that of an older furb", "furb.Out: lambda", "0: lambda")
+also("What an agent noted on it crosses too", "x[:]), vars(x))", "x[:]))")
 also("A start shows what the last twenty programs name", "[-20:]", "")
 also("A word of a string names nothing", '"name", 0', '"value", 0')
 also("What a kit gave crosses, also with a newer text", 'furb.kits[at]["settings"] if at in furb.kits else ', "")

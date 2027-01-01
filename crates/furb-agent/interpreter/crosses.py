@@ -139,7 +139,7 @@ HOW = {  # a coroutine and a generator once they ended
   weakref.ref: lambda x: (weakref.ref, (set() if x() is None else x(), x.__callback__)),
   re.Match: lambda x: (matched, (x.re, x.string, x.endpos, x.regs)),
   itertools.count: lambda x: (eval, (repr(x), {"count": itertools.count})),
-  furb.Out: lambda x: (furb.Out, (x.path, x[:], x.disk)),  # one of an older furb loses its line break
+  furb.Out: lambda x: (furb.Out, (x.path, x[:]), vars(x)),  # one of an older furb loses its line break
 } | dict.fromkeys((classmethod, staticmethod), lambda x: (type(x), (x.__func__,))) | dict.fromkeys(map(type, ({}.keys(), {}.values(), {}.items())), lambda x: (getattr(dict, type(x).__name__[5:]), (gc.get_referents(x)[0],)))
 
 class Pickler(pickle.Pickler):
