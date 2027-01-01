@@ -2179,11 +2179,11 @@ def said_later(hand):
   h = hand(); h.begin("write", "a.py", "x", by=h.replies('await write("a.py", """\nsay("It stands in a file")\n""")\n')); h.rest(2).shows('say("It stands', no=["Will say"])
   h = hand(); one = h.replies('say("The fault was a missing await in (load. Now the tests.")\nawait bash("make")\n'); h.speaks("The fault was a missing await in (load. Now the tests.", by=one); h.tells().bash("make", one, 2); h.rest(2); assert h.page.index("The fault") < h.page.index("make")
 
-@law((Window, 'table(*below, wide) if', 'table(*below) if'), (Window, 'says and', '0 and'), (Window, '> 24]', '> 0]'), (Window, 'if letters(cells[at]).strip()', ''))
+@law((Window, 'table(*below, wide) if', 'table(*below) if'), (Window, 'says and', '0 and'), (Window, '(w > 24)', '1'), (Window, '(w > 0)', '1'), (Window, 'if letters(cells[at]).strip()', ''))
 def tables_have_room(hand):
   """In a narrow window a column of sentences stands below each row of a table, with its head, so no name is broken in two."""
-  for wide in (50, 120):
-    h = hand(wide=wide).says("| Package | Was | Left out |\n|---|---|---|\n| compression | 1.7.4 | it rejects the route of the server and one more |\n| dotenv | 16.0.3 | |", "main").rest(2)
+  for wide in (40, 120):
+    h = hand(wide=wide).says("| Package | Left out |\n|---|---|\n| compression | it rejects the route of the server and one more |\n| dotenv | |\n| marked | |", "main").rest(2)
     assert ("Left out" in h.line("Package")) == (wide > 99) and h.page.count("Left out") == 1, h.page
   h = hand(wide=55).says("| Measure | Tasks solved, by the furb of now | Goal of the day |\n|---|---|---|\n| easy | 29 of 30 | 30 |\n| hard | 1 of 30, an earlier form of it | 20 |\n| long | 12 of 30 | 20 |", "main").rest(2); assert "29 of 30" in h.line("easy"), h.page
 
