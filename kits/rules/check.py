@@ -109,9 +109,12 @@ def stays(w):
 
 def changes(w):
   """What others change in a file that the agent read comes with the next word, before a model is asked, and its own change does not"""
+  w.put("deep/er/a.txt", "one\r\ntwo\n")
+  w.do_read = lambda id, what, *_: ([what, "one\r\ntwo\n"], None)  # as furb gives one with mixed line ends
   w.go("t = await read('deep/er/a.txt', span())")
+  del w.do_read
   assert "It changed" not in w.go("@Hello")
-  w.put("deep/er/a.txt", "one\n2\n")
+  w.put("deep/er/a.txt", "one\r\n2\n")
   got = w.go("@Go on")
   assert "+2" in got and "+one" not in got and any("+2" in text for _, text in w.sent[-2:])
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nt = await read('er/a.txt')\nawait write(t.replace('2', '3'))")
@@ -215,15 +218,17 @@ def one_model(w):
   w.step("set", "me.model = 'codex/gpt-6-sol'")
   w.put("home/.agents/AGENTS.opus.md", "Opus other")
   w.put("deep/low/AGENTS.opus.md", "Low other")
-  w.put("AGENTS.haiku.md", "Haiku rule")
+  w.put("deep/low/AGENTS.luna.md", "Luna rule")
   w.say("Go on")
   w.go("1")
-  assert not [one for one in ("Opus other", "Low other", "Haiku rule") if one in w.past()], w.past()
+  w.put("AGENTS.haiku.md", "Haiku rule")
+  w.go("await rules()")
   for at in w.folder.parent, w.folder:
     w.step("set", f"me.cwd = {str(at)!r}")
     w.say("Go on there")
     w.go("1")
-  assert w.past().count("of one: ./AGENTS.haiku.md\n") == w.past().count("of one: ") == 1, w.past()
+  assert not [one for one in ("Opus other", "Low other", "Haiku rule") if one in w.past()], w.past()
+  assert re.findall(r"AGENTS\.(\w+)", str(re.findall("of one: .*", w.past()))) == ["luna", "haiku"], w.past()
   w.go("forget()")
   assert "Sol rule" in w.past() and "other_models = ['./home/.agents/AGENTS.opus.md', './AGENTS.haiku.md', './AGENTS.high.md']" in w.past(), w.past()
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nforget()")
@@ -232,13 +237,13 @@ def one_model(w):
   assert not {*efforts} - {*re.findall("[a-z]+", re.search(r'"/\((.*?)\)\$"', (w.kits["rules"] / "agent.py").read_text())[1])}
 
 prove("kits/rules", {
-  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("[*others, *me.read_rules]", "others"), ("me.others = others + more", "pass"), ("|persistent)", ")")],
+  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("[*me.others, *me.read_rules]", "me.others"), ("me.others += more", "pass"), ("  await _rules()\n  for", "  me.others = await _rules()\n  for"), (", *sum(map(up, wrote), [])", ""), ("|persistent)", ")")],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],
   holds: [('for path in [*[path for path in rules if', 'for path in [*[path for path in () if'), ("me.near[at] is None or ", ""), ("me.near.get(at) is not None or ", ""), ("0 if known else", ""), ("* 2 > max", "* 0 > max"), ("* 2 > max", "* 2 > min"), (' and row[0] != "#"', ""), ("loop.row if twin and", "loop.row if 0 and"), ("(text, os.path.realpath(os.path.dirname(path)))", '(text, "")'), ("had = any(", "had = 0 and any(")],
   stays: [("*sum(near.values(), [])]", "]"), ("max(me.ran, int(reply[5:]))", "int(reply[5:])"), ("if one not in me.read_rules]", "]"), ("for path in last if os.path.isfile(full(path))]", "for path in last]")],
-  changes: [("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
+  changes: [('value[-1].replace("\\r\\n", "\\n")', "value[-1]"), ("path := _full(value[0])", "path := value[0]"), (" or me.checked > asked", ""), ('re.sub("^~(?=/)", me.places[0], path)', "path")],
   beside: [("if me.files.get(path) is had[path]", "if 1"), ("if value[2:]", "if 0")],
   rule: [('"~/.pi/agent/AGENTS.md", ', ""), ('"~/.config/opencode/AGENTS.md", ', ""), ("paths:", "path:"), (", recursive=True", ""), ("me.checked > 60", "me.checked > 6000"), ("if one in both", "if 0"), ("time.sleep(0.3)", "pass"), ("else before if", "else {} if"), ("more <= {*files", "{parts[0]} <= {*files")],
 }, files=FILES)

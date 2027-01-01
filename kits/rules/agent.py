@@ -3,7 +3,7 @@ import hashlib, posixpath, shlex
 def FIRST(): return _reads(True)  # the files of rules that hold in all folders
 def HERE(): return _reads(False)  # those of this folder and the ones above
 async def _reads(his):
-  await _rules()
+  me.others = await _rules()
   whole, heads, odd = [], [], []
   for path, (text, _, parts) in me.read_rules.items():
     if line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]: continue  # it came behind the cut
@@ -27,13 +27,16 @@ async def rules():
 async def _rules():
   if last := [files or () for at, files in me.near.items() if not (_full(".") + "/").startswith(at.rstrip("/") + "/")][-2:]: me.wrote_last = [*dict.fromkeys(sum(map(list, last), []))]  # one in three is never named again before the next cut
   me.near = {}
-  me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in (await _look({}))[0].items()}
+  me.others += me.read_rules
+  new, _, others = await _look({})
+  me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in new.items()}
+  return others
 
 async def _look(rules):
   files = {path: hashlib.sha256(text.strip().encode()).hexdigest() for path, (text, _) in me.files.items()}
-  new, changed, near, me.others, me.wrote_last, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files, await _own(), me.wrote_last])
+  new, changed, near, others, me.wrote_last, *me.places = await call("look", "rules", "now", [me.cwd, [*me.near], settings["files"], {path: parts for path, (*_, parts) in rules.items()}, files, await _own(), me.wrote_last])
   me.near.update(near)
-  return new, changed
+  return new, changed, others
 
 async def _own():
   """The names of the model without its effort, as -codex-gpt-6-sol-, and of a short one what it stands for now, as -opus- -claude-opus-5-6-."""
@@ -83,7 +86,7 @@ async def _ended(id, value, error, *_):
   a = calls.get(id)
   if value and getattr(a, "made", 0) is Text and a.show and a.program not in ("first-first", "first-here"):
     me.files.pop(path := _full(value[0]), None)
-    me.files = dict([*me.files.items(), (path, (value[-1], a.program or id))][-50:])
+    me.files = dict([*me.files.items(), (path, (value[-1].replace("\r\n", "\n"), a.program or id))][-50:])
     if value[2:]: start(_changed)  # somebody else wrote there too
   if loop.time() - me.checked > 60: start(_tells)
   if id[:5] == "reply" and not error:
@@ -109,10 +112,10 @@ async def _tells(at=""):
     me.checked = loop.time()
     there = {who.split()[-1] for who, _ in transcript}
     me.files = {path: one for path, one in me.files.items() if one[1] in there}  # what a cut took away is no news
-    had, others = {**me.files}, me.others
-    new, changed = await _look(me.read_rules)
-    more = [one for one in me.others if one not in [*others, *me.read_rules]]
-    me.others = others + more  # each is told once, also when /model or me.cwd takes it away and back
+    had = {**me.files}
+    new, changed, others = await _look(me.read_rules)
+    more = [one for one in others if one not in [*me.others, *me.read_rules]]
+    me.others += more  # each is told once, also when /model or me.cwd takes it away and back
     if more: tell("rules", f"New notes on other models, to read before you begin or ask an agent of one: {', '.join(map(_short, more))}")
     for path, (text, own, parts) in new.items():
       known = own if path in me.read_rules else any(text in said for _, said in transcript[:me.sent])

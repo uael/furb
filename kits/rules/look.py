@@ -3,7 +3,7 @@ import glob, hashlib, os, re, time
 
 def read(path):
   try:
-    with open(os.path.expanduser(path), encoding="utf-8", errors="replace") as file: return file.read()
+    with open(os.path.expanduser(path), encoding="utf-8", errors="replace", newline="") as file: return file.read().replace("\r\n", "\n")
   except OSError: return ""
 
 def digest(text): return hashlib.sha256(text.strip().encode()).hexdigest()
@@ -32,7 +32,7 @@ def now(cwd, wrote, names, rules, files, own="", last=()):
   if any(not read(path) for path, had in {**files, **rules}.items() if had not in ({}, digest("")) and (path in rules or os.path.isfile(full(path)))): time.sleep(0.3)  # one that is written anew is empty for a moment
   nearest = lambda folder: there(folder) if plain(folder) or (over := os.path.dirname(folder)) == folder else nearest(over) + there(folder)  # what one model has there hides no rule of all above
   above, seen = up(full(cwd)), {}
-  others = [path for folder in [full("~/.agents"), *above] for path in notes(folder, False)]
+  others = [path for folder in dict.fromkeys([full("~/.agents"), *above, *sum(map(up, wrote), [])]) for path in notes(folder, False)]
   near = {one: nearest(one) for one in [*wrote, above[0]]}  # the folders above each one, never those below
   at, had = {}, {}  # each file once, by the name that the agent knows, and what it holds before a copy of that
   for path in [*[path for path in rules if path not in notes(os.path.dirname(full(path)), False)], "~/.agents/AGENTS.md", *there(full("~/.agents")), "~/.claude/CLAUDE.md", "~/.codex/AGENTS.md", "~/.pi/agent/AGENTS.md", "~/.config/opencode/AGENTS.md", *sum(map(there, above[::-1]), []), *sum(near.values(), [])]: at.setdefault(place(path), full(path))
