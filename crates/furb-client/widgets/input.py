@@ -152,6 +152,7 @@ def unsays(*_):
   if s := waits_still(): fills(s.text); send("back", row=s.row, then=lambda _, w: w and notice(f"it has already been read: {w}", "warn"))
 def older_line(step):
   """Go through what he sent that holds what he typed, and his draft at its end."""
+  if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)
   if step > 0 and not draft.text and not draft.back:
     if way_ := [s for s in sent.values() if s.line["do"] == "say" and s.line["in"] == view.id]:  # back once it is there, or goes out twice
       way_[-1].then = lambda got, why, to=way_[-1].line: fills(to["text"]) if why else draft.text or to["in"] != view.id or older_line(1)
@@ -573,7 +574,6 @@ def sends(took=False):
     if not guess and not (isinstance(w, dict) and w["must"]) if at[0] == "/" else isinstance(at[0], dict) and (low[-1:] == " " or w["type"].strip("'\"") == "folder"): sends(True); hand.ran = draft.text, me.now
     return
   does_, to = aims()
-  if moving.of == view.id and not to: return goes_later("/run " * draft.python + said) if said else None
   if draft.python and does_ != "goes": return runs_it(to)
   if q and (hasty(q) or does_ not in ("answer", "words")): q = None  # what he had begun before it came is a message
   goes_on()
@@ -601,8 +601,7 @@ def sends(took=False):
   shuts_rows()
   shows_older(0)
   to_end()  # what he sent stands at the end, with its answer
-  if slash: order(said)
-  else: send("say", text=said)
+  hands_on(False, said)
 draws("lacks")(lambda _, line: why_not(line))
 def why_not(line):
   """Why a line that begins with a slash cannot run as it stands, or nothing."""
@@ -629,7 +628,7 @@ def runs_it(to):
   empties(f"/run {whole().strip()}")
   if to: [run(said.strip(), id, lambda _, why: why and notice(f"failed in {to['name']}: {why}", "bad", 30)) for id in to["says"]]; return notice(f"runs in {to['name']}")
   to_end()
-  run(said.strip())
+  hands_on(True, said.strip())
 @on("not taken")
 def _(line_, why):
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)

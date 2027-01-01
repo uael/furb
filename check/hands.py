@@ -470,7 +470,7 @@ def begins_beside(hand):
     h.rest(); assert h.draft == "typed" and bool(h.of("remove")) == (not old and not talk), h.draft
     if old or talk: h.goes("main"); assert h.draft == old
 
-@law((Views, 'bool(far_ or setting("machines"))', '1'), (Views, "elif away:", "elif 0:"), (Views, "if else_ and re.search(", "if 0 and re.search("), (Views, 'order(line) if an_order(line) else send("say", text=line)', "pass"), (Input, "if moving.of == view.id and not to: ", "if 0: "), (Views, "if at_of(s) == at: "), (Views, "else name + at_of(in_view())", "else name"), (Views, '2 * (parts_[0][0] == "machine")', "0"), (Views, "* (not self.sought)"), (Views, '.removesuffix(f"@{far_}")'))
+@law((Views, 'bool(far_ or setting("machines"))', '1'), (Views, "elif away:", "elif 0:"), (Views, "if else_ and re.search(", "if 0 and re.search("), (Views, "if at_of(s) == at: "), (Views, "else name + at_of(in_view())", "else name"), (Views, '2 * (parts_[0][0] == "machine")', "0"), (Views, "* (not self.sought)"), (Views, '.removesuffix(f"@{far_}")'))
 def picks_machine(hand):
   """He picks the machine in the row of the input, once he has a second one. His draft goes there with what he typed and sent meanwhile, one that is away says so, and one that can't have his folder begins in his home. A new session stays on the machine in view."""
   def with_two(**how):
@@ -484,22 +484,50 @@ def picks_machine(hand):
   h = with_two(); h.me.wide = 100; h.stands("far", name="main@box", at="box").stands("lone", folder="/home/ada/lone", top="/home/ada/lone").knows(1); h.goes("far"); h.step(["size", 100, 40]).shows("box ▾", "room ▾", "main ▾", no=["main@box ▾"]).press("room ▾"); h.shows("Start on box in", "~/room", no=["~/lone"])
   h.key("esc").press("box ▾"); h.shows("Start on").types("this").shows("this machine", "start there", no=["current"]).key("esc", "esc"); h.gives["begin"] = h.brief("far"); h.key("ctrl+n"); assert h.of("begin")[-1]["name"] == "@box"
 
-@law((Views, "said, open_ = whole(), keys.on", "pass"), (Views, 'if not is_bare(): was = ""; fills("")', "pass"), (Views, "said.removeprefix(sent_[-1][0]).lstrip() if sent_ else said", '""'), (Views, 'said = was = "" if moves else was; ', ""), (Views, "keys.on = moving.sends, \"\", open_", 'keys.on = moving.sends, "", ""'), (Views, 'if model and "nobody', 'if 0 and "nobody'), (Views, 'getattr(a, "code", "").strip()', '(getattr(a, "did", "") or "")'), (Input, " or in_view().get(\"at\") and not fresh()"), (Input, "moving.of == view.id and not to", "moving.of and not to"))
+def to_box(hand, does=lambda h: 0, to="box", **how):
+  """A new session on another machine is on its way with the draft `red door`: the window, what it asked to begin, and what brings the session."""
+  h = hand(**{"wide": 100} | how); h.me.settings = h.settings = [*h.settings, setting("machines", "Machines", "list of text", [to])]; does(h)
+  hears, late = h.hears, []; h.hears = lambda line: late.append(line) or [] if line["do"] == "begin" else hears(line)
+  h.rest().types("red door").press("this machine ▾"); h.types(to).rest().enter(); assert late[-1]["name"] == f"@{to}"
+  def comes(): h.stands("new", name=f"main@{to}", at=to); h.hears = hears; h.told(given={"key": late[-1]["key"], "value": h.brief("new")}); h.rest(); return h
+  return h, late, comes
+def words_out(h): return [(one["in"], one.get("text") or one["code"]) for one in h.said if one["do"] in ("say", "run")]
+@law((Views, "said, open_, modes = whole(), keys.on,", "_, _, modes = whole(), keys.on,"), (Views, 'was * is_bare()', "was"), (Views, 'draft.other = draft.aside = None; fills("")', "pass"), (Views, "row=row", "row=0"), (Views, 'said = was = "" if moves else was', "pass"), (Views, 'keys.on = "", open_', 'keys.on = "", ""'), (Views, 'if model and "nobody', 'if 0 and "nobody'), (Views, 'getattr(a, "code", "").strip()', '(getattr(a, "did", "") or "")'), (Input, " or in_view().get(\"at\") and not fresh()"))
 def moves_whole(hand):
   """While a new session on another machine is on its way, all that he does stays his: what he sent goes out there and what he typed since stands in the input, a list that he opened stays, another session goes its own way, and one in which another window of his spoke is not removed."""
-  def on_its_way(does=lambda h: 0, **how):
-    h = hand(wide=100, **how); h.me.settings = h.settings = [*h.settings, setting("machines", "Machines", "list of text", ["box"])]; does(h)
-    hears, late = h.hears, []; h.hears = lambda line: late.append(line) or [] if line["do"] == "begin" else hears(line)
-    h.rest().types("red door").press("this machine ▾"); h.types("box").rest().enter(); assert late[0]["name"] == "@box"
-    def comes(): h.stands("new", name="main@box", at="box"); h.hears = hears; h.told(given={"key": late[-1]["key"], "value": h.brief("new")}); h.rest(); return h
-    return h, late, comes
   says = lambda h: [(one["in"], one["text"]) for one in h.of("say")]
-  h, _, comes = on_its_way(); h.enter(); h.shows("goes out once box answers"); h.key("super+a", "backspace"); h.types("blue door").press("room ▾"); assert "Start" in h.page; comes(); assert says(h) == [("new", "red door")] and h.draft == "blue door" and [one["in"] for one in h.of("remove")] == ["main"]; h.sees("Start on box in")
+  h, _, comes = to_box(hand); h.enter(); h.shows("goes out once box answers"); h.key("super+a", "backspace"); h.types("blue door").press("room ▾"); assert "Start" in h.page; comes(); assert says(h) == [("new", "red door")] and h.draft == "blue door" and [one["in"] for one in h.of("remove")] == ["main"]; h.sees("Start on box in")
   h = hand(wide=100).stands("far", name="main@box", at="box", project="q", folder="/home/ada/far", top="/home/ada/far").knows(1).goes("far"); h.says("Hi", to="far"); h.rest(); assert "main@box" in (top := next(row for row in h.page.split("\n") if row.strip())), top
-  h, _, comes = on_its_way(); h.says("a task", "@ada"); comes(); assert not h.of("remove") and h.draft == "red door" and h.goes("main").draft == ""
-  h, _, comes = on_its_way(); h.goes("two"); h.sends("over here"); assert says(h) == [("two", "over here")]; comes(); assert not h.of("remove") and h.goes("main").draft == "red door"
-  h, late, comes = on_its_way(lambda h: h.sends("/effort high")); assert late[0]["model"] == "opus/high", late
+  h, _, comes = to_box(hand); h.says("a task", "@ada"); comes(); assert not h.of("remove") and h.draft == "red door" and h.goes("main").draft == ""
+  h, _, comes = to_box(hand, lambda h: (h.makes("printed", name="first-first", text="x"), h.tells())); last = h.view.talk.last; comes(); assert last and h.of("remove")[0]["row"] == last, h.of("remove")
+  h, _, comes = to_box(hand); h.goes("two"); h.sends("over here"); assert says(h) == [("two", "over here")]; comes(); assert not h.of("remove") and h.goes("main").draft == "red door"
+  h, late, comes = to_box(hand, lambda h: h.sends("/effort high")); assert late[0]["model"] == "opus/high", late
   h.told(refused={"key": late[0]["key"], "why": "nobody here answers for the model 'opus/high'"}); assert late[1]["model"] == ""; h.shows("box has no account for"); comes(); assert h.draft == "red door"
+
+@law((Window, "hands_on(False, line)", 'run(line)'), (Window, "= [*later.sends, [python, said]]", "= [*[each for each in later.sends if each[1] != said], [python, said]]"), (Window, "run(said) if python", "order(said) if python"), (Window, "moving.of == view.id\n", "bool(moving.of)\n"), (Window, "and not doors.get((\"command\", name[1])): return", "and not doors.get((\"command\", name[1])): later.sends = [*later.sends[1:], later.sends[0]]; break"),
+  (Views, "if moves: moving.of = \"\"; later.moves", "moving.of = \"\"; later.moves"), (Views, "gives_back() if later.moves and moving.of != view.id else ", ""), (Views, 'sent_ = had["later"]["sends"]; note(', 'note('), (Views, ' if k != "later"})'), (Views, 'goes(folder or in_view().get("folder") or me.folder, other)', "goes(folder, other)"), (Views, "room_ - 8 - min(6, measured(own_))", "16"), (Views, '*[[False, f"/model {chosen_()}"]] * (chosen_() not in ("", model)), ', ""), (Views, "for k, v in modes.items(): draft[k] = v", "pass"), (Views, "draft.held if draft.back else whole()", "whole()"), (Views, "and not now_: switch()", "and not now_: pass"), (Input, "if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)", "pass"))
+def sent_meanwhile(hand):
+  """What he sends while a new session on another machine is on its way goes out there once and in its order: messages, commands and Python. A machine that never answers, a closed window or another session loses and doubles none of it."""
+  h, _, comes = to_box(hand); h.key("ctrl+y").types("for n in [1]:").enter(); assert h.draft == "for n in [1]:\n  ", h.draft
+  h.key("super+a", "backspace").types("print(42)").enter(); assert not h.draft; h.types("x = 1"); comes(); mine = h.own["state"]("draft"); assert [(one["in"], one["code"]) for one in h.of("run")] == [("new", "print(42)")] and (h.draft, mine.python, mine.other) == ("x = 1", True, "red door"), (h.said, mine)
+  h, _, comes = to_box(hand); h.key("super+a", "backspace"); [h.sends(said) for said in ("go", "go", "go on")]; h.shows("All 3 that you sent go out once box answers"); comes(); assert words_out(h) == [("new", "go"), ("new", "go"), ("new", "go on")] and not h.draft; h.sees(no=["once box"])
+  h, _, comes = to_box(hand, commands=ALLOW("bob")); h.key("super+a", "backspace"); h.sends("/allow bob read").sends("go"); comes(); assert not words_out(h), h.said; h.state("new", commands=ALLOW("bob")).rest(); assert [said[:5] for _, said in words_out(h)] == ["allow", "go"], h.said
+  h = hand(); h.own["his"](h.order, "/allow bob read"); h.sends("go"); assert not words_out(h); h.state(commands=ALLOW("bob")).rest(); assert [said[:5] for _, said in words_out(h)] == ["allow", "go"], h.said
+  for fails in 1, 0:
+    h, late, _ = to_box(hand); h.enter().sends("two").types("three")
+    if fails: h.told(refused={"key": late[0]["key"], "why": "box doesn't answer"}); h.shows("no session starts", no=["once box"])
+    else: h.rest(); h = h.beside()
+    h.shows("it is back in the input", no=["Python behind"]); assert h.draft == "red door\n\ntwo\n\nthree" and not words_out(h), h.draft; h.enter(); assert len(words_out(h)) == 1
+  h, late, _ = to_box(hand); h.key("ctrl+y").types("print(42)").enter().key("ctrl+y").key("super+a", "backspace"); h.told(refused={"key": late[0]["key"], "why": "no"}); assert h.draft == "print(42)" and h.own["state"]("draft").python
+  h, late, _ = to_box(hand); h.enter().key("ctrl+y").types("print(42)").enter(); h.told(refused={"key": late[0]["key"], "why": "no"}); h.shows("the words behind")
+  h, late, _ = to_box(hand); h.enter().key("up"); assert h.draft == "red door"; h.types("s").enter(); h.key("up", "up"); h.told(refused={"key": late[0]["key"], "why": "no"}); assert h.draft == "red doors", h.draft
+  h, late, _ = to_box(hand); h.enter().types("red").key("up"); assert h.draft == "red door"; h.told(refused={"key": late[0]["key"], "why": "no"}); assert h.draft == "red door\n\nred", h.draft
+  h, _, comes = to_box(hand); h.enter().goes("two"); h.sends("here"); comes(); assert h.goes("main").draft == "" and words_out(h) == [("two", "here"), ("new", "red door")], h.said
+  def beside(h): h.stands("far", folder="/home/ada/other", top="/home/ada/other").knows(1); h.goes("far"); h.says("Hi", to="far"); h.rest(); first.append(h); h.hears, had = lambda line: first.append(line) or [] if line["do"] == "begin" else had(line), h.hears; h.key("ctrl+n").goes("main")
+  first = []; h, late, comes = to_box(hand, beside); h.told(refused={"key": first[1]["key"], "why": "no"}); h.enter(); assert not words_out(h); comes(); assert words_out(h) == [("new", "red door")]
+  h = hand(); late, hears = [], h.hears; h.hears = lambda line: late.append(line) or [] if line["do"] == "begin" else hears(line); h.sends("/effort high").sends("/new @box"); h.stands("far", folder="/home/ada/other").goes("far"); h.told(refused={"key": late[0]["key"], "why": "nobody here answers for the model 'opus/high'"}); assert late[1]["folder"] == late[0]["folder"], late
+  h, _, comes = to_box(hand); h.key("super+a", "backspace").sends("go"); h.own["his"](h.takes_model, "swift"); comes(); assert ["swift" in said for _, said in words_out(h) if _ == "new"] == [True, False], h.said
+  h, _, comes = to_box(hand, to="a-machine-of-letters", wide=70, does=lambda h: h.sends("/effort high")); h.shows("room ▾")
 
 @law((Work, 'writes_[20000:],', '"",'), (Work, ' and a.wrote is not None'), (Window, 'spoke or self.'))
 def card_as_written(hand):
@@ -1936,7 +1964,7 @@ def app_full(hand):
   h.accounts(["week", 0.93, 9], ["free", 0, 9]).says("Go"); assert "93%" in side() and "fills with" in side() and "free" not in side()
   h = hand(used=100000, **APP).sends("/context"); assert "50% full" in str(h.parts()) and "50% of 200k" in side(); h.sends("/sessions")
 
-@law((Views, " * is_bare()"), (Views, ' and (folder or not said.strip())'))
+@law((Views, "view.id * is_bare()", "view.id"), (Views, ' and (folder or not said.strip())'))
 def makes_place(hand):
   """A new session takes the place of one in which nobody spoke, but for one that holds his draft."""
   for said, row in ("", ""), ("half", ""), ("", "Go"):

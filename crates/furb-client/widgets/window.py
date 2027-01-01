@@ -1189,7 +1189,7 @@ class Talk:
     self.first = self.last = self.ordered = 0  # ordered: so many things of its log stand in their order
     self.whole = self.asking = self.come = False
     self.half, self.kept = None, {}  # the text that the network cut last, and by the key of one that said it again the key it took over
-    self.orders, self.holds, self.greens = [], {}, {}  # typed before it knew any, pauses by name, the last good check by program
+    self.holds, self.greens = {}, {}  # pauses by name, the last good check by program
   @property
   def name(self): return self.state.get("name") or stands.get(self.id, {}).get("name", "")
   def itself(self, ask_):
@@ -1597,6 +1597,20 @@ def as_call(c, rest):
     return said if re.fullmatch(r"-?\d+(\.\d+)?", said) and every[name].get("type") != "str" else repr(said)
   words_ = [*[typed_(*each) for each in got.items()], *[f"{name}={typed_(name, said)}" for name, said in named.items()]]
   return f"{c['name']}({', '.join(words_)})", [name for name, w in every.items() if w.get("must") and name not in {**got, **named}]
+moving = types.SimpleNamespace(of="", at="")  # the session whose draft goes to a new one in this window, and on which machine
+later = state("later", sends=[], moves=False)  # what he sent and its session can't take yet, each as whether it is Python and its words, and whether it is for another machine
+def hands_on(python, said):
+  """What he sends goes out in its order. It waits while its session is on its way to another machine, or behind a command that no session knows yet."""
+  later.sends, later.moves = [*later.sends, [python, said]], moving.of == view.id
+  goes_next()
+  if n := len(later.sends): notice((f"All {n} that you sent go" if n > 1 else f"{short(' '.join(said.split()), 30)} goes") + f" out once {moving.at or me.at or 'this machine'} answers" if later.moves else f"{short(' '.join(later.sends[0][1].split()), 30)} waits until the session has started", "dim", 1e9 if later.moves else 8, "sends")
+def goes_next():
+  while later.sends and not later.moves:
+    python, said = later.sends[0]
+    name = not python and an_order(said)
+    if name and not commands() and not doors.get(("command", name[1])): return
+    later.sends = later.sends[1:]
+    run(said) if python else order(said) if name else send("say", text=said)
 def commands(): return knows("commands", [])
 def order(line):
   """Do a line with a slash: a command of the window, or of a kit, which runs in the session."""
@@ -1606,7 +1620,7 @@ def order(line):
   if own := doors.get(("command", name)):
     got, named = words(own[-1][1], rest)
     return guarded(own[-1][0], f"/{name}", lambda: own[-1][1](*got, **named))
-  if not commands(): view.talk.orders.append(line); return notice(f"/{name} waits until the session has started", "dim")
+  if not commands(): return hands_on(False, line)
   if why := show("lacks", line): return notice(why, "warn", of="order")
   run(as_call(next(c for c in commands() if c["name"] == name), rest)[0])
 
@@ -1626,7 +1640,7 @@ def hears(said):
       if x["id"] in left: return  # it was on its way
       t = talks.setdefault(x["id"], Talk(x["id"]))
       t.stand(x)
-      if x["commands"] and is_here(x): those, t.orders = t.orders, []; [his(order, line) for line in those]
+      if x["commands"] and is_here(x): his(goes_next)
       if me.opens in (x["id"], x["name"]) and me.opens: me.opens = ""; goes_to(x["id"])
     case "rows" if x["in"] not in left: pages(x)
     case "grows" if x["in"] in talks: talks[x["in"]].grows(x["name"], x["from"], x["text"], x.get("thinks", False))
