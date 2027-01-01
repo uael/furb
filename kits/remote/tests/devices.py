@@ -72,7 +72,7 @@ class Desk(World):
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
-    toml.write_text('machines = ["mini"]\n' + toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
+    toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
     self.context = browser.new_context(**phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
     self.page = self.context.new_page()
     self.page.set_default_timeout(120_000)
@@ -706,6 +706,7 @@ Server(("::1", door.PORT), door.Site).serve_forever()
 @law("every=every, to=lives_here())", "every=every)", "window.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
 @law('Door(said["url"]).asks(f"/joined', 'str(f"/joined', "door.py")
+@law("raise Shut(WHY[502])", "raise", "way.py")
 def fleet(w):
   """Another computer of his joins with no code and no ssh, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps says so, and one that he removes stays away"""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
@@ -735,8 +736,10 @@ def fleet(w):
       w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
       w.steps("key esc", "key esc")
       w.steps("key esc", "key esc")
+    finally: door.send_signal(signal.SIGSTOP)
+    try: w.steps("see/60 away since")
     finally: door.kill()
-    w.steps("see/60 away since", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key delete", "gone/30 open furb there", "wait 8", "gone open furb there")
+    w.steps("see/60 /remote is off there", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key delete", "gone/30 open furb there", "wait 8", "gone open furb there")
     if not json.loads((w.home / "remote/machines/mini").read_text()).get("parted"): raise Red("what he removed comes back by itself")
 
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and another computer behind its https

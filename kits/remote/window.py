@@ -52,11 +52,12 @@ def _(below):
   return [(name, free(m), bool(m["why"])) if (m := those.get(name)) else (name, *more) for name, *more in below()]
 def goes_there(name): do("becomes", ["furb", "--at", name])
 press("machine", tip="click to open furb there")(goes_there)
-def adds(name, on=True):
-  """furb itself then links with it: its sessions stand in his list, and his agents work there."""
+def unnames(name):
+  """Where /config names it."""
   def takes(got, why):
-    had = next((k["value"] for k in got["keys"] if k["key"] == "machines"), None) if got else []
-    notice(why, "bad", 20) if why else send("set", "", lambda _, why: why and notice(why, "bad", 20), name="machines", value=[*(one for one in had or [] if one != name), *[name] * on], place="person")
+    had = next((k["value"] for k in got["keys"] if k["key"] == "machines"), None) or [] if got else []
+    if why: notice(why, "bad", 20)
+    elif name in had: send("set", "", lambda _, why: why and notice(why, "bad", 20), name="machines", value=[one for one in had if one != name], place="person")
   send("settings", "", takes)
 press("own_machine", tip="click to leave this machine")(lambda _: presses("closes 0") if vars(me).get("lent") else do("becomes", ["furb", "--at", ""]))
 @draws("fleet")
@@ -73,10 +74,9 @@ class Remote(Sheet):
     those, lacks = machines(), known().get("needs")
     if me.at or lacks and not those: return []
     near = [] if lacks else asks("nears", port(), every=20)
-    did = lambda one: lambda _, why: notice(why, "bad", 20) if why else (adds(one["name"]), seen.clear(), setattr(self, "at", f"at {one['name']}"))
-    named = [name for name, *_ in show("machines")]
+    did = lambda one: lambda _, why: notice(why, "bad", 20) if why else (seen.clear(), setattr(self, "at", f"at {one['name']}"))
     return [item("", ("Your other computers", "bold")),
-      *[item(f"at {m['machine']}", m["machine"], free(m) if m["machine"] in named else ("not added", "dim"), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])) if m["machine"] in named else ("enter", "add it", lambda m=m: adds(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it here", lambda m=m: (adds(m["machine"], False), acts("parts", m["machine"], then=lambda _, why: notice(why, "bad", 20) if why else seen.clear())))]) for m in those],
+      *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it here", lambda m=m: (unnames(m["machine"]), acts("parts", m["machine"], then=lambda _, why: notice(why, "bad", 20) if why else seen.clear())))]) for m in those],
       *[item(f"near {one['name']}", one["name"], ("not added", "dim"), [("enter", "add it", lambda one=one: acts("joins", one["name"], one["url"], True, then=did(one)))], said="Its sessions then stand in your list, and your agents can start agents there.") if one["url"] else item(f"near {one['name']}", one["name"], ("run /remote in furb on it to connect", "faint")) for one in near or []],
       *[item("", ("Looking in your network" if near is None else "Install furb on another computer and run /remote there", "faint"))] * (not those and not near)]
   def stands(self): return super().stands() and (here.on or getattr(state("onboard"), "step", "") == "devices" or self.ends())  # a device that comes in begins with the talk

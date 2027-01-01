@@ -21,6 +21,7 @@ class Door:
         self.line.request("GET" if body is None else "POST", path, body, {"Cookie": f"furb_remote={self.secret}"})
         got = self.line.getresponse()
         break
+      except ConnectionRefusedError: raise Shut(WHY[502])
       except GONE:
         if not again: raise
     if got.status >= 400: raise Shut(WHY.get(got.status) or got.read(300).decode(errors="replace"))
