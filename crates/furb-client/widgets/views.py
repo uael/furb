@@ -301,7 +301,7 @@ class Model(Finds):
     sets_level(f"{m['name']} {those[max(0, min(those.index(self.shown(m)) + by, len(those) - 1))]}")
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
-    ways_ = show("no model") or [] if all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
+    ways_ = show("no model") or [] if given("models", 60) is not None and all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
     those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
     those = [{**m, "called": "Model for small jobs"} if m["name"] == "cheap" and m.get("version") else m for m in those]
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
