@@ -717,13 +717,13 @@ def fleet(w):
       far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
       got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
       if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
-      w.steps("key esc", "send /new @mini", "see/30 mini ▾")
+      w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
       there = lambda: [(one["name"], one["folder"], one["born"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
       early = there()
       w.steps("wait 2", "see Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your other computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
       w.until(lambda: [at for name, at, _ in there() if name == "main"] == [str(w.folder.resolve())], 20, f"another one stays beside these: {early}")
       w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
-      w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "key ctrl+e")
+      w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
       w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
       w.steps("key esc", "key esc")
       for one in (home / "remote/devices").glob("*"): one.unlink()
