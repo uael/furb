@@ -41,6 +41,8 @@ def row_says(said):
 def told_as(name, head):
   """The kind of a part, its name for a person, what it did and its language: None for Python to its end."""
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
+  (from_, _, about_), rest_ = name.partition(" about "), head.removeprefix(f"history.append([{name!r}, ")
+  if re.match(r"\(?said\d+ := ", rest_) or name[:1] == "@" or about_ and rest_ == head: return "Messages", from_.rstrip("."), f"  about {short(about_, 60)}" * bool(about_), "md"  # the engine gives each message such a name, whatever he who said it is called. A long about leaves no room for it in the head
   if of_ := re.match(r'"""([\w-]+):', head) or re.fullmatch("kit (.+)", name): return "Tools", f"Tools of the kit {of_[1]}", "", None
   if name[:13] == "program first": return "System prompt", re.match(r"[^\n:]*", head[2:])[0].replace("My ", "Its ") if head[:2] == "# " else "Program", "", None  # by what it says of itself
   if re.fullmatch("first(-(text|first|here|mine|now))?", name):
@@ -52,8 +54,6 @@ def told_as(name, head):
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
   if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", None if name == "names" else "md"
   if first == "program": return "Messages", "Program", at(name[8:]), None
-  whose_ = max((m[0] for s in stands.values() if name.startswith(s["name"]) and (m := re.match(re.escape(s["name"]) + r"(\.ask\d+)?(?= |$)", name))), key=len, default="")
-  if whose_ or re.match(r"[^/]*@", first): return "Messages", whose_ or first, "", "md"  # somebody, one of another project as core@~/shop, or his question
   if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None
@@ -94,7 +94,7 @@ def parts_read():
   for n, each in enumerate(got):
     name, head, size_ = each["name"], each.get("head", ""), each["size"]
     at_ = n, size_, head  # behind a cut another text can have the place and the size of an older one
-    if name == "furb":
+    if name == "furb" and head[:15] != "history.append(":
       own_ = "" if n else how_  # in the first seconds of a session something else is the first part
       if own_: made_.append(part_of("System prompt", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
       made_ += part_of("Tools", "Built-in tools", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]),
