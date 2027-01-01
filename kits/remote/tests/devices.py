@@ -580,6 +580,7 @@ def app(w):
 @law("Restart=on-failure\\n", "", "look.py", not MAC)
 @law("RestartForceExitStatus=SIGTERM", "RestartForceExitStatus=", "look.py", not MAC)
 @law("notices.calling.acquire()", "0", "door.py")
+@law("executable, points()", "executable, points()[0]", "door.py")
 @law("min(2 *", "min(30 *", "notices.py")
 @law(' if where not in seen and (not here or now - asked[tag]["at"] > 60)', "", "notices.py")
 def calls(w):
@@ -617,7 +618,7 @@ def calls(w):
   w.page.evaluate("cut.abort()")
   comes(("door", False), 45)  # and not after the minute of one who looks
   assert notes()[-1]["body"] == "Paint the door?\n• Red\n• Blue", came[-1]
-  w.step(f"holds grep -rq --exclude='*.new' door {w.home}/remote/notices")  # a door that dies before calls twice
+  w.step(f"holds grep -rq --exclude='*.*' door {w.home}/remote/notices")  # a door that dies before calls twice, also while it writes that
   w.dies("-15")  # launchd or systemd alone begins it again
   w.kill("daemon")
   asks("wall")
@@ -626,6 +627,7 @@ def calls(w):
   w.step("$ furb run door 'x.cancel()'")
   comes(("door", True), 10)
   assert told() == [("Notices", False), ("door", False), ("wall", False), ("door", True)], told()
+  assert "execv" not in (said := (w.home / "remote/faults").read_text()), said
   w.page.unroute("**/*")
   site = f"http://127.0.0.1:{w.port}"
   w.context.grant_permissions(["notifications"], origin=site)

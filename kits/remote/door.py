@@ -258,6 +258,6 @@ if __name__ == "__main__" and ON:
   notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
-  if text(): os.execv(sys.executable, points()[0])
+  if text(): os.execv(sys.executable, points())
   for name in "on", "code": (KEPT / name).unlink(missing_ok=True)  # so no view that still stands opens it again
   sys.exit(sys.platform != "darwin")  # systemd then runs the job once more, which takes itself away
