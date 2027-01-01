@@ -3,7 +3,7 @@
 use crate::{core::{Happened, Whom}, site::shared};
 use furb_machine::aside;
 use furb_protocol::{Line, Told, What};
-use std::{env, fs, io::{BufRead as _, BufReader, Read as _, Write as _}, mem, net::Shutdown, path::Path, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
+use std::{env, fs, io::{self, BufRead as _, BufReader, ErrorKind, Read, Write as _}, mem, net::Shutdown, path::Path, os::unix::net::{UnixListener, UnixStream}, sync::{Arc, atomic::{AtomicUsize, Ordering}, mpsc::{self, Sender}}, thread, time::Duration};
 
 /// A face that leaves so many bytes unread is cut off, and comes back after its last row. A line that it says is no longer either.
 const UNREAD: usize = 16 << 20;
@@ -34,6 +34,22 @@ impl Mouth {
   }
 }
 
+/// A read of macOS can sleep on past the end of its link, once in some thousand, and nothing wakes it: so it looks again after `AGAIN`.
+struct Looks(UnixStream);
+
+const AGAIN: Duration = Duration::from_secs(5);
+
+impl Read for Looks {
+  fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+    loop {
+      match self.0.read(into) {
+        Err(why) if why.kind() == ErrorKind::WouldBlock => {}
+        got => return got,
+      }
+    }
+  }
+}
+
 pub(crate) fn listen(socket: &UnixListener, owner: &str, says: &Sender<Happened>, joins: &Sender<(u64, Mouth)>) {
   for (face, link) in (1..).zip(socket.incoming()) {
     let Ok(link) = link else { continue };
@@ -60,7 +76,8 @@ fn serve(face: u64, stream: UnixStream, owner: String, says: &Sender<Happened>, 
   }
   drop(says.send(Happened::Joined { face, who: owner }));
   let (mut guest, home) = (false, env::home_dir().unwrap_or_default());
-  let (mut reads, mut line) = (BufReader::new(stream), Vec::new());
+  stream.set_read_timeout(Some(AGAIN)).unwrap_or_default(); // one whose other end is gone takes none, and needs none
+  let (mut reads, mut line) = (BufReader::new(Looks(stream)), Vec::new());
   while reads.by_ref().take(UNREAD as u64).read_until(b'\n', &mut line).is_ok_and(|size| size > 0) {
     // The rest of a longer one is read and forgotten: a face that lost its link for it would come back and say it again.
     let long = line.len() == UNREAD && !line.ends_with(b"\n") && reads.skip_until(b'\n').is_ok();
