@@ -27,9 +27,14 @@ def helps(s):
 def fleet(): return not me.at and asks("fleet", every=20) or []  # what another machine has added opens from there alone
 def free(m):
   """What a machine does and what it has free, or why it says nothing."""
+  if m.get("ssh"): return ("by ssh", "dim")
   if m["why"]: return (f"away since {clock(m['seen'])}" if "seen" in m else m["why"], "dim" if "seen" in m else "warn")
   works_, free_ = sum(s["does"] in ("works", "waits") for s in m["sessions"]), max(0, round(m["cores"] - m["load"]))
   return (f"{works_} working, " * bool(works_) + (f"{free_} of {m['cores']} cores free" if free_ else "no core free"), "dim")
+def machines():
+  """Those that he added by their code, then each that he named in /config and that ssh alone reaches."""
+  those = None if me.at else asks("fleet", every=20)
+  return [] if those is None else [*those, *[{"machine": name, "ssh": True} for name, *_ in show("machines") if name not in [m["machine"] for m in those]]]
 @draws("machines")
 def _(below):
   """What those that he added do now. One that ssh alone reaches says nothing."""
@@ -46,7 +51,7 @@ def adds(name, on=True):
 press("own_machine", tip="click to leave this machine")(lambda _: presses("closes 0") if vars(me).get("lent") else do("becomes", ["furb", "--at", ""]))
 @draws("fleet")
 def _(below, wide):
-  those = fleet()
+  those = machines()
   if not those and not me.at: return below()
   first = min(max([measured([(m["machine"], "")]) for m in those] or [0]), wide // 2) + 4
   return column(text(("Machines", "bold"), on="orders /remote"), *[text(("  back to your own", "accent"), on="own_machine")] * bool(me.at), *[row(text(("  " + m["machine"], ""), cut=True, w=first), text(free(m), cut=True, grow=True), on=f"machine {m['machine']}") for m in those])
@@ -56,7 +61,7 @@ class Remote(Sheet):
   def machines(self):
     """The computers of his network: those that he added, and those that he can."""
     if me.at: return []  # this window shows another machine, which keeps its own
-    those, near = fleet(), asks("nears", port(), every=20)
+    those, near = machines(), asks("nears", port(), every=20)
     did = lambda one: lambda _, why: notice(why, "bad", 20) if why else (adds(one["name"]), seen.clear(), setattr(self, "at", f"at {one['name']}"))
     def joins(one):
       def types(said):

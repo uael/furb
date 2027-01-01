@@ -3977,6 +3977,7 @@ holds cd ../u/app; furb begin yard@box
 open 140x40
 press yard
 see box ▾ app ▾
+see box by ssh
 send /import
 see/30 Add up
 press Add up
