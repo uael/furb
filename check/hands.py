@@ -1417,20 +1417,23 @@ def saved_form(hand):
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
 
-@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, "short(', '.join(ahead_), room_ - 21)", "', '.join(ahead_)[:4]"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
+@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 4, ("more"', 'in_room(999, ("more"'), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
-  """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below names its groups."""
+  """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too."""
   h = hand(high=22); kits_ = {"paint": 4} | dict.fromkeys("cut draw reader rewind tasks threads voice web yarn".split(), 1)
   h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n + 40) for kit, many in kits_.items() for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
   h.links({"kits": [h.kit(name, on=name != "paint") for name in kits_]}).sends("/config")
-  h.shows("Model", "cut 0  40\n  ↓ 14 more rows   Draw, Paint, Reader, Rewind, Tasks, Threads, Voice, Web,…\n\nAbout"); was = h.high()
+  h.shows("Model", "cut 0  40\n  ↓ 14 more rows   Draw, Paint, Reader, Rewind, Tasks, Threads, Voice, Web …\n\nAbout"); was = h.high()
   for way in [*["down"] * 6, "end", *["up"] * 16]: h.key(way); assert h.high() == was and not re.search(r"\n  [A-Z]\w+(  off)?\n+  ↓", h.page)
   h.key("home", *["down"] * 6).shows("Paint  off", "!…  42").key("end").shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
   h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a.toml", 2, "no kit " * 20]]}).key("home", "home").shows("These lines are ignored"); assert h.tall(h.tree, 120) < 25 and h.high() < was and h.page.index("isn't used") < h.page.index("esc ×")
   h.types("voice").shows("voice 0", no=["Model"]).key("esc").shows(no=["Settings"])
   h = settled(hand, *numbers(9, 1, 1), high=23); h.shows("Number 8.  7", no=[" more"])
-  h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more rows   harbor")
+  for high in 21, 22:  # each row has a second one below it, and the cut meets one of both
+    h = hand(high=high, wide=50); h.settings = [*[setting(f"kits.paint.{n}", f"paint {n}!", "text", "word " * 9) for n in range(30)], setting("kits.zed.1", "zed 1", "number", 1)]; h.links({"kits": [h.kit("paint"), h.kit("zed")]}).sends("/config").rest()
+    said = re.search(r"↓ (\d+) more rows   (.*)", h.page); assert said[2] == "Paint, Zed" and int(said[1]) + len({*re.findall(r"paint \d+!", h.page)}) == 31, h.page
+  h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more rows   Today, harbor")
 
 @law((Settings, ' 2 or', ' 9 or'), (Settings, " or value is None"), (Settings, 'value == ways_[0]', '0'), (Settings, 'change"', 'turn it"'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())'))
 def one_of_two(hand):
