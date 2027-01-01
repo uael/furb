@@ -105,6 +105,7 @@ class Site(http.server.BaseHTTPRequestHandler):
       elif path == "join": self.says(426, "The furb there is newer. Type /update on this machine, and the two find each other")
       elif path not in ways: self.says(404)
       elif kept(f"devices/{self.node.id}").get("removed"): self.says(403, f"This device was removed on {site.url[8:].partition('.')[0]}. To let it in again, type /fleet in furb there")
+      elif self.command == "GET" and path in ("now", "link", "out") and (site.over or not text()): self.says(502)  # it goes
       else: ways[path](body)
   def his(self, path):
     """Only this page: a name that leads here from elsewhere or another site gets nothing, but a link to the page itself."""
@@ -168,7 +169,6 @@ class Site(http.server.BaseHTTPRequestHandler):
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
     self.came(True)
-    if not text(): return self.says(502)  # it goes, and is not too old
     with subprocess.Popen([ON["furb"], "link"], cwd=pathlib.Path.home(), stdin=-1, stdout=-1, start_new_session=True) as one:
       one.device, one.hand, one.took, row = self.node.id, threading.Lock(), 0, True
       links[self.said["w"]] = one
@@ -190,7 +190,6 @@ class Site(http.server.BaseHTTPRequestHandler):
   def out(self, _):
     self.came()
     device = self.node.id
-    if not text(): return self.says(404)  # the door goes, and a window would begin his furb again
     at, size, page, head = int(self.said["at"]), self.said.get("size"), self.said.get("as") == "page", b""
     with lock:
       own, asks_ = [one for one in windows.values() if (one.device, one.page) == (device, page)], self.said.get("s")
@@ -288,8 +287,8 @@ if __name__ == "__main__" and ON:
       if written != stood: points(); stood = written
       if now != told or time.time() - at > 2: puts("open", now); told, at = now, time.time()
     time.sleep(0.2)
+  site.over = True  # first, or a new window begins furb again
   for one in [*windows.values()]: one.ends()
-  site.over = True
   (KEPT / "open").unlink(missing_ok=True)
   notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
 if __name__ == "__main__":
