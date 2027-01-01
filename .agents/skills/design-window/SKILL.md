@@ -38,14 +38,12 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 | Option | Weight | Why |
 |---|---|---|
 | **A snapshot of its widgets, one for all sessions with the same texts, and the last page as the window before left it in the terminal. The past is read anew, and what he typed and opened comes from the daemon** | 90 | The page stands in the first frame, and what he types goes to the widgets as soon as the sandbox is there, some 0.1 s later. A snapshot is 25 MB for all windows together, the last three stay, and nothing of a session stands in it, so an old one cannot be wrong. One that is missing is made first, which takes seconds: `fresh` in `crates/furb-client/src/window.rs`. |
-| The memory of its sandbox beside its slot, from which the next window goes on | 60 | Its texts had to be the same, so after most landings nothing fitted, and each window took 27 to 96 MB of the disk. |
 
 ### What stands beside the room
 
 | Question | Decision | Weight |
 |---|---|---|
 | Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more, 3 at a limit, 5 working`, which a press opens in place: `few` and `rest_row` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
-| Where the branch of a session stands | In its row, and only where it is not the first branch of the repository: the kit branch | 80. In each row (45): eight times the word `main` |
 | What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
 | When a session works | While its model answers or something runs for it, and one second more, so that its row does not flap between two replies. With an open request alone it says what it waits for, and no count of who works has it | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others |
 | What a press on a session does | The room shows its work alone, messages go to it, and `alt+left` or the arrow at the top goes back. `esc` does not: who pressed it to close a list sent his next command to another session | 84. The work of all in one room (62) |
@@ -54,10 +52,7 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
 tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/context.py`. After a cut and before the first answer the number is an estimate, a third of the bytes.
 
-An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. Refused:
-
-- The try shows this very session (65): it cost seconds and cases of its own, and saw no fault of a later event.
-- A text taken in place, in the sandbox that runs (62): the next start was then another way with faults of its own, since what a file does as it is read ran in one and not in the other.
+An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. Refused for a text of furb (62): the next start was then another way with faults of its own.
 
 The first page of another session waits for what that session itself answers, up to a second, and for no program of a kit (88), since a press would stand still for it. Its row comes later. Until the session has told its past the page of before stands there and knows less than it shows: a press on it waits up to ten seconds, and what he types behind it (88).
 

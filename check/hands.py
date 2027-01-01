@@ -1068,14 +1068,15 @@ def runs_once(h):
   h.state(commands=ALLOW("bob", "eve")); many = len(ran()); h.sends("/allow ")
   h.key("down", "down", "enter"); assert h.draft == "/allow bob github:" and len(ran()) == many
   h.key("ctrl+c").sends("/allow bob "); assert "read" in ran()[-1] and "all" not in ran()[-1].replace("allow", "")
-@law((Tips, "(when(float", "(clock(float"), (Window, "file[1] in FILES", "1"), (Window, ' conf'), (Tips, "because_of(b) if wrong(b) or failing(b) else"), (Tips, "room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "0"), (Tips, 'known.get("by") ', "0 "), (Input, ' and not at_(keys_)'), (Input, " or at_(stands_)"))
+@law((Tips, "(when(float", "(clock(float"), (Window, "file[1] in FILES", "1"), (Window, r"|(?:~|\$[A-Z_]+)/[\w./-]+"), (Window, ' or how == "bare" and said[0] in "~/"'), (Window, ' conf'), (Tips, "because_of(b) if wrong(b) or failing(b) else"), (Tips, "room_ - len(does) < (len(fact) if path else min(len(fact), 40))", "0"), (Tips, 'known.get("by") ', "0 "), (Input, ' and not at_(keys_)'), (Input, " or at_(stands_)"))
 def tells(h):
   """The foot says what the pointer rests on, then what a press does, and keeps a word of its own on which it rests."""
   h.gives["models"][0]["version"] = "Opus 9"
   def foot(name): h.step(["rest", name, 1, 1]); return h.foot.strip()
   h.says('See [the plan](docs/plan.md) and https://example.com/a/door', who="@ada")
   one = h.begin(); h.ends(h.bash("sh test.sh", one, 2), value="1 failed\nsee above", code=1).ends(one)
-  assert not any(piece[2:] for piece in h.inline("`me.cwd`")) and h.inline("`httpd.conf`")[0][2] == "file httpd.conf"
+  assert not any(piece[2:] for piece in h.inline("`me.cwd` at 1/2.5 and /24.5")) and h.inline("`httpd.conf`")[0][2] == "file httpd.conf"
+  assert [piece[2] for piece in h.inline("`~/a_b/c-1.md`, `$TMPDIR/it`, `a.py:3-9`, ~/a_b_c.md. Or (/tmp/a.py:3)") if piece[2:]] == ["file ~/a_b/c-1.md", "file $TMPDIR/it", "file a.py:3-9", "file ~/a_b_c.md", "file /tmp/a.py:3"]
   hour = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("tell when")); assert re.search(r"\d\d:\d\d:\d\d   \d+s ago", said := foot(hour))
   assert re.search(r"\d\d:\d\d:\d\d   exit 1: 1 failed   click to open it", said := foot(f"open {one}|2"))
   assert (said := foot("view model")).startswith("opus   effort high   Opus 9   by ada   click to")

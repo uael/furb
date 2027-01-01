@@ -330,7 +330,7 @@ INLINE = re.compile(r"\\(?P<sign>[!-/:-@\[-`{-~])|(?P<ticks>`+)(?!`)(?P<code>[^\
   r"|(?P<two>\*\*|(?P<low>(?<![\w/.])__(?!\w+__)))(?=\*?[^\s*])(?P<bold>(?:`[^`\n]+`|(?(low)(?!__))[^`\n])+?)(?<=\S)(?P=two)(?!\*)(?:(?<=\*)|(?!\w|\.\w|\())"
   r"|(?P<one>(?<![\w*])\*|(?<![\w/.])_)(?=[^\s*_])(?P<italic>(?:`[^`\n]+`|(?!(?P=one))[^`\n])+)(?<=\S)(?P=one)(?!\w)"
   r"|~~(?=\S)(?P<strike>.+?)~~|\[\^(?P<note>\w+)\]|!?\[(?P<label>(?:`[^`\n]+`|\\.|\[[^\[\]\n]*\]|[^\[\]\\`\n])+)\]"
-  r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>" + URL + r"?)(?:>|(?=[.,;:!?*_'\")]*(?:[\s<>\]|`]|$)))")
+  r"\(<?(?P<link>(?:[^\s()<>]|\([^\s()]*\))+)>?(?:\s+[\"'][^\n)]*)?\)|<?(?P<bare>" + URL + r"?|(?<![\w/.~$:-])~?/[\w./-]*\w\.(?=\d*[a-z])\w{1,6}(?::\d+(?:-\d+)?)?)(?:>|(?=[.,;:!?*_'\")]*(?:[\s<>\]|`]|$)))")
 RAISED = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
 def inline(line, base="", on=None):  # words in bold, leaning, struck and in the name of a link are read the same way
   made, at = [], 0
@@ -342,10 +342,10 @@ def inline(line, base="", on=None):  # words in bold, leaning, struck and in the
     elif how == "link": made += inline(m["label"], ink, f"link {said}")
     else:
       said = said.translate(RAISED) if how == "note" else re.sub(r"^ (.*\S.*) $", r"\1", said)
-      file = how == "code" and re.fullmatch(r"(?!\d)[\w./-]*\w\.(\w{1,6})(:\d+)?", said)
+      file = how == "code" and re.fullmatch(r"(?:(?!\d)[\w./-]*\w\.(\w{1,6})|(?:~|\$[A-Z_]+)/[\w./-]+)(:\d+(-\d+)?)?", said)
       file = file and ("/" in said or file[1] in FILES)  # `me.cwd` is code
       name = how == "code" and re.fullmatch(r"(?=\d*[a-f])(?=[a-f]*\d)[0-9a-f]{7,40}|(?:bash|read|write|files|ask|reply)\d+", said)
-      made += [homed(said), ink, on or (f"link {said}" if how == "bare" else f"file {said}" if file else f"clip {said}" if name else None)],
+      made += [homed(said), ink, on or (f"file {said}" if file or how == "bare" and said[0] in "~/" else f"link {said}" if how == "bare" else f"clip {said}" if name else None)],
   return [p if p[-1] else p[:2] for p in [*made, [homed(line[at:]), base, on]] if p[0]]
 TRIPLED = r"\"\"\"[\s\S]*?(?:\"\"\"|\Z)|\'\'\'[\s\S]*?(?:\'\'\'|\Z)|"
 SLASHED, QUOTED, DIGITS = r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)", (DOUBLED := r'"(?:\\.|[^"\\\n])*"?') + r"|'(?:\\.|[^'\\\n])*'?", r"\b\d[\w.]*"
