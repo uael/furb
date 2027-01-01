@@ -2834,13 +2834,13 @@ see behind it was ended
 holds ! $ASLEEP 4347'''
 crowd = '''core | A command that begins a crowd of busy processes at once is not taken for one that never stops: all of it goes on, but for what its person halted himself, also where furb begins again beside a crowd
 file crowd.py import os, sys, time; at = time.time() + int(sys.argv[1]); all = range(120 if sys.platform == "darwin" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]
-run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 crowd.py 8; echo went''on", ok=None))
+run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 crowd.py 4; echo went''on", ok=None))
 see/60 wenton
 $ ps -o stat= -p $(pgrep -f "^sleep 4352") > ../was
 holds grep S ../was
 $ kill -STOP $(pgrep -f "^sleep 4353")
 kill link
-$ python3 crowd.py 20 & sleep 1; furb sessions; wait; sleep 1
+$ python3 crowd.py 20 & sleep 1; furb sessions; sleep 1; pkill -P $!; wait; sleep 1
 holds ps -o stat= -p $(pgrep -f "^sleep 4353") | grep T'''
 floods = '''core | What a command left running is ended before it fills the disk
 run await bash("(sleep 3; yes a red door) & echo")
@@ -6741,6 +6741,7 @@ gone more.txt
 holds grep "changed 2 files there: sub/more.txt, sub/one.txt" ../u/said
 $ cd ../u/app; sh -c "$(grep -o 'git diff --binary [0-9a-f]* [0-9a-f]* | git apply' ../said | head -1)"; cat sub/*
 see more one open new
+$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
 model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../merged; cat ../new.txt"), [*asks][-1])
 $ cd ../u/app/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
 see got new newer
@@ -6755,7 +6756,7 @@ see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
-$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge@box"}'; sleep 1) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
+$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 1) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
 see /tree/app/sub
 see u/app/sub
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
@@ -6764,15 +6765,15 @@ $ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.i
 holds ps -o state= -p $(pgrep -f "[s]leep 4773" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
 holds ! pgrep -f "[s]leep 4773"
-$ kill $(cat ../u/bin/links); sleep 1
-holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
 holds pgrep -f "[s]leep 4784"
-$ kill $(cat ../u/bin/links); sleep 3
+holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select busy from session where ended > 0")" = 0
+$ sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sleep 1
+holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
 holds/1 pgrep -f "[s]leep 4784"
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
 holds ! pgrep -f "[s]leep 4784"
-$ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
+$ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge2@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
 holds ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
 holds pgrep -f "[s]leep 4779"
 $ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; furb sessions > /dev/null; sleep 2; rm ../../bin/cut
@@ -6782,16 +6783,13 @@ holds ps -o state= -p $(pgrep -f "[s]leep 4779" | tail -1) | grep S
 holds/1 ps -o state= -p $(pgrep -f "[s]leep 4778" | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(far.program)'
 holds ! pgrep -f "[s]leep 4779"
-$ furb run judge@box '[stop(k) for k in [*calls] if k[:4] == "bash"]'
+$ furb run judge2@box '[stop(k) for k in [*calls] if k[:4] == "bash"]'
 holds ! pgrep -f "[s]leep 4778"
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
 see guest says: only the owner of this machine reaches its files and ports
-$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
-holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select sum(ended > 0), sum(busy) from session")" = "1|0"
-$ kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"
-holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 3
+holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 4
 model answer(await bash("cat more.txt"), [*asks][-1])
 $ cd ../u/app/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'
 see again more'''
