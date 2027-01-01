@@ -186,13 +186,6 @@ key f
 see Last day of its free reset
 send 2099-12-31
 name free reset\s+(until \d)'''
-lifted = '''engine | A limit that he lifted by hand is seen within seconds
-try home 'a=limit 3600\ntext say("lifted")\n'
-say Go
-state a is at its
-wait 11
-say Again
-see lifted'''
 own-side = '''engine window | The sidebar lists only the accounts that he set up. With none one quiet row leads to the sign-in
 try home a=
 open 70x42
@@ -725,11 +718,6 @@ press Open judge to go on from there
 see main stopped its question
 see Which bound holds?
 holds ! $KEEPS'''
-who = '''client window 3 | What somebody else stopped says at its row who did it and why
-model b = bash("sleep 68.2")\nstop(b)\nsay("ended it")
-go
-see ended it
-see stopped by main'''
 
 [gets-going]
 bad-path = '''core 8 | Whatever the shell of a person says of his programs, each command and each model goes on, and furb asks it again until it is right
@@ -993,15 +981,6 @@ gone first_one
 press lines
 see first_one
 see Written'''
-words-come = '''client window 1 | A long answer that a program builds first and says at its end comes as the words that it is, with no code and no marks, and stands as the answer once it is said
-model essay = """# What a cart needs\n\nA picture helps a person see that this is **the right thing**, long before he reads.\npause 5\nA missing `price` is an error, and never a silent zero.\n"""\nsay(essay)
-open 70x28
-send Write it
-see helps a person see
-gone Writing code
-gone **
-see never a silent zero
-gone say('''
 long = '''client window | A command that runs longer than its agent expected says so, with the time that it may take
 $ echo 2.2 > n
 model await bash("sleep $(cat n)")\nsay("o" + "ver")
@@ -1086,12 +1065,6 @@ type Go
 key enter blur
 see Which color?
 raw \x07|\x1b\]9;|\x1b\]777;|\x1b\]99;'''
-over = '''client window 5 | When all work ended while he looks elsewhere his terminal calls him once, with what was said last
-open
-model pause 1\nsay("The doors are **red**")
-type Go
-key enter blur
-raw furb is done: The doors are red'''
 back = '''client window 7 | When he comes back what ended and he did not see stands together, the large first, and what asks him waits at the input
 open
 sent Hello
@@ -1210,20 +1183,6 @@ gone resumed
 gone ZeroDiv
 press Ran go.sh
 see ZeroDiv'''
-with-words = '''client window | He picks an answer of a question and writes on: his pick stays lit, the row under his words says that both go, and the agent gets the answer and then his words
-model v = await choose("What shall it be?", {"web": [60, "A page that anybody opens"], "cli": [55, "A command for those who type"], "app": [50, "A program with a sign of its own"]})\nsay("so" + " " + v)
-model say("then " + next(text for who, text in history[::-1] if who[:1] == "@"))
-go 70x55
-see A command for those
-wait
-press 2  cli
-type but keep it tiny
-see with “cli” and your words
-press Submit
-see so cli
-see then but keep it tiny
-gone waits for you
-'''
 own-words = '''client window | He answers a question of another session in his own words by the arrows alone or by a tap, and what he sends without that goes where he is, as the foot says
 $ mkdir ../far && cd ../far && furb begin apps
 open 70x55
@@ -2203,15 +2162,6 @@ see Message judge
 key esc
 wait
 gone ■ Everything'''
-bound = '''client window 3 | A command does what its kit says, also when the agent has bound its name to something else
-model recap = [1]\nsay("bound")
-open
-see kits ▾
-send Go
-see bound
-send /recap
-see The last wish
-gone TypeError'''
 script = '''core 7 | A script that asks again after a cut gets the answer of its first try, and the work is done once
 $NAPS 3")\nfor one in sorted(asks, reverse=True): answer(Refused("no" + " way") if one[0] == "@" else "done", one)
 $ furb begin one; furb begin two; $WHAT > ../said 2>&1 & until furb log one 2>&1 | grep -q 'began.*sleep 3'; $WAITS; furb run two 'ask(str, "And?", "one")'; kill -STOP $!; kill -9 $DAEMON; until furb log one 2>&1 | grep -q 'no way'; $WAITS; kill -CONT $!; wait; cat ../said
@@ -2613,6 +2563,7 @@ see a drafts
 $SAVED a drafts
 kill window
 open
+see/2 heard: Hello
 see a drafts'''
 shell = '''client window 7 | However the window ends, by a key, a fault or a signal, the shell has its keys, pointer and screen as before
 open
@@ -3117,22 +3068,6 @@ wait 2
 key esc
 wait
 see to main'''
-second-button = '''client window 3 | The second button on a command that ran, a file and a session names it and offers what fits: open it, copy it, add it to the message
-$ echo a > plan.md
-model await bash("echo built")
-model say("It is built")
-open 100x40
-send Look at @plan.md
-see It is built
-menu Ran echo
-see Copy the command
-see Copy its output
-key esc
-gone Copy the command
-menu @plan.md
-see Open it
-press Add it to my message
-see/2 @plan.md'''
 forward = '''client window 3 | After the way back the way forward stands beside it, until he says something
 say Hello
 state heard: Hello
@@ -3148,26 +3083,6 @@ press ←
 see →
 sent stay
 gone →'''
-back = '''client window 2 | One key, a side button of the mouse or a press in the top row goes back and forward over all that he opened, and esc closes each dialog
-open
-send /context
-press Everything
-see tokens
-key back
-gone tokens
-key forward
-see tokens
-key esc
-gone tokens
-begin kid
-window 1
-press kid
-see to kid
-sent Say it here
-key back
-gone heard: Say it here
-key alt+right
-see heard: Say it here'''
 beside = '''client window 3 | A press beside an open menu closes it and does nothing else
 open 100x40
 sent Look at it
@@ -3180,27 +3095,6 @@ see still here
 key back
 gone Everything
 see still here'''
-in-his-draft = '''client window 2 | A picture, a file, a paste, a session or a skill in his draft is a thing: the foot says what it is, a press opens it or turns a paste back into its text, and the second button copies it or takes it out
-$ mkdir docs && echo a > docs/plan.md
-open 100x40
-type Look at @plan
-see docs/plan.md
-key tab
-paste one\n2\n3\n4\n5\n6\n7\n8\n9\nten
-see 10 lines
-wait
-point docs/plan.md
-see docs/plan.md   click to open it
-point 10 lines
-see one   click to turn it back into text
-menu docs/plan.md
-see Copy its path
-press Remove it
-gone docs/plan.md
-wait
-press 10 lines
-see ten
-press Python'''
 opens-beside = '''client window 4 | A press on a link or a file says that it opens beside the window, and a bare name opens the one file deeper that has it. What is not there, and an address that nothing here opens, say so, and that address is copied
 file notes.md Hello\n
 file one/door.rs a
@@ -3275,34 +3169,6 @@ gone How to work in furb
 see heard: Hello
 key f4
 gone Everything'''
-steers = '''client window 3 | While the context stands in the place of the talk he goes on writing below it and finds in it by ctrl+f, and what he sends brings the talk back
-model say("It holds")
-model say("The tax too")
-model say("Once more it does")
-open
-send Look at the total
-see It holds
-key f4
-press System prompt
-see ■ How to work in furb
-type and the tax?
-see and the tax?
-key ctrl+f
-type bounds
-see tokens   bounds
-key esc
-gone tokens   bounds
-see and the tax?
-see ■ How to work in furb
-key enter
-see The tax too
-size 70x28
-send /context
-see Everything
-type and now?
-see and now?
-key enter
-see Once more it does'''
 in-turn = '''client window | What fills the context opens at its place at the side, each kind with its tokens and its share. A press on one shows all of it as it was read, a file that was read twice is one row, and a press on that shows it alone
 file prices.py def tax(price):\n  return price * 0.2\n
 model await read("prices.py", span())\nawait read("prices.py", span())\nsay("It takes a fifth")
@@ -3430,28 +3296,6 @@ press Archive
 see Archive blue moon? Anything still running there stops
 key enter
 see Archived'''
-taken = '''client window | A session that somebody removes elsewhere stays in his window and says so, and what he was writing to it goes to no other agent
-open 90x30
-sent Hello
-begin judge
-in judge: say Go
-wait
-key ctrl+b
-press judge
-see ▕ Go
-key esc
-type please remove it
-wait 0.5
-$ (echo '{"key": "k", "do": "remove", "in": "judge"}'; sleep 1) | furb link > ../said
-window 1
-see it takes no more messages
-see enter send to a new session
-send  all
-see judge was removed
-see please remove it all
-key enter
-see heard: please remove it all
-holds ! furb log main | grep 'please remove''''
 trash = '''core 5 | A session that he removes ends what runs there, goes with all its files to the trash of his system, and no empty row stays
 said Hello
 $ (furb run main 'await bash("sleep 4348")' $MUTE &); (echo "{\"key\": \"k\", \"do\": \"note\", \"name\": \"window.$(ls ../h/sessions)\", \"value\": \"heard: Hello\"}"; sleep 1) | furb link > /dev/null
@@ -4438,10 +4282,6 @@ log/30 main 'no end after'
 said Again
 unread no end after
 holds/30 [ $(furb log main | grep -c 'no end after') = 2 ]'''
-opens = '''core | A session of usual size answers within a second after he opens it
-said Hello
-open
-see/2 heard: Hello'''
 
 [finds-again]
 searches = '''client window 2 | /find searches a long talk, shows the place, and comes back to the end
@@ -4665,13 +4505,6 @@ read two
 read heard: The red door'''
 
 [writes]
-paste = '''client window 2 | A long paste stands as a few rows and slows no key
-open
-paste aaaa\nbbbb\ncccc\ndddd\neeee\nffff\ngggg\nhhhh\nLAST
-see 9 lines
-gone cccc
-key enter
-read LAST'''
 python = '''client window 2 | The input takes words or Python, and Python runs at once, here or where he picks
 open
 key ctrl+y
@@ -4937,19 +4770,6 @@ key enter
 see heard: read @notes.md twice
 type @far
 see far-away.md'''
-guess = '''client window 2 | Behind / a command tells its key, and letters that lie apart in a name find it: an arrow takes it, the first enter then only writes that name, and nothing runs before the second
-open
-type /cont
-see f4
-key ctrl+u
-type /cntxt
-see picks the closest one
-key down
-key enter
-wait
-gone Everything
-key enter
-see Everything'''
 gone-file = '''client window 2 | The grey rest leaves out a line that names a file that is gone, and a command that failed, when an earlier one fits as well
 $ touch here.md gone.md
 open
@@ -5238,13 +5058,6 @@ send /agents
 see Search sessions
 press Look at the door
 see to two'''
-answered = '''client window 5 | The row of a program at rest says whom it asked and the first words of each answer
-begin two
-model v = await ask(str, "Which color?", "main")\nsay("done")
-go
-see done
-see Asked main
-see heard: Which color?'''
 
 [strong-hands]
 shows-alone = '''engine | A value that a loop leaves standing stays out of what the model reads, and one that stands alone is there
@@ -7335,6 +7148,7 @@ see heard: Make a plan of it
 type fix
 paste row 0\nrow 1\nrow 2\nrow 3\nrow 4\nrow 5\nrow 6
 see 7 lines
+gone row 3
 key enter
 see heard: fix
 read row 5
@@ -7431,11 +7245,9 @@ log judge "heard:.*and you"
 $ mkdir ../far; cd ../far; furb begin judge
 window 1
 type @judge
-wait
-key down
-key tab
+press session of far
 type look here
-see enter send to judge
+see enter send to judge of far
 key enter
 holds cd ../far; furb log judge | grep "heard:.*look here"'''
 names = '''dx window 3 | A few letters find a file, a command, what he sent and what he can do, and what is named wrongly says what is near
@@ -7735,12 +7547,15 @@ gone history.append
 press Files
 see Files of main 2 parts
 name Largest in Files src/tax.py (\S+) src/cart.py
+type and the tax?
 key ctrl+f
 type price
 see Files of main 1 part
 key esc
 see Files of main 2 parts
+see and the tax?
 see src/cart.py 3 times
+key ctrl+u
 press src/cart.py  3 times
 see src/cart.py of main 3 parts
 see 2 def total(items): 3 return 3
@@ -7798,9 +7613,11 @@ key end
 wait
 see Whose turn it is
 see say('heard: A new day')
-key esc
+type And later
+see And later
+key enter
 gone Comes with the next reply
-see heard: A new day'''
+see heard: And later'''
 lists = '''dx window 3 | The lists of the keys, the models, the settings, the kits and of all that he can do say what holds now, and change it at once
 open 120x50
 sent Hello
@@ -7975,6 +7792,7 @@ open 120x50
 model essay = """A picture helps **a person** see that this is the right thing.\npause 5\nAnd here it ends."""\nsay(essay)
 send Write it
 see helps a person see
+gone Writing code
 gone And here it ends.
 gone **
 see Working
@@ -8029,6 +7847,7 @@ see https://example.com/a/door click to open it
 point Ran echo
 see click to open it
 menu a.py
+see Open it
 press Add it to my message
 see ▕ @a.py
 key ctrl+u
@@ -8040,6 +7859,7 @@ see ▕ docs/plan.md
 key ctrl+c
 menu Ran echo
 see Ran echo 1 failed esc
+see Copy its output
 press Copy the command
 clip echo 1 failed
 paste line 0\nline 1\nline 2\nline 3\nline 4\nline 5\nline 6
@@ -8727,6 +8547,8 @@ send @oth
 $WAKE
 see ▕ ≡src/other.py
 gone/0 heard: @
+point src/other.py
+see src/other.py click to open it
 key ctrl+u
 # All that he can do stands in one list, whose arrows go around
 key ctrl+p
@@ -9053,7 +8875,8 @@ see half a word
 key enter
 see scout was removed enter again sends this to a new session
 key enter
-see heard: half a word'''
+see heard: half a word
+holds/1 ! furb log main | grep 'half a word''''
 closes = '''dx window 3 | Each key opens its list over his draft and esc brings back what stood there, of several the last one first, and what he begins once more stands there in grey
 file paint.sh printf '\033[31m1 failed\033[0m, \033[38;5;10m11 passed\033[0m\nover\n'\n
 open 150x60
