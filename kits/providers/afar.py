@@ -4,7 +4,6 @@ from common import HOME, load, publishes, save, say, stands
 
 WAY = os.path.join(os.path.dirname(HOME), "ports", "providers")  # what `furb carries MACHINE "port providers"` runs there
 KEPT = os.path.join(HOME, "afar.json")
-FULL = [0]  # until when the machines that this reply asks are at their limit
 
 
 def offers(settings, told, machines):
@@ -59,11 +58,11 @@ def adds(machines, told):
 
 def near(model, machines):
   """Those of these machines that answer it now, whatever its effort."""
-  return [one for name, at in load(stands("near")).items() if (model + "/").startswith(name + "/") for one in at if one in machines and FULL[0] < time.time()]
+  return [one for name, at in load(stands("near")).items() if (model + "/").startswith(name + "/") for one in at if one in machines]
 
 
-def relay(ask, machines, named, spare, tells):
-  """One reply by another machine, or nothing at its limit, where a `spare` here goes on. While none answers it waits, and once words came it never asks twice."""
+def relay(ask, machines, named, spare):
+  """One reply by another machine. Gives its wait when no account there can answer and a `spare` here goes on. While none answers it waits, and once words came it never asks twice."""
   images = {}
   for name in named:
     with contextlib.suppress(OSError), open(os.path.join(ask["images"], name), "rb") as file: images[name] = base64.b64encode(file.read()).decode()
@@ -80,16 +79,14 @@ def relay(ask, machines, named, spare, tells):
           except ValueError: continue
           if "used" in one: one["used"]["by"] += " on " + at
           if one.get("waits"): one["waits"] = "%s: %s" % (at, one["waits"])
-          host = one.pop("gone", False)  # one that is down there is waited for, as from here
-          if one.get("waits") and not (host or spoke or "turn" in one) and spare():
+          if one.pop("none", 0) and spare():
             link.kill()
-            FULL[0] = one.get("until") or 9e9
-            return tells("your fallback goes on. " + one["waits"], turn=True)
+            return one
           spoke, done = spoke or "text" in one, done or "done" in one
           say(**one)  # behind `done` that one keeps the cache warm, until furb stops this
         link.kill()
-      if done: return True
-      if spoke: return say(done="cut: the link to %s broke off" % at) or True
+      if done: return
+      if spoke: return say(done="cut: the link to %s broke off" % at)
     say(waits="%s doesn't answer, and its account has %s" % (" and ".join(machines), ask["model"]), until=None)
-    if not os.path.exists("ask.json"): return True
+    if not os.path.exists("ask.json"): return
     time.sleep(min(60, 2 ** tries))

@@ -148,7 +148,7 @@ def news(name=""):
   if name == "furb" and not number(ROOT): raise Fault(f"this furb did not come by the installer, so update it where you got it: {ROOT}")
   if name in ("", "furb") and (one := newest(most=0)):
     found.append({"name": "furb", "verbs": False, "free": True, "commit": one, "said": "**furb %s** is out: %s\n\nRunning work and what you've typed are kept." % (one.rpartition("/v")[2], one)})
-  for at in clones(name * (name != "furb")):
+  for at in clones(name) if name != "furb" else filter(official, clones()):
     try: found += newer(at)
     except Fault as why:
       if name == at.name: raise

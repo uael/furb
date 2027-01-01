@@ -1220,7 +1220,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
   },
   "afar.py": {
-    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return True"), ("    time.sleep(min(60, 2 ** tries))", "    if spare(): return\n    time.sleep(min(60, 2 ** tries))"), (' and name not in load(stands("near"))', ""), ("not (host or", "not ("), ('and spare():\n            link.kill()', 'and 0:\n            link.kill()')],
+    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return"), ("    time.sleep(min(60, 2 ** tries))", "    if spare(): return\n    time.sleep(min(60, 2 ** tries))"), (' and name not in load(stands("near"))', ""), ('one.pop("none", 0) and', 'one.get("waits") and'), ("and spare():", "and 0:")],
   },
   "openai.py": {
     "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("  try: got(\"http:", "  gone()\n  try: got(\"http:"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],
