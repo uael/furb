@@ -1,7 +1,7 @@
 """What every maker shares: files, faults and their classes, secrets, the network, an account with its limits, and a sign-in on a page."""
 import base64, contextlib, fcntl, hashlib, json, os, queue, re, shlex, shutil, socket, subprocess, sys, threading, time, urllib.error, urllib.parse
 
-HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb"), "providers")
+HOME = os.path.join(os.environ.get("FURB_HOME") or os.path.expanduser("~/.furb/home"), "providers")
 LONG = "more than one reply holds, so go on in parts"
 # What the words of a maker mean. The first that fits counts, and a status counts before the last two.
 CLASSES = (
@@ -148,7 +148,7 @@ def opened(url, body, heads, timeout):
     def connect(self):
       self.sock, its = socket.socketpair()
       self.sock.settimeout(self.timeout)
-      with its: ways.append(subprocess.Popen([os.environ["FURB"], "carries", self.host, "port %d" % self.port], stdin=its, stdout=its, stderr=subprocess.PIPE))  # it ends with the socket
+      with its: ways.append(subprocess.Popen([os.environ.get("FURB", "furb"), "carries", self.host, "port %d" % self.port], stdin=its, stdout=its, stderr=subprocess.PIPE))  # it ends with the socket
   near = lent or urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
   own = [request.ProxyHandler({}), type("Stays", (request.HTTPRedirectHandler,), {"redirect_request": lambda *_: None})] * near
   if lent: own.append(type("Lent", (request.AbstractHTTPHandler,), {"furb_request": request.AbstractHTTPHandler.do_request_, "furb_open": lambda self, one: self.do_open(Carried, one), "furb_response": request.HTTPErrorProcessor.http_response}))
