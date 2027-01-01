@@ -4,7 +4,7 @@
 #
 # - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in later replies, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
 # - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, a command with its output, stderr too, but for a search that finds nothing. ok=None takes each exit code.
-# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it, but your program holds all: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
+# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` prints its shape and gives the whole file, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it, but your program holds all: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
 # - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what outside you blocks it, who can act and what you tried.
 # - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole. Behind it only what you print later asks you again. about is a call or "src/log.rs:12", and say("/copy words", about="/") commands their windows.
 # - Ask what code cannot decide: `await ask({"ok": bool, "why": str}, "Does it hold?", "judge")`, or a person by "@people". What another agent answers is a claim until you saw it.
@@ -51,9 +51,6 @@ class Text(str):
   def show(self, how):
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
-    if self.shown == program.get() and len(lines) == len(rows):  # a print behind a read that showed
-      self.shown = 1
-      return f"{self!r}: you saw what show picked. Again shows all"
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
 
 def defined(*names):
@@ -188,8 +185,8 @@ def ran(line):
 
 def note(*row): transcript.append([row[0], ran(line(*row))])
 
-def shorten(text, most=40000, at=""):
-  return text if len(text) <= most else f"{text[:most // 2]}\n[{len(text) - most} more characters{at}]\n{text[-most // 2:]}"
+def shorten(text, most=40000):
+  return text if len(text) <= most else f"{text[:most // 2]}\n[{len(text) - most} more characters]\n{text[-most // 2:]}"
 
 def tell(who, what, by="", it="", *end):
   if getattr(what, "shown", 0):  # you read what its show picked
@@ -248,7 +245,7 @@ def receive(kind, *words):
     case ["done", id, value, error, *_] if (a := calls.get(id)) and not a.done():
       if id in running: written(a, None if error else ""); value = None  # the end of its text
       try:
-        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 12000, f" in $TMPDIR/../jobs/{id}/out")
+        if "bash" in id and value and value.pop(): error = (error + ". It wrote:" if error else value[0]) + "\n" + shorten(value[1], 12000) + f"\n[All of it: $TMPDIR/../jobs/{id}/out]" * (len(value[1]) > 12000)
         a.waits = a._callbacks[:]
         a.heard |= any(not at.get(program) or error and not (at[current].done() or "completion" in str(f)) for f, at in a.waits)  # so a kit awaits it, or a task that lives has the fault, which wait() and as_completed() hand to nobody. What else is heard once a task has it, since gather() keeps it back beside a fault
         if error: raise Refused(error)
@@ -257,7 +254,7 @@ def receive(kind, *words):
         a.set_result(value)
         if a.show:
           tell(a.program or id, shorten(value.show(a.show), *[4000] * ("write" in id)))  # a file made of data costs little
-          value.shown = a.program or 1
+          value.shown = True
       except Exception as x: tell(a.program or id, fault(x)) if a.done() else a.set_exception(x)
   for f in hooks[kind]: start(f, *words)
 

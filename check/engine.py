@@ -805,8 +805,8 @@ def _():
   w, _ = start("for one in 'make', 'slow':\n  try: await bash(one)\n  except Refused as x: print('It says', x)\n")
   w.end(w.last("bash"), ["$ make, exit 2", "one\n" * 5000, 2, True])
   w.end(w.last("bash"), ["$ slow", "half", None, True], "it was stopped", "@ada")
-  assert "It says $ make, exit 2\none\n" in w.past() and "one\n\n[8000 more characters in $TMPDIR/../jobs/bash" in w.past() and "/out]\none\n" in w.past() and "it was stopped. It wrote:\nhalf\n" in w.past(), w.past()[-900:]
-also("A command that failed shows its two ends, and where all of it stands", "shorten(value[1], 12000,", "shorten(value[1], 40000,")
+  assert "It says $ make, exit 2\none\n" in w.past() and "one\n\n[8000 more characters]\none\n" in w.past() and w.past().count("one\n\n[All of it: $TMPDIR/../jobs/bash") == 1 and "it was stopped. It wrote:\nhalf\n" in w.past(), w.past()[-900:]
+also("A command that failed shows its two ends, and where all of it stands", "shorten(value[1], 12000)", "shorten(value[1], 40000)")
 
 @law("An agent reads what it picks of a file, changes it by its lines, and sees only what it cannot know yet", "row not in old and", "")
 def _():
@@ -827,7 +827,7 @@ print(rows(t.edit, 0, 1, ''))
   told = [text for who, text, *_ in w.told if who == id]
   assert told[:4] == ["\n@4\ndef two():\n  return 2\n \n@6\n\nend = 3 \n@2\n  return 1\n \ndef one():\n@4\ndef two(): \n@4\ndef two():\n  return 2\n", "0 0 8 0 0 7", "a.py, 1 of 9 lines\n@6\n  return 20", "a.py, 0 of 1 lines"] and told[4].endswith("/rows, 1 of 3 lines\n@3\n  except Refused: return 9") and told[5] == "9" and w.file == "all = 1", told
 
-@law("An output comes whole and once, and what a write made comes short", "value.shown = a.program or 1", "pass")
+@law("An output comes whole and once, and what a write made comes short", "value.shown = True", "pass")
 def _():
   w, id = start()
   w.file = ""
@@ -836,13 +836,13 @@ def _():
   for kind in "write", "bash", "bash": w.done(kind)
   assert all(one in w.past() for one in ("got $ cat, exit 0, 1 lines", "whole xx", "b.txt, 999 of 999 lines", " more characters]", "z" * 5000, "exit 0\n\n")) and w.past("bash").count("cat ran") == 2 and "TypeError: 'int'" in w.past("bash")
 
-@law("A print behind a read that showed costs no whole file, and a second one gives it", "self.shown == program.get() and", "0 and")
+@law("What a show gives is the text, also behind a read that showed", "    here = {0, *how(rows := self.lines)}", "    if self.shown: return repr(self)\n    here = {0, *how(rows := self.lines)}")
 def _():
   w, _ = start()
   w.file = "row\n" * 900
-  w.reply("kept = await read('a.py', span(1, 2))\nfor _ in 'ab': print(kept.show(span()))\n")
+  w.reply("kept = await read('a.py', span(1, 2))\nprint(len(kept.show(span())))\n")
   w.done("read")
-  assert w.past("reply").count("you saw") == 1 and w.past("reply").count("row\n") == 902
+  assert str(len("a.py, 900 of 900 lines\n" + "row\n" * 900) - 1) in w.past("reply"), w.past("reply")[-900:]
 
 @law("A long text of a person is whole under its name, one that stands there is named, and what one program shows has one bound", "if it and whole != text", "if 0")
 def _():

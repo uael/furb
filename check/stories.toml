@@ -6052,7 +6052,7 @@ one-session = '''engine window | A kit that his agent makes for this session alo
 file tally/kit.toml title = "Tally"\n
 file tally/agent.py def tally(): return 42\n
 file tally/window.py @$FOOTseven tallied", lead="  "))\n
-model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nawait kit("tally")
+model await bash("d=$FURB_HOME/sessions/$FURB_SESSION/kits; mkdir -p $d && cp -R tally $d")\n$DOES "set", "name": "kits.tally.from", "value": "kits/tally", "place": "session"})\nawait kit("tally")\nsay("Tally is on")
 go
 see seven tallied
 $ furb begin two; furb run main 'await fork("three")'; furb restart; for one in main two three; do furb run $one 'print(await kit("tally"), me.name)'; done
@@ -6060,9 +6060,9 @@ see on main
 see on three
 gone on two
 open 120x40 two
-press main
+press ow  ▸
+press three
 see seven tallied
-press ks  ▸
 press two
 gone seven tallied'''
 given = '''kits window 3 | A kit that he asks for stands in his session by the reply that wrote it, with no question to him, and one that does not load says why
@@ -8337,8 +8337,8 @@ model say("Fourth")
 say Break
 see Fourth
 read await bad furb.Refused: $ seq 1 5000 | sed 's/^/row /'; exit 3, exit 3 row 1 row 2 row 3
-read more characters in
-read row 4999 row 5000
+read more characters]
+read row 4999 row 5000 [All of it: $TMPDIR/
 unread row 2500
 model await bash("echo begun | tr a-z A-Z; sleep 30", timeout=1)
 model say("Fifth")

@@ -16,8 +16,8 @@ description: Use before you change or judge how an agent of furb reads, shows or
 - Each write takes a lock on the folder of the file while the new text takes its place (92), so two sessions never lose a change of each other. A file of locks in the home (65) is missed by another home.
 - An editor of a person takes no lock. So the new file and the old one change places in one step, and a text that nobody expected there goes back.
 - What `await bash(..)` alone wrote is told although nothing printed it, up to the one bound below (88).
-- Of a failed command both ends come, 12,000 characters in all, and the cut names the file in the jobs folder that holds the rest (82). At 4,000 (60) new sessions asked for the same lines again, and a red test whole (50) cost 11,000 tokens, read again by each later request.
-- `print(x.show(span()))` behind a read whose show was told in the same program says so in one line, and a second one gives all (85): models take a show for a filter of what `read()` gives back.
+- Of a failed command both ends come, 12,000 characters in all, and its last line names the file that holds all, since a second cut keeps the ends (82). At 4,000 (60) new sessions asked for the same lines again, and a red test whole (50) cost 11,000 tokens, read again by each later request.
+- `x.show(how)` gives the text, whoever asks (88). A reminder in its place behind a read that showed (0) went into briefs and files.
 - What `gather()` holds back beside a fault is told by itself (88).
 - `ok=None` takes each exit code, for a run whose failure is a result, as a test (88).
 - **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day.

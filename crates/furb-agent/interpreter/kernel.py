@@ -128,7 +128,7 @@ def asks(*a, real, **k):
   return real(*a, **k)
 for one in "stat", "lstat", "scandir", "access": setattr(os, one, functools.partial(asks, real=getattr(os, one)))
 
-def fault(x): return _furb.library(" ") or re.sub("[~^]{9}", "", "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t))) + REACH * ("[Errno" in str(x))
+def fault(x): return _furb.library(" ") or "".join(t for t in traceback.format_exception(x) if not re.match(r'  File "(furb"|kernel|asyncio|[/<])', t)) + REACH * ("[Errno" in str(x))
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
