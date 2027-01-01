@@ -393,7 +393,7 @@ def in_a_row(hand):
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
   h = hand().stands("kid"); h.asks("Go?", to="kid"); h.knows(1).show_view("Config"); h.rest(); assert re.search('"lift": true.* asks you ', json.dumps(h.tree))
 
-@law((Parts, '(s.get("does") == "halted")', "0"), (Parts, '.why * (', '.why * 0 * ('), (Parts, '"" if halts() else '))
+@law((Parts, '(s.get("does") == "halted")', "0"), (Parts, '.why * (', '.why * 0 * ('), (Parts, 'middle() if halts() else '))
 def says_why(hand):
   """A session that does not open and a daemon that refuses his home say why, with what he can do last, and nothing claims to load."""
   h = hand(); why = "Another furb made this, with the version 99, and this one knows 101 alone. Nothing was changed. To begin anew move `index` out of ~/h"
@@ -1496,7 +1496,7 @@ def still_rows(hand):
   at = lambda: [h.page.split("\n").index(h.line(one)) for one in ("Number 4.", " more")]; was = at()
   for _ in range(9): h.key("down"); assert at() == was
   h.enter(); assert at()[0] == was[0]; h.shows("green\n\n  ↑ ↓")
-  h = settled(hand, *numbers(7)); was = h.high()
+  h = settled(hand, *numbers(7), wide=118); was = h.high()  # as wide as the column of the first page, since high() draws it alone
   for _ in range(6): h.key("down"); assert h.high() == was
   h.key("up", "enter"); assert h.high() == was; h.key("esc").types("number 3"); assert h.high() == was
   h = hand(); h.show_view("Config", rows=lambda: [h.item(str(n), f"Row {n}", below=[["t", {}, [["Long. " * 999 * (n == 2), ""]]]]) for n in range(40)]); h.rest(); assert h.page.count("Row ") == 12
@@ -1507,19 +1507,19 @@ def still_rows(hand):
 @law((Settings, ' filed() *', ' [] *'), (Settings, ', sought=one("Config").sought'), (Settings, "(LookupError, TypeError)", "NameError"), (Settings, ']), ""', ']), self.sought'), (Settings, "- 6 -", "- 8 -"))
 def saved_form(hand):
   """A form that he saves stands as he wrote it, also when the settings came anew before the yes. Once another window took it away its list stands. A value has the row up to its end."""
-  settled(hand, setting("own", "Own.", "list", ["y" * 86]), wide=100).enter().shows("y" * 86)
+  settled(hand, setting("own", "Own.", "list", ["y" * 70]), wide=100).enter().shows("y" * 70)
   h = settled(hand, setting("own", "Own.", "list of tables", [], fields={"name": {"type": "text", "about": ""}})); held, hears = [], h.hears; h.hears = lambda line: held.append(line) or [] if line["do"] == "set" else hears(line)
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
 
-@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'high -= 1', 'break'), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 7 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"),
+@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 7 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"), (Window, "if lines[n] is None), high)", "if 0), high)"), (Window, "min(high * 4 // 5, high - 2)", "high - 2"), (Parts, " if lies_ and is_first() else 0", " * 0"), (Parts, "lies_ and is_first() else", "lies_ else"),
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
-  """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too."""
+  """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too. A group of which few rows fit begins below, and over the first page the list stands in its column."""
   h = hand(high=22); kits_ = {"paint": 4} | dict.fromkeys("cut draw reader rewind tasks threads voice web yarn".split(), 1)
   h.settings = [setting("model", "Model", "text", "a"), *[setting(f"kits.{kit}.{n}", f"{kit} {n}" + "!" * 99 * (kit == "paint"), "number", n + 40) for kit, many in kits_.items() for n in range(many)], *[setting(f"m{n}", f"Memory {n}", "number", n) for n in range(2)]]
   h.links({"kits": [h.kit(name, on=name != "paint") for name in kits_]}).sends("/config")
-  h.shows("Model", "cut 0  40\n  ↓ 14 more rows   Draw, Paint, Reader, Rewind, Tasks, Threads, Voice, Web …\n\nAbout"); was = h.high()
+  h.shows("Model", "cut 0  40\n  ↓ 14 more rows   Draw, Paint, Reader, Rewind, Tasks, Threads, Voice …\n\nAbout"); was = h.high()
   for way in [*["down"] * 6, "end", *["up"] * 16]: h.key(way); assert h.high() == was and not re.search(r"\n  [A-Z]\w+(  off)?\n+  ↓", h.page)
   h.key("home", *["down"] * 6).shows("Paint  off", "!…  42").key("end").shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
   h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a.toml", 2, "no kit " * 20]]}).key("home", "home").shows("These lines are ignored"); assert h.tall(h.tree, 120) < 25 and h.high() < was and h.page.index("isn't used") < h.page.index("esc ×")
@@ -1531,6 +1531,8 @@ def all_open(hand):
   h = hand(high=12).stands("a").stands("b").stands("far", project="x", top="/x/harbor").knows().sends("/sessions").shows(" more rows   Today, harbor")
   h = hand(high=12).stands("a").stands("b").stands("one", project="x", top="/x/build").stands("two", project="y", top="/y/build").knows().sends("/sessions").shows(" more rows   Today, build, build")
   h = hand(high=12, wide=50); h.settings = [*[setting(f"kits.aa.{n}", f"first {n}", "number", n) for n in range(9)], setting("kits.a.1", "long 1", "number", 1), setting("kits.zed.1", "zed 1", "number", 1)]; h.links({"kits": [h.kit("a", title="Kits by others that one can install"), h.kit("aa", title="Aa"), h.kit("zed", title="Zed")]}).sends("/config").rest(); assert re.search(r"more rows   .*Zed.* …\n", h.page), h.page
+  h = hand(high=28, wide=108); h.settings = [setting(f"kits.{kit}.{n}", f"{kit} {n}!", "number", n) for kit, many in (("aa", 9), ("bb", 4), ("cc", 20)) for n in range(many)]; h.links({"kits": [h.kit(kit) for kit in ("aa", "bb", "cc")]}).sends("/config").shows("aa 8!", "24 more rows   Bb, Cc", no=["bb 0!"])
+  assert "'left': 12" in str(h.tree); h.says("So").rest(); assert "'left': 12" not in str(h.tree)
 
 @law((Settings, ' 2 or', ' 9 or'), (Settings, " or value is None"), (Settings, 'value == ways_[0]', '0'), (Settings, 'change"', 'turn it"'), (Settings, "flips_to({}, sort, value)", '"change"'), (Settings, 'pressed.get(k["key"], k["value"])', 'k["value"]'), (Settings, " < 14", " < 99"), (Views, 'k["value"] == "" and '), (Settings, ' or place == "person" and at_of(stands.get(id) or {}) == at_of(in_view())'))
 def one_of_two(hand):

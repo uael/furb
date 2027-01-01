@@ -92,7 +92,11 @@ def screen(below):
   told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(plate(column(*fresh_), soft=False))] if lies_ and fresh_ else air
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
   me.around = 6 + tall(column(paged(asks_), paged(said_), *last_), me.width)  # beside a list
-  middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
+  wide, beside_ = me.width, max(0, me.width - 84) // 2 if lies_ and is_first() else 0  # it stands in the column of the first page
+  me.width -= 2 * beside_
+  try: middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
+  finally: me.width = wide
+  if middle_ and beside_: middle_ = box(middle_, edge="none", left=beside_, inset=beside_)
   if middle_ and not lies_:
     return column(topped(), paged(asks_) or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
   over_ = lambda: {v: node for v in those if not middle_ and not v.room and not v.floats for node in drawn_(v)}
@@ -262,7 +266,7 @@ def room(below):
   (rows, keys), t = rows_now(), view.talk
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
-  if not rows and halts() or fresh() and not (rows and (me.parts or halts() or questions())): return middle("" if halts() else show("welcome"))
+  if not rows and halts() or fresh() and not (rows and (me.parts or halts() or questions())): return middle() if halts() else column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2 + edge()), inset=side_), middle(), grow=True)
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame

@@ -1052,7 +1052,7 @@ class Sheet(Page):
     free = max(3, min(most, Sheet.lines) - over_ if self.stays else min(self.lines, most - over_))
     if anew:
       high = 1 << 30 if self.stays else min(len(lines), free - more_ * (len(lines) > free))
-      while 3 < high < len(lines) and not (lines[high - 1] and lines[high - 1].name): high -= 1  # no heading ends it
+      if 3 < high < len(lines): high = next((n for n in range(high, min(high * 4 // 5, high - 2) - 1, -1) if lines[n] is None), high)  # a group of which few rows fit begins below
       self.high = high + more_ * (high < len(lines)) + below_
     high = max(3, min(self.high - below_, free))  # a field takes its rows from the list
     high = (full, high)[self.stays] if (full := max(self.full, len(lines))) <= high else high - more_
@@ -1070,7 +1070,7 @@ class Sheet(Page):
       shown_ = in_room(room_ - 7 - len(cut_), ("more", many(more, "more row")), *enumerate(f", {name}" for name in names_)); named_ = letters(p for n in range(len(names_)) for p in shown_[n])[2:]
       if all(shown_.values()): break
     rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
-    says_more = [*air, text(icon("more"), (many(more, "more row") + f"   {named_}{cut_}" * bool(named_), "faint"), lead="  ") if more else ""] * (full > high)
+    says_more = [*air, text(icon("more"), (many(more, "more row") + f"   {named_}{cut_}" * bool(named_), "dim"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
     i, f = self.here(), self.field
