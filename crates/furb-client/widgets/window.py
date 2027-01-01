@@ -630,11 +630,13 @@ class State(dict):
   __getattr__ = dict.get
   def __setitem__(self, k, v):
     if self.get(k) == v: return
-    if k == "text":  # a draft is known by when it began, a newer state of it by the count of its changes
-      self.update(turn=(self.turn or 0) + 1, born=self.born if self.text else me.now); me.saved *= bool(v)  # an end is told at once
-      if not v: self.update(over=dict([*(self.over or {}).items(), (str(self.born), self.turn)][-20:]))  # an older state of it is no draft
+    if k == "text":  # a draft is known by when it began, a newer state of it by the last change of each window
+      if not v: self.update(over=newest({**(self.over or {}), str(self.born): self.by}))  # an older state of it is no draft
+      self.update({} if self.text else {"born": me.now + me.count % 1000 / 1e6, "by": {}}, at=me.now); self.update(by=one_more(self.by)); me.saved *= bool(v)  # an end is told at once
     super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # rows of a kit show it at once
   __setattr__ = __setitem__
+def one_more(by): me.count += 1; return {**(by or {}), me.id: me.count}  # no count of a window stands for two states
+def newest(over): return dict(sorted(over.items(), key=lambda i: float(i[0]))[-20:])
 kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds with nothing kept, and which a kit brought
 def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
 def state(name, **first):
@@ -647,7 +649,7 @@ came = state("came")  # by the key of a question that he looks at: since when, a
 def keeps_state():
   """Say what the view keeps to the daemon. While the link is cut the newest word on it waits alone."""
   me.dirty, me.saved = False, me.now
-  if not me.linked: [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]
+  [sent.pop(k) for k, s in [*sent.items()] if s.line.get("name") == f"window.{view.id}"]  # furb may have it, and gets this one anyway: none of them goes out twice
   if view.id and not is_removed(): me.notes[f"window.{view.id}"] = now_ = whole_note(); me.had = as_kept(kept_now()); hands_over(now_); send("note", name=f"window.{view.id}", value=now_, then=is_kept); waits()  # on this disk first, or the window after a kill says the older one over it
 def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs holds it
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}

@@ -1,4 +1,5 @@
-draft = state("draft", text="", caret=0, start=None, python=False, things=[], back=0, held=None, aside=None, other=None, beside="", asked="", born=0, turn=0, over={}, put=0)
+PIECE = dict(text="", things=[], caret=0, born=0, by={}, at=0)  # what moves with a draft, wherever it stands. by: the last change of each window that it holds. at: its last change or move
+draft = state("draft", **PIECE, start=None, python=False, back=0, held=None, aside=None, other=None, beside="", asked="", over={}, put=0)
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
 hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, again=("", "", 0.0), missed=0.0, down=None, whom=False)
 WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
@@ -20,16 +21,30 @@ def whole(part=slice(None), of=draft):
     each = "@{0} (session {2} of {1})".format(*re.sub("[()]", "", what).rsplit(" of ", 1), name).replace("\u00a0", " ") if kind == "session" else f'<pasted lines="{what.count(chr(10)) + 1}">\n{what}\n</pasted>' if kind == "paste" else f"![{name}]({what})" if kind == "picture" else f'@"{what}"' if " " in what or not NAMED.fullmatch(f"@{what}") or any(s["name"].startswith(what) for s in sessions_named()) else f"@{what}"
     return " " * (each[0] == "@" and bool(re.match(r"[^\s(\[\"']", m.string[m.start() - 1:m.start()]))) + each
   return re.sub(rf"[{chr(SIGN)}-{chr(SIGN + 999)}]", said, of["text"][part])
-def fills(said):
-  """A text into the input, where its things are things again."""
+def piece_of(said, of=None):
+  """A text as a draft, where its things are things again. It is a new one, or `of` goes on in it."""
+  of = of or {**PIECE, "born": me.now}
   text_, things = parted_in(said)
   things = [list(t) for t in things]
   def named(m):
     things.append(["session", f"{m['name']} of " + m["place"].replace(" ", "\u00a0"), m["id"]])
     return chr(SIGN + len(things) - 1)
   text_ = re.sub(rf"(?<![\w@$/.~-]){SESSION}", named, text_)
-  edits_to(text_, len(text_))
-  draft.things, draft.asked, hand.shut = things, "", True
+  return {**of, "text": text_, "things": things, "caret": len(text_), "by": one_more(of["by"]), "at": me.now}
+def fills(said):
+  p = piece_of(said); edits_to(p["text"], p["caret"])
+  draft.things, draft.asked, hand.shut = p["things"], "", True
+def his_own_draft(): return draft.held if draft.back else {k: draft[k] for k in PIECE} if draft.text else None  # also while he looks at an older line
+def as_sent(p): return whole(of=p) if p else ""
+def lays(p, **more):
+  """Another draft in the input. It moves and nobody changed it, so it stays the one that it was."""
+  draft.update({**PIECE, **(p or {}), "start": None, "back": 0, "held": None, "asked": "", **more})
+  me.dirty = hand.shut = True; edited.pop(view.id, None)
+def takes_up():
+  """An older line that he changes or puts aside goes on as his draft."""
+  if not draft.back: return
+  if (his_ := as_sent(draft.held).strip()).lower() not in whole().lower(): draft.beside = "/run " * draft.python + his_; keeps(draft.beside)  # it was no beginning of that line
+  p = draft.held or {"born": me.now, "by": {}}; draft.update(born=p["born"], by=p["by"], back=0, held=None)
 def laid_out():
   """The draft as drawn: its words, its things, and the place of each letter and the caret."""
   shown_, inks_, at = "", [], []
@@ -48,37 +63,74 @@ def _(early_):
 @on("notes")
 def _(told):
   """His draft stands and ends in each open window. AGENTS.md says which of two goes on."""
-  at = f"window.{view.id}"
+  here_ = f"window.{view.id}"
+  for name, value in told.items(): name[:7] == "window." and drafts(value)  # also those of an older furb
   for line in on_way("note"):  # it goes out over what furb had by then
-    if (to := line["name"])[:7] == "window." and at != to in told and meets(new := {**line["value"].get("draft", {})}, told[to].get("draft", {}), False): note(to, line["value"] | {"draft": new})
-  if at not in told: return
-  other, tops = told[at].get("draft", {}), collections.Counter
-  had, new = [past_.said, told[at].get("past", {}).get("said", [])][::1 if tops(other.get("over")) - tops(draft.over) else -1]
-  past_.said = [*(p for p in had if p not in new), *new][-61:]  # last the list that knows a later end
-  if meets(draft, other, me.notes[at] is told[at], me.touched): keeps_state()  # or a kill leaves only what was told
-def meets(mine, other, kept_=True, after=0):
-  """Take another state of his draft into mine, and say whether furb lacks what stands then. kept_: furb had mine."""
-  was, other = ({**firsts["draft"], **d} for d in (mine, other))  # a note leaves out what he never touched
-  over = {**(tops := collections.Counter)(was["over"]) | tops(other["over"])}
-  goes_on = lambda d: d["text"] and d["turn"] > over.get(str(d["born"]), 0)
-  here, there = goes_on(was), goes_on(other) and not other["back"]  # what he sent and only looks at there is no draft
-  cut_ = not (here or kept_) and was["text"]  # it ended in a window that never had these letters
-  if here and there and was["born"] == other["born"]:
-    there = other["turn"] > was["turn"]; here = not (there and (kept_ or other["text"].startswith(was["text"])))
-  takes_ = there and (not here or other["born"] > max(was["born"], after)); lost = was if takes_ or cut_ else other
-  gone, put_ = sorted((other, was), key=lambda d: d["put"])  # what he put aside is no part of the draft
-  new_ = other if takes_ else was if here else {**was, "text": "", "things": [], "caret": 0, "python": put_["python"]}
-  dict.update(mine, new_, over=over, put=put_["put"], aside=put_["aside"], other=put_["other"] if new_["python"] == put_["python"] else whole(of=put_))  # other: of the other mode
-  said_ = whole(of=lost) if cut_ or (here if takes_ else there) else "\n\n".join(p for p in (gone["aside"], gone["other"], put_["other"]) if not kept_ and p and p not in (mine["aside"], mine["other"])) or mine["beside"] or lost["beside"]
-  if not whole(of=mine).startswith(said_): dict.__setitem__(mine, "beside", said_)
-  if kept_: return here and was["born"] > other["born"] or other["text"] and not goes_on(other) or was["put"] > other["put"]
-  return any(was[k] != mine[k] for k in ("born", "turn", "over", "put", "beside"))
+    if (to := line["name"])[:7] != "window." or to == here_ or not told.get(to): continue
+    new = as_kept(line["value"]); drafts(new)
+    if (ends_ := new["draft"]["over"]) and all(ended(told[to]["draft"], b, by) for b, by in ends_.items()): new["later"] = told[to].get("later") or {}  # furb had this line already, and what waited in it came back since
+    meets(new, told[to]); new == line["value"] or note(to, new)
+  news = told.get(here_) and meets({"draft": draft, "past": past_}, told[here_], me.touched)
+  if news and news[me.notes[here_] is told[here_]]: keeps_state()  # or a kill leaves only what was told
+def drafts(of):
+  """Each draft of a note by when it began, as [its place, itself]. What the note leaves out he never touched."""
+  d = of.setdefault("draft", {}); [d.setdefault(k, v) for k, v in as_kept(firsts["draft"]).items()]
+  for n, k in enumerate(("held", "other", "aside")):
+    if isinstance(d[k], str): d.update({k: {**piece_of(d[k], {**PIECE, "born": d["put"] + n / 1e3}), "by": {"": 1}} if d[k] else None})  # furb 0.5.0 kept bare words and one count
+  if "turn" in d: d.update(by={"": d.pop("turn")}, over={b: {"": n} for b, n in d["over"].items()})
+  places_ = [*["words", "code"][::-1 if d["python"] else 1], "aside"]
+  return {str(p["born"]): [at, p] for at, p in zip(places_, (d["held"] if d["back"] else d if d["text"] else None, d["other"], d["aside"])) if p}
+def holds_all(by, other): return all(by.get(w, 0) >= n for w, n in other.items())
+def ended(d, b, by):
+  """Whether a draft ended there with all these letters. What is older than all that it holds did."""
+  return holds_all(d["over"][b], by) if b in d["over"] else len(d["over"]) > 19 and float(b) < min(map(float, d["over"]))
+def both(a, b): return {**(collections.Counter(a) | collections.Counter(b))}
+def meets(mine, other, after=0):
+  """Take another note of his into mine, and say whether mine gained by it, and whether the other lacks what stands then. after: his last act here."""
+  had, new, d, o = drafts(mine), drafts(other), mine["draft"], other["draft"]
+  here, made, lost, stands_ = "code" if d["python"] else "words", {"words": [], "code": [], "aside": []}, [], lambda of: {b: (p["by"], at, as_sent(p)) for b, (at, p) in of.items()}
+  mine_, theirs = mine.setdefault("past", {}), (other.get("past") or {}).get("said", [])
+  said = mine_.get("said", [])
+  was, told_, line_ = stands_(had), stands_(new), lambda at, p: "/run " * (at == "code") + as_sent(p)
+  holds = lambda p, q: as_sent(p).startswith(as_sent(q))
+  for b in {**had, **new}:
+    (at, p), (to, q) = had.get(b, ("", None)), new.get(b, ("", None))
+    if p and q:
+      last, by, ahead = max(p["at"], q["at"]), both(p["by"], q["by"]), holds_all(q["by"], p["by"])
+      if q["at"] > p["at"]: at = to
+      if ahead == holds_all(p["by"], q["by"]) and as_sent(p) != as_sent(q):  # both went on apart
+        less, p = sorted((p, q), key=lambda x: (holds(x, p) and holds(x, q), x["at"], x["text"]))
+        if not holds(p, less): lost.append(line_(at, less))
+      elif ahead: p = q
+      p = {**p, "by": by, "at": last}
+    elif ended(o if p else d, b, (p or q)["by"]): continue  # sent or taken away there, or here
+    made[at or to].append({k: (p or q)[k] for k in PIECE})
+  for at in sorted(made, key=lambda at: at == here):  # one place holds one: here the one that he began after his last act, else the newest
+    those = sorted(made[at], key=lambda p: max(p["born"], after * (at == here and had.get(str(p["born"]), [0])[0] == at))); made[at] = None
+    for p in those:
+      if made[at] and holds(made[at], p): continue
+      if made[at] and not holds(p, made[at]): lost.append(line_(at, made[at]))
+      made[at] = p
+  there, python = made["code" if o["python"] else "words"], d["python"]
+  if o["put"] > d["put"] and (not made[here] or there and there["born"] > max(made[here]["born"], after)): python = o["python"]; d.update(put=o["put"])
+  own, d_other = (made[k] for k in (["words", "code"][::-1 if python else 1]))
+  if python == d["python"] and d["back"] and not (own and own["at"] > after): d.update(held=own)
+  elif own and (own["born"], own["text"]) == (d["born"], d["text"]): d.update(by=own["by"], at=own["at"])
+  else: d.update({**PIECE, **(own or {}), "start": None, "back": 0, "held": None})
+  live = stands_({str(p["born"]): (at, p) for at, p in made.items() if p})
+  over = [d["over"], o["over"], *({b: by for b, (by, _, _) in of.items() if b not in live} for of in (was, told_))]
+  d.update(python=python, other=d_other, aside=made["aside"], over=newest({b: functools.reduce(both, [of[b] for of in over if b in of]) for b in set().union(*over)}))
+  first_ = next((n for n, p in enumerate(said) if p in theirs), 0)  # what stands before it fell out there
+  now_ = [*said[:first_], *theirs, *(p for p in said[first_:] if p not in theirs)]
+  now_ = [*(p for p in now_ if p not in lost), *lost][-61:]; mine_.update(said=now_)
+  d.update(beside=next((b for b in (d["beside"], o["beside"], *lost) if [b] == now_[-1:]), ""))
+  return (live, {*now_}) != (was, {*said}), live != told_ or {*lost} - {*theirs}  # by what they hold: two that met at once have it in two orders
 @on("open")
 def _(_):
   """With no link the draft of each window waits as a line, of which the last alone stands, with the others in it."""
   had = {}
   for line in on_way("note"):
-    if (to := line["name"])[:7] == "window.": meets(mine := line["value"].setdefault("draft", {}), had.get(to, {}), False); had[to] = mine
+    if (to := line["name"])[:7] == "window.": meets(line["value"], had.get(to, {})); had[to] = line["value"]
 def picked(): return tuple(sorted((draft.start, draft.caret))) if draft.start is not None and draft.start != draft.caret else None
 def marks_to(to): draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
 def puts_here(said): change(*(picked() or (draft.caret, draft.caret)), said)
@@ -99,6 +151,7 @@ def edits_to(text_, caret):
   laid_in.over = True
   was, by = edited.setdefault(view.id, [[], [], 0]), len(text_) - len(draft.text)
   if text_ != draft.text:
+    takes_up()
     if by * by != 1 or by != was[2]: was[0] = [*was[0][-99:], (draft.text, draft.caret, draft.things)]
     was[1:] = [], by
   draft.text, draft.caret, draft.start = text_, caret, None
@@ -145,7 +198,10 @@ def waits_still():
   t = view.talk
   last = next((s for s in reversed(t.log) if isinstance(s, Act) or s.sort == "talk"), None)
   return last if is_a("talk", last) and last.who == me.who and not last.to and last.row > t.state.get("read", 0) else None
-def sent_with(): return [p for p in sent_() if draft.held.strip().lower() in p.lower() and p != draft.held] + [draft.beside] * (draft.beside not in ("", draft.held, *sent_()))
+def sent_with():
+  """What holds his words. A draft that gave its place to another one goes first, whatever it says."""
+  his_ = as_sent(his_own_draft())
+  return [p for p in sent_() if p != his_ and (his_.strip().lower() in p.lower() or "/run " * draft.python + p == draft.beside == past_.said[-1])]
 @press("unsays", tip="click to take it back into the input", acts=True)
 def unsays(*_):
   """His last message comes back whole, while nobody has read it."""
@@ -158,12 +214,10 @@ def older_line(step):
       way_[-1].then = lambda got, why, to=way_[-1].line: fills(to["text"]) if why else draft.text or to["in"] != view.id or older_line(1)
       return
     if waits_still(): return unsays()
-  if not draft.back: draft.held = whole()
-  those = sent_with()
-  if not those: hand.missed = me.now + 2 if step > 0 else 0.0; return
+  those, held = sent_with(), his_own_draft()
+  if not those and (step > 0 or not draft.back): hand.missed = me.now + 2 if step > 0 else 0.0; return
   back = min(max(draft.back + step, 0), len(those))
-  if back != draft.back: fills(those[-back] if back else draft.held)
-  draft.back = back
+  if back != draft.back: lays(piece_of(those[-back]), back=back, held=held) if back else lays(held)
 def empties(sent_=""):
   """Up finds what went out, and a draft that he put aside for it has its place again."""
   keeps(sent_)
@@ -171,12 +225,12 @@ def empties(sent_=""):
   edited.pop(view.id, None)
   if not choice.back: swaps("aside")
 def swaps(pocket):
-  was, draft[pocket], draft.back = draft[pocket], whole(), 0
-  if was or draft[pocket] or pocket == "other": draft.put = me.now
-  fills(was or "")
+  takes_up()
+  was, own = (p and {**p, "at": me.now} for p in (draft[pocket], his_own_draft()))
+  lays(was, **{pocket: own})
 def switch():
-  draft.python = not draft.python
   swaps("other")
+  draft.python, draft.put = not draft.python, me.now
   opens("row python", switch if draft.python else None)
 press("python", tip="click to write Python")(lambda _: None if draft.python else switch())
 press("prompt", tip="click to write to the agent")(lambda _: switch() if draft.python else None)
@@ -653,7 +707,7 @@ def leaves_off():
   elif (q := asked_here()) and q.takes: refuses(q)
   elif q and choice.back: stands_again()
   elif q and q.talk.id != view.id: choice.up = draft.asked = ""
-  elif draft.back: fills(draft.held); draft.back = 0
+  elif draft.back: lays(draft.held)
   elif held_ and not draft.text: fills(sent.pop(held_).line["text"]); notice("not sent: your message is back in the input")
   elif shut_ := to_shut(at_work(), breadth()): shut_()
   elif away.rows: away.rows = []
@@ -665,7 +719,7 @@ def lets_go():
   """ctrl+c copies the mark, takes a draft away, refuses a question, else closes the window at the second press."""
   if p := picked(): return copy(whole(slice(*p)))
   if begins_with(): laid_in.over = True; return
-  if draft.text: keeps("/run " * bool(draft.python) + whole()); draft.back = 0; return fills("")
+  if draft.text: keeps("/run " * bool(draft.python) + whole()); return fills("")
   if (q := asked_here()) and not hasty(q): return refuses(q)
   if twice_so("ctrl+c", "close."): quit()
 
@@ -763,7 +817,6 @@ class Input(View):
     lo, hi, new = edits(draft.text, draft.caret, name, said)
     if name in REACHES: draft.caret, draft.start = lo, None; return
     if p := picked(): lo, hi = p
-    if lo != hi or new: draft.back = 0
     change(lo, hi, new)
 for name_ in REACHES: key(f"shift+{name_}")(functools.partial(lambda n: one("Input").type(f"shift+{n}", ""), name_))
 on("edited")(lambda said: fills(said))
@@ -778,7 +831,7 @@ def typed(below):
   shown_, inks_, at, here_ = laid_out()
   q, name, (does_, to) = None if stops_here() else asked_here(), knows("name") or "furb", aimed()[1:]  # he writes as ever
   first, _, more_ = rest().partition("\n")
-  if held_ := draft.back and draft.held.strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(held_), shown_, re.I)]
+  if held_ := draft.back and as_sent(draft.held).strip(): inks_ += [[*m.span(), "bold accent"] for m in re.finditer(re.escape(held_), shown_, re.I)]
   inks_ += [[*m.span(), "chip-skill" if m[0][0] == "$" else "chip-agent"] for m in named_in(shown_)]
   colors = {"code": [*([len(each), look_] for each, look_ in python(shown_[:20000])), [0, ""]]} if draft.python else {}
   mark = {"from": at[draft.start]} if picked() else {}

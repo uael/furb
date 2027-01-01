@@ -121,12 +121,12 @@ def gives_back(n=0):
   """What he sent from the nth on, and what can't go out, stands in the input again before what he wrote since."""
   those, later.sends = later.sends[n:], later.sends[:n]
   if not later.sends: later.moves = False; is_past("sends")
-  now_ = draft.held if draft.back else whole()
+  now_ = as_sent(his_own_draft())
   if those and those[-1][0] != draft.python and not now_: switch(); now_ = whole()
   for python in {each[0] for each in those}:
     joined = lambda had: "\n\n".join([*[said for of, said in those if of == python], *[had] * bool(had)])
-    if python == draft.python: fills(joined(now_)); draft.back = 0
-    else: draft.other = joined(draft.other)
+    if python == draft.python: fills(joined(now_))
+    else: draft.other = piece_of(joined(as_sent(draft.other)), draft.other)
   if those and not n: notice("What you sent did not go out, so it is back in the input" + f", the {'words' if draft.python else 'Python'} behind {keyed('ctrl+y')}" * (len({each[0] for each in those}) > 1), "warn", 20, "sends")
 @on("view")
 def _(_): gives_back() if later.moves and view.id not in moving else his(goes_next)
@@ -144,13 +144,13 @@ def begins_in(folder="", name="", other="", takes=False):
   def leaves():  # the one before it holds all until the new one has it, or a kill between the two loses it
     nonlocal open_, said, sent_, modes, left_, was, row
     had = whole_note() if view.id == from_ else me.notes.get(f"window.{from_}") or {}
-    sent_, ended = had.get("later", {}).get("sends", []), State(had.get("draft") or {})
+    those = drafts(had); sent_, ended = had.get("later", {}).get("sends", []), State(had["draft"])
     if view.id != from_: was = ""  # he left it, so it stays, and its draft too
     elif moves:
       open_, said, modes = keys.on, whole(), {k: draft[k] for k in ("python", "other", "aside")}
       if chosen_() not in ("", model): sent_ = [[False, f"/model {chosen_()}"], *sent_]
       row, was = view.talk.last, was * is_bare()  # another window of his can have spoken there
-      ended.update(other=None, aside=None, back=0); ended.text = ""
+      ended.update(other=None, aside=None, back=0, held=None, over={**ended.over, **{b: p["by"] for b, (_, p) in those.items()}}); ended.text = ""
     else:
       open_ = keys.on
       if draft.text != had_ and draft.text.startswith(had_): said, modes, ended.text, ended.caret = whole(slice(len(had_), None)), {"python": draft.python}, had_, len(had_)
@@ -243,9 +243,7 @@ def brings(said):
   """esc brings his draft back."""
   keys.on = ""
   if said.startswith("/run ") != bool(draft.python): switch()
-  said, draft.held = said.removeprefix("/run "), whole()
-  fills(said)
-  draft.back = 1
+  lays(piece_of(said.removeprefix("/run ")), back=1, held=his_own_draft())
 @command
 def history_(words_=""):
   """Search what you sent in this project, and use it again."""
@@ -253,7 +251,7 @@ def history_(words_=""):
 @key("ctrl+r")
 def _():
   """It begins with what he wrote, when something that he sent holds that."""
-  said = " ".join((draft.held if draft.back else draft.text).split())
+  said = " ".join(as_sent(his_own_draft()).split())
   opens_sent("History", sought=said, began=said)
 
 
