@@ -15,8 +15,8 @@ async def upgrade():
     broken = {}
     old = json.loads(await bash("npm outdated --json", ok=(0, 1)))
     for name in old:
-        r = await bash(f"npm install --save-exact {name}@latest 2>&1 "
-                       "&& npm test 2>&1", ok=None)
+        update = f"npm install --save-exact {name}@latest 2>&1 && npm test 2>&1"
+        r = await bash(update, ok=None)
         if r.code == 0:
             await bash(f"git add -A && git commit -qm 'Update {name}'")
         else:
@@ -61,12 +61,12 @@ Inside a function, `ask` gives the model something to do and waits until it's do
 
 ```python
         if r.code != 0:
-            await ask(str, f"{name} was updated and the tests fail. Change "
-                f"our code until they pass, and leave the tests alone:\n{r}")
-            r = await bash("git checkout -q HEAD -- test && npm test 2>&1", ok=None)
+            await ask(str, f"The update of {name} fails. Change our code until "
+                f"it's in and the tests pass, and leave the tests alone:\n{r}")
+            r = await bash(f"git checkout -q HEAD -- test && {update}", ok=None)
 ```
 
-`str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and runs them again to find out. If they fail, the package goes back to its old version, along with whatever the model tried.
+`str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and does the update again to find out. If that fails, the package goes back to its old version, along with whatever the model tried.
 
 Commit your change to `upgrade.py`, run the line with `cat` again to load it, and call `upgrade` once more. Five packages of the blog are up to date by now, so the model gets three jobs, one for each that broke. Next month, whatever passes the tests still goes through without a model.
 
@@ -99,6 +99,7 @@ The answer comes in the same session. You can close the window meanwhile, and if
 You can also call it from cron or CI. A new session doesn't know the function yet, so turn the skill on first. Here each run gets its own session:
 
 ```sh
+set -e  # a refusal fails the job
 id=$(furb begin nightly | cut -d ' ' -f 2)
 furb run "$id" 'await skill("upgrade"); await upgrade()'
 furb end "$id"
