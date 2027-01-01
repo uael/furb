@@ -311,7 +311,8 @@ class Model(Finds):
       those.sort(key=lambda m: m["name"] != now[0])
       heads = [*dict.fromkeys(map(of_, those))]
       those.sort(key=lambda m: (bool(m.get("why")), heads.index(of_(m)), m["name"] != now[0], m["name"].count("/")))
-    room_, made, group, shared = within() - 4, [], None, []  # shared: what is true of all models of a group stands at its head alone
+    called = lambda m: m.get("called") or (m["name"] if self.sought.strip() or m.get("why") else m["name"].partition("/")[2] or m["name"])
+    room_, made, group, shared, slim = within() - 4, [], None, [], is_slim()  # shared: what is true of all models of a group stands at its head alone
     at = self.at if self.at in [m["name"] for m in those] else those[0]["name"] if those else ""
     broad = min(max([n for m in those if (n := len(m["name"])) <= 24] or [22]) + 2, room_ * 3 // 5)
     for m in those:
@@ -320,14 +321,14 @@ class Model(Finds):
         shared = () if me.parts or m.get("why") and sum(of_(each) == group for each in those) == 1 else set.intersection(*[{*facts_of(each)} for each in those if of_(each) == group])
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
-      lit, name = m["name"] == at, m.get("called") or (m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"])
-      bar_ = self.bar(m, lit, room_ - measured(name) - 4)
-      wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - (4 if is_slim() else measured(bar_) + 2))  # in a narrow window the levels go below it
+      lit, name = m["name"] == at, called(m)
+      bar_ = self.bar(m, lit, room_ - (0 if slim else measured(name)) - 4)
+      wide = room_ - 4 if slim else broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)  # a narrow window has the levels of each below its name, so none moves as they open
       told_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared])
-      now_, left_ = "current  " * (m["name"] == now[0]), room_ - 2 if m.get("why") and is_slim() else room_ - wide - measured(bar_) - 4
-      beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
+      now_, left_ = "current  " * (m["name"] == now[0]), room_ - (2 if slim and m.get("why") else wide * (not slim) + measured(bar_) + 4)
+      beside = "  current" * bool(now_ and not slim and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
       name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (left_ > 8), "accent"), *in_room((left_ - len(now_)) * (left_ > 15), ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[lambda left: (short(told_, max(1, left)), "dim")] * (not lit)))["facts"]], bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
+      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (not slim and left_ > 8), "accent"), *bar_ * slim, ("  ", ""), *in_room((left_ - len(now_)) * (left_ > 15), ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[lambda left: (short(told_, max(1, left)), "dim")] * (not lit)))["facts"]], [(now_.strip(), "accent")] * bool(now_) if slim else bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m, self.sought.strip()))
