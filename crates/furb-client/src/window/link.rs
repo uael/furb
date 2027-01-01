@@ -111,7 +111,7 @@ impl Link {
     let ((gives, takes), pipes) = (sync_channel::<String>(MOST), (child.stdin.take(), child.stdout.take(), child.stderr.take()));
     let (Some(mut stdin), Some(stdout), Some(stderr)) = pipes else { return Ok(()) };
     thread::spawn(move || while takes.recv().is_ok_and(|line| writeln!(stdin, "{line}").is_ok()) {});
-    let last = thread::spawn(|| BufReader::new(stderr).lines().map_while(Result::ok).last());
+    let last = thread::spawn(|| BufReader::new(stderr).lines().map_while(Result::ok).filter(|line| !line.is_empty()).last());
     let (says, own, id) = (self.says.clone(), name.to_owned(), child.id());
     self.runs.insert(id);
     thread::spawn(move || {

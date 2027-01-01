@@ -2546,9 +2546,14 @@ see keep thXis
 gone/0 row 149 of it
 holds test $(ps -axo ppid=,stat= | grep -c "^ *$(cat ../w) *Z") = 0'''
 tries = '''client window 4 | A window takes a newer furb only once that one drew a page, with its own texts, and stays with his draft if it fails
-$ $COPY; FURB_LEFT=tries furb && echo drawn; echo torn >> ../new/crates/furb-client/widgets/widgets.py; FURB_LEFT=tries furb 2>&1
+$ $COPY; FURB_LEFT=tries furb && echo drawn; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" $WRAPS
 see drawn
-see torn'''
+open
+type my plan
+$ echo torn >> ../new/crates/furb-client/widgets/widgets.py
+key f7
+see keeps the current one NameError: name 'torn' is not defined
+see my plan'''
 taken-away = '''client window 5 | A window whose own furb a newer install took away goes on at f7 by the one that is installed, with the draft kept
 $ one=../u/.local/share/furb/1; mkdir -p $one ../u/.local/bin && cp "$(command -v furb)" $one && ln -s "$(command -v furb)" ../u/.local/bin/furb && ln -s "$(cd $one && pwd)/furb" ../furb
 open
