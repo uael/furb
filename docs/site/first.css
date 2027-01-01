@@ -124,7 +124,7 @@
 .writing .sheet .hid { opacity: 0; translate: 0 8px; transition: none }
 h2.mid { font-size: clamp(32px, 3.6vw, 56px); margin: 110px 0 32px }
 .can { width: 100%; border-collapse: collapse; font-size: 20px; text-align: left; margin-bottom: 20px }
-.can th, .can td { padding: 22px 20px; border-top: 1px solid var(--line); font-weight: 400; vertical-align: top; line-height: 1.35 }
+.can th, .can td { padding: 22px 20px; border-top: 1px solid var(--line); font-weight: 400; vertical-align: baseline; line-height: 1.35 }
 .can thead th { font-size: 16px; color: var(--dim); border: 0; padding-bottom: 12px }
 .can th:first-child { padding-left: 0; width: 34%; font-weight: 500 }
 .can td { color: var(--dim) }
