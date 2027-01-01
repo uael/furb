@@ -419,7 +419,7 @@ def off(w):
   w.ends_()
 
 @law("(one.device, one.page) == (device, page)", "one.page == page", "door.py")
-@law("if got or why else", "if 1 else", "window.py")
+@law('if "had no end" in why', "if 0", "window.py")
 def both(w):
   """His phone and another machine have one session open at once: both write in it, and the one whose line broke lacks nothing"""
   first, here = w.code(), lambda: w.kept("open")["here"]

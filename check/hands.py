@@ -1822,7 +1822,7 @@ def late_look(h):
   asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
   gives = lambda kit, how, **told: (h.step(["told", {how: {"key": asked[kit][-1], **told}}]), h.rest(0.2))
   h.brings(**{kit: f'@draws("foot")\ndef _(below): return column(below(), text(look("{kit}", "says", every={every}) or "{kit} still looks"))' for kit, every in (("slow", 600), ("old", 5), ("rare", 3600))})
-  gives("rare", "given", value="1"); gives("slow", "given", value=None)
+  gives("rare", "given", value="1"); gives("slow", "refused", why="it had no end")
   h.rest(11); assert len(asked["slow"]) == 2
   for kit in "slow", "old": gives(kit, "refused", why="no door")
   h.press("why").sees("no door")

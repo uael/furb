@@ -52,6 +52,7 @@ pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result
 
 fn named(who: &str, why: Fault) -> Fault { if why.0.is_empty() { Fault(format!("{who} failed with no word")) } else { why } }
 
+// A window knows it by "had no end".
 fn late(most: Duration) -> Fault { Fault(format!("it had no end after {} seconds, so it was stopped", most.as_secs())) }
 
 /// The same, and nothing past its time: all that it began ends with it.
@@ -110,7 +111,7 @@ pub(crate) fn python(wall: &[String], env: Vec<(String, String)>) -> Command {
 
 impl Site {
   /// Calls a function of the `look.py` of a kit, in the folder where the agent of a session works, and for an agent that of the copy that
-  /// it loaded. When it is late an agent reads a fault, and a window gets null, as before its first answer, and asks again.
+  /// it loaded.
   pub(crate) fn look(&self, Of { info, cwd, agent, mark, .. }: &Of, kit: &str, name: &str, words: &[Value]) -> Result<Value> {
     let (counts, most) = (self.counts(info), Duration::from_secs(10));
     let (folder, _) = counts.kit(kit)?;
@@ -122,7 +123,7 @@ impl Site {
     let (wall, env) = self.behind(&counts, kit, &said, self.lets(&counts, false), "", *agent);
     let Some(out) = ends(python(&wall, env).args(["-c", LOOK]), &said, most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
       note(&format!("{name} of the kit {kit}: {}", late(most)));
-      return if *agent { Err(late(most)) } else { Ok(Value::Null) };
+      return Err(late(most));
     };
     Ok(serde_json::from_str(out.trim_end().rsplit('\n').next().unwrap_or_default())?)
   }

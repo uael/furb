@@ -1417,12 +1417,12 @@ def given(do_, every=10, to=None, **words_):
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
   had["used"] = me.now
   def takes(got, why):
-    if why and own and to != view.id: why = had["why"]  # he left that session, and hears of it once he is back
+    if why[:13] == "it had no end" or why and own and to != view.id: why = had["why"]  # he hears of it once he is back there
     known = why == had["why"]
     me.seq -= got in (None, had["got"]) or do_ == "context"  # what no row shows makes none of them new
     if "came" not in had: me.near = me.now  # what was never known shows at once
     elif known and got in (None, had["got"]) and do_ != "context": me.next = me.was  # no page for an answer that is the same
-    had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None and not why))  # one that had no end in its time says nothing
+    had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None))
     if do_ == "look" and not known and why and not (own and unreached(in_view())): notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
   had["asks"] = lambda: send(do_, to, takes, **words_)
   asks_anew(had)

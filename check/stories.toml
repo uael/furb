@@ -6190,15 +6190,17 @@ holds ! grep -rqwE "low|none" ../h/sessions/*/furb.toml
 kill daemon
 run print("still", kits["loud"]["settings"]["shown"])
 see still True'''
-late-look = '''client window 7 | What a kit looks up and gets no answer to in time says nothing in red: what stood there stays, and it is asked again. A fault of its code is told once, and an agent that waits for the answer reads why none came
+late-look = '''client window 7 | What a kit looks up and gets no answer to in time says nothing in red: what stood there stays and is asked again, and a press says so. A fault of its code is told once, and an agent that waits for the answer reads why none came
 kit slow/kit.toml title = "Slow"\ndefault = true\n
 kit slow/look.py import os, time\ndef says():\n  if os.path.exists("late"): time.sleep(30)\n  if os.path.exists("bad"): raise ValueError("no door")\n  return "the red door"\n
-kit slow/window.py @draws("foot")\ndef _(below): return column(below(), text(look("slow", "says", every=1) or "still looking", lead="  "))\n
+kit slow/window.py @draws("foot")\ndef _(below): return column(below(), text(look("slow", "says", every=1) or "still looking", lead="  "))\n@command\ndef knock(): send("look", kit="slow", name="says", words=[])\n
 open 100x30
 see the red door
 $ touch late
 window 1
+send /knock
 wait 14
+see/1 it had no end after 10 seconds
 gone/0 may be old
 see/1 the red door
 $ mv late bad

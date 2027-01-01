@@ -3,8 +3,8 @@ here = types.SimpleNamespace(on=False, to=None, waits=False)  # waits: for the p
 # All here is of this machine, also while a session of another one is in view.
 def asks(name, *words, every): return look("remote", name, *words, every=every, to=lives_here())
 def acts(name, *words, then=lambda _, why: why and notice(why, "bad", 20), still=lambda: True):
-  """Again when furb ended it after 10 s with no word, as on a busy machine, as long as he still wants it."""
-  send("look", lives_here(), lambda got, why: then(got, why) if got or why else still() and acts(name, *words, then=then, still=still), kit="remote", name="does", words=[name, *words])
+  """Again when it had no end in time, as on a busy machine, as long as he wants it."""
+  send("look", lives_here(), lambda got, why: still() and acts(name, *words, then=then, still=still) if "had no end" in why else then(got, why), kit="remote", name="does", words=[name, *words])
 def port(): return next((int(k["value"]) for k in (given("settings", 20, "") or {"keys": []})["keys"] if k["key"] == "kits.remote.port"), int(settings["port"]))
 def known():
   s = asks("stands", every=2) or {}
