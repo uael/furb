@@ -4,7 +4,7 @@ use super::solid::Solid;
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use furb_machine::now;
-use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
+use std::{array, collections::HashMap, f64::consts::PI, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
@@ -30,16 +30,12 @@ const SOUGHT: u16 = 8192;
 const FIRST: u16 = 1 << 14;
 /// Eight in a second.
 const SPINNER: [char; 8] = ['⣇', '⡏', '⠟', '⠻', '⢹', '⣸', '⣴', '⣦'];
-/// The columns that the light goes in a second, and less at both ends of its path.
-const SPEED: f64 = 20.0;
-/// The seconds in which it swells once. It keeps one form for three of them, and the next one comes in over the last half of the third.
-const ROUND: f64 = 2.4;
-const STAYS: f64 = 3.0 * ROUND;
-const REACH: f64 = 14.0;
-/// How much brighter or darker a cell gets in a second at most, so no word flashes as another comes or goes.
-const CHANGE: f64 = 7.5;
-/// How much of it a word has at most while it is elsewhere.
-const QUIET: f64 = 0.3;
+/// One light goes over the page by the clock alone, aslant, so no word that comes or goes moves it: its columns in a second, and after how many the next one follows.
+const SPEED: f64 = 27.0;
+const APART: f64 = 70.0;
+/// How many columns it takes to rise in front and to fall behind.
+const RISES: f64 = 4.0;
+const FALLS: f64 = 15.0;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs in the next picture.
 const SHADES: f64 = 16.0;
 /// For how long what was copied stays lit, in seconds.
@@ -110,7 +106,6 @@ pub(crate) struct Painter {
   pub(crate) time: f64,
   /// What stands since later he had not seen as he did what is heard now.
   pub(super) seen: f64,
-  light: Light,
   solid: Option<Solid>,
 }
 
@@ -120,28 +115,6 @@ struct Run {
   x: Range<usize>,
   y: usize,
   cells: Range<usize>,
-  /// Where their left end lies on the path of the light, and 1 when that goes on to the right in them, or -1.
-  left: f64,
-  way: f64,
-  lit: Vec<(u32, f64)>,
-}
-
-/// The one light of all words that glow: its place on their path, the length of that, 1 down it or -1, and the moment of the last picture.
-#[derive(Clone, Copy, Default)]
-struct Light {
-  at: f64,
-  path: f64,
-  way: f64,
-  drawn: f64,
-}
-
-impl Run {
-  fn glows(&self) -> bool { self.kind & GLOW != 0 }
-
-  /// How far another run is from being this one: it has other words, so many rows between them, and columns.
-  fn far(&self, of: &Self) -> (bool, usize, usize) {
-    (self.lit.iter().map(|one| one.0).ne(of.lit.iter().map(|one| one.0)), self.y.abs_diff(of.y), self.x.start.abs_diff(of.x.start))
-  }
 }
 
 /// A row of an item by the number of the item, or a row of the screen by 0.
@@ -215,23 +188,10 @@ fn soft(far: f64) -> f64 {
   0.5 + 0.5 * (far.clamp(0.0, 1.0) * PI).cos()
 }
 
-/// How bright, from 0 to 1, the light makes a cell so many columns down the path from its middle, at a speed from -1 to 1. Its six forms
-/// follow each other, each through the end of the one before, so nothing jumps.
-fn lit(far: f64, speed: f64, (column, time): (f64, f64)) -> f64 {
-  let (swell, two) = (|turns: f64| (turns * TAU).sin(), |one: f64, two: f64| 1.0 - (1.0 - one) * (1.0 - two));
-  let (round, part, near, body) = (time / ROUND, column / 12.0, 3.6 + 1.8 * speed.abs(), soft(far.abs() / REACH));
-  let open = 3.0 - 3.0 * swell(round / 1.5 + 0.25);
-  let forms = [
-    soft(far.abs() / near),
-    (0.52 - 0.3 * swell(round - part / 6.0 + 0.25)) * body,
-    soft(far.abs() / if far * speed > 0.0 { near } else { near + 4.6 * speed.abs() }),
-    (0.54 + 0.4 * swell(round - part)) * body,
-    0.92 * two(soft((far - open).abs() / 5.0), soft((far + open).abs() / 5.0)),
-    (0.52 + 0.27 * swell(round - 0.9 * part) + 0.2 * swell(round / 1.5 + 1.3 * part)) * body,
-  ];
-  // how far the clock stands from the middle of the stay of a form says how much of the light it has, and all together have 1
-  let share = |form: u32| soft((((time + ROUND / 4.0) / STAYS - f64::from(form) + 2.5).rem_euclid(6.0) - 3.0).abs().mul_add(2.0 * STAYS / ROUND, 0.5 - STAYS / ROUND));
-  forms.iter().zip(0..).map(|(form, nth)| form * share(nth)).sum()
+/// How bright, from 0 to 1, the light makes the cell of a column and a row.
+fn lit(column: f64, row: f64, time: f64) -> f64 {
+  let past = (time * SPEED - column - 2.0 * row).rem_euclid(APART);
+  soft(past / FALLS).max(soft((APART - past) / RISES))
 }
 
 /// A color on its way to another one, `part` of 1 at the nearest step, so a cell keeps it through several pictures.
@@ -604,7 +564,7 @@ impl Painter {
         self.lay((x + before, y), line.iter().copied());
       }
     }
-    let was = mem::take(&mut self.alive);
+    self.alive.clear();
     let kind = |cell: &Cell| cell.style.marks & (GLOW | TURNS | SOLID);
     for (row, nth) in self.rows.iter().zip(1..) {
       let (mut x, mut from) = (row.x, row.from);
@@ -613,40 +573,11 @@ impl Painter {
         // one that a float hides takes the light from none that is seen
         let hides = |one: &Row| one.y == row.y && one.x <= x && one.x + span(self.base.get(one.from..one.to).unwrap_or_default()) >= end;
         if asks != 0 && !self.rows.iter().skip(nth).any(hides) {
-          let lit = self.base.get(from..to).unwrap_or_default().iter().map(|cell| (cell.glyph, 0.0)).collect();
-          self.alive.push(Run { kind: asks, x: x..end, y: row.y, cells: from..to, left: 0.0, way: 1.0, lit });
+          self.alive.push(Run { kind: asks, x: x..end, y: row.y, cells: from..to });
         }
         (x, from) = (end, to);
       }
     }
-    self.joins(&was);
-  }
-
-  /// Join all words that glow into one path, to and fro from the top down. The light stays in its word, or begins anew above the first.
-  #[expect(clippy::cast_precision_loss, reason = "the cells of one screen stand far inside of the type")]
-  fn joins(&mut self, was: &[Run]) {
-    let Light { at, way, .. } = self.light;
-    let held = was.iter().rfind(|old| old.glows() && old.left.min(old.left + old.way * old.x.len() as f64) <= at);
-    if held.is_some() {
-      self.light.at = -REACH;
-    }
-    let (mut end, mut last) = (0.0, None::<(Range<usize>, f64)>);
-    for run in self.alive.iter_mut().filter(|run| run.glows()) {
-      if let Some((x, way)) = last {
-        let apart = run.x.start.saturating_sub(x.end).max(x.start.saturating_sub(run.x.end)) as f64;
-        run.way = if apart > 0.0 { way } else { -way };
-        end += 5.0 + apart.sqrt();
-      }
-      let wide = run.x.len() as f64;
-      run.left = if run.way > 0.0 { end } else { end + wide };
-      (end, last) = (end + wide, Some((run.x.clone(), run.way)));
-      let Some(old) = was.iter().filter(|old| old.glows() && matches!(run.far(old), (false, ..) | (_, 0, 0))).min_by_key(|old| run.far(old)) else { continue };
-      run.lit.iter_mut().zip(&old.lit).for_each(|(new, old)| new.1 = old.1);
-      if held.is_some_and(|held| (held.y, &held.x) == (old.y, &old.x)) {
-        (self.light.at, self.light.way) = (run.left + run.way * old.way * (at - old.left), way * run.way * old.way);
-      }
-    }
-    self.light.path = end;
   }
 
   fn lay(&mut self, (x, y): (usize, usize), line: impl IntoIterator<Item = Cell>) {
@@ -674,43 +605,32 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves)) || self.drag.as_ref().is_some_and(|drag| drag.copied.is_some())
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye, and a swell over the page.
+  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
-    let (time, Light { at, path, way, drawn }) = (self.time, self.light);
-    let way = if at <= 0.0 { 1.0 } else if at >= path { -1.0 } else { way };
-    let speed = way * (1.0 - 0.84 * soft(at.min(path - at).abs() / 5.0));
-    let past = (time - drawn).clamp(0.0, 0.1);
-    let at = at + speed * SPEED * past;
-    self.light = Light { at, path, way, drawn: time };
-    let [light, dim, accent] = ["lit", "dim", "accent"].map(|name| self.look(name).ink);
-    let light = mix(light, if accent == 0 { light } else { accent }, 0.28 - 0.28 * (self.time / 11.0 * TAU).cos(), SHADES);
+    let (time, [light, dim]) = (self.time, ["lit", "dim"].map(|name| self.look(name).ink));
     let turned = SPINNER.get((self.time * 8.0) as usize % SPINNER.len()).copied().unwrap_or(' ');
     let solid = self.solid.as_ref().zip(self.alive.iter().find(|run| run.kind == SOLID)).map(|(one, run)| {
       let first = new.get(run.cells.start).map_or(0, |cell| cell.glyph as usize);
       (one, one.now(time), (run.x.start.wrapping_sub(first % one.wide), run.y.wrapping_sub(first / one.wide)))
     });
-    for run in &mut self.alive {
+    for run in &self.alive {
       if let Some((_, (solid, _), _)) = solid.as_ref().filter(|_| run.kind == SOLID) {
         for cell in new.get_mut(run.cells.clone()).unwrap_or_default() {
           (cell.glyph, cell.style.ink) = solid.get(cell.glyph as usize).copied().unwrap_or((GAP, 0));
         }
         continue;
       }
-      let (glows, mut end) = (run.glows(), run.x.start as f64);
-      for (cell, (_, bright)) in new.get_mut(run.cells.clone()).unwrap_or_default().iter_mut().zip(&mut run.lit) {
-        let middle = end + f64::from(cell.wide) / 2.0;
-        end += f64::from(cell.wide);
+      let mut column = run.x.start;
+      for cell in new.get_mut(run.cells.clone()).unwrap_or_default() {
         if run.kind & TURNS != 0 && SPINNER.iter().any(|one| u32::from(*one) == cell.glyph) {
           cell.glyph = u32::from(turned);
         }
-        if glows {
+        if run.kind & GLOW != 0 {
           let ink = if cell.style.ink == 0 { dim } else { cell.style.ink };
-          let (far, place) = (run.left + run.way * (middle - run.x.start as f64) - at, middle);
-          let faint = QUIET * (0.5 + 0.5 * ((time / ROUND / 2.0 - place / 24.0 - run.y as f64 / 12.0) * TAU).sin());
-          *bright += (faint + (1.0 - faint) * lit(far, speed, (place, time)) - *bright).clamp(-CHANGE * past, CHANGE * past);
-          cell.style.ink = mix(ink, light, *bright, SHADES);
+          cell.style.ink = mix(ink, light, lit(column as f64, run.y as f64, time), SHADES);
         }
+        column += usize::from(cell.wide);
       }
     }
     let Some((solid, (_, falls), (left, top))) = solid else { return };
@@ -1448,28 +1368,27 @@ mod tests {
     assert_eq!([hinted(14), hinted(13)], [["  type to find"], [""]]);
   }
 
-  /// Each word had a light of its own, and one that came or went made another one flash.
+  /// One light went from word to word, so with ten at work each was lit once in many seconds, and one that came or went made another one flash.
   #[test]
-  fn all_words_that_glow_share_one_light_that_stays_while_they_come_and_go() {
-    let words = [(2, "payments"), (2, "searches"), (2, ""), (5, "running")];
-    let pages = [&words[..], &[&[(2, "")][..], &words].concat(), &words[1..], &[&words[..2], &[(2, "new one")], &words[3..]].concat()].map(|words| {
-      json!(["c", {}, words.iter().map(|(at, word)| json!(["t", {}, [[" ".repeat(*at), ""], [word, if word.is_empty() { "" } else { "#000000 glow" }]]])).collect::<Vec<_>>()])
+  fn each_word_that_glows_is_lit_again_within_seconds_and_none_flashes_as_others_come_and_go() {
+    let words = ["payments", "searches", "running"];
+    let pages = [&words[..], &words[1..], &[]].map(|those| {
+      json!(["c", {}, words.iter().map(|word| json!(["t", {}, [[*word, if those.contains(word) { "#000000 glow" } else { "" }]]])).collect::<Vec<_>>()])
     });
     let mut painter = Painter { theme: HashMap::from([("lit".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
-    let pictures: Vec<HashMap<String, Vec<u32>>> = (0_u32..1800).map(|n| {
-      painter.time = 600.0 * STAYS + f64::from(n) / 30.0;
-      if n % 30 == 0 { framed(&mut painter, &pages[n as usize / 30 % 4], 40, 12); } else { painter.again(); }
-      let word = |run: &Run| painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| (char::from_u32(cell.glyph).unwrap(), cell.style.ink & 0xFF)).unzip();
-      painter.alive.iter().map(word).collect()
+    let bright = |painter: &Painter| painter.alive.iter().map(|run| (run.y, painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| cell.style.ink & 0xFF).collect::<Vec<_>>())).collect::<HashMap<_, _>>();
+    let pictures: Vec<_> = (0_u32..900).map(|n| {
+      painter.time = 1_798_843_000.0 + f64::from(n) / 60.0;
+      if n % 30 == 0 { framed(&mut painter, &pages[usize::from(n % 60 == 30)], 40, 12); } else { painter.again(); }
+      bright(&painter)
     }).collect();
-    let bright = |word: &str, at: usize| pictures.iter().position(|now| now[word][at] > 200).unwrap();
-    let met = [bright("payments", 0), bright("payments", 7), bright("searches", 7), bright("searches", 0), bright("running", 0), bright("running", 6)];
-    assert!(met.is_sorted() && met[5] < 90, "to and fro, and out where it came in: {met:?}");
-    let many = |now: &HashMap<String, Vec<u32>>| now.values().filter(|word| word.iter().any(|ink| *ink > 200)).count();
-    assert!(pictures.iter().all(|now| many(now) < 3), "three words are never bright at once");
-    let far = |one: &Vec<u32>, two: &Vec<u32>| one.iter().zip(two).map(|(one, two)| one.abs_diff(*two)).max();
-    let leap = pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(word, one)| far(one, two[1].get(word)?))).max().unwrap();
+    let leap = pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(y, one)| one.iter().zip(two[1].get(y)?).map(|(one, two)| one.abs_diff(*two)).max())).max().unwrap();
     assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
+    for (y, last) in [(1, 7), (2, 6)] {
+      let lit = |at: usize| pictures.iter().position(|now| now[&y][at] > 240).unwrap();
+      assert!(lit(0) < 170 && lit(last) < 170, "no word waits longer for the light than one goes past");
+      assert!(pictures.iter().any(|now| now[&y].iter().all(|ink| *ink == 0)), "and it rests between two");
+    }
   }
 
   #[test]

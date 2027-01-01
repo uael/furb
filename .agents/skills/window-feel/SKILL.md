@@ -89,12 +89,12 @@ Motion tells that something works or changed for him, in one small language:
 
 | It says | It looks like | Its measure |
 |---|---|---|
-| this works now | one light goes over all words that say so, from the top to the bottom and back, in six forms of one family | 20 columns a second, and no pause or jump between two forms |
+| this works now | one light goes over the page by the clock, aslant, and over each such word on its way | 27 columns a second, and the next one 70 columns behind |
 | this line runs | its number turns into the spinner of its kind, and its ground is lit | one cell, 8 signs a second |
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
-- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
+- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one light. Where it is not, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, within 0.2 s and fast at first. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
