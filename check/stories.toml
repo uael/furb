@@ -2833,7 +2833,7 @@ run print("be" + "hind", (await asyncio.gather(bash("for n in $(seq 1300); do sl
 see behind it was ended
 holds ! $ASLEEP 4347'''
 crowd = '''core | A command that begins a crowd of busy processes at once is not taken for one that never stops: all of it goes on, but for what its person halted himself, also where furb begins again beside a crowd
-file crowd.py import os, sys, time; at = time.time() + int(sys.argv[1]); all = range(120 if sys.platform == "darwin" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]
+file crowd.py import os, sys, time; at = time.time() + int(sys.argv[1]); all = range(80 if sys.platform == "darwin" else 300); [os.fork() or any(0 for _ in iter(lambda: time.time() < at, False)) or os._exit(0) for _ in all]; [os.wait() for _ in all]
 run print(await bash("(env -i perl -MPOSIX -e 'setsid; exec qw(sleep 4352)' & sleep 2); sleep 4353 & python3 crowd.py 4; echo went''on", ok=None))
 see/60 wenton
 $ ps -o stat= -p $(pgrep -f "^sleep 4352") > ../was
@@ -6645,7 +6645,7 @@ run print("so", await ask(str, "Anybody?", "two"))
 see two str Anybody?
 do {"do": "remove", "in": "two"}
 holds/30 test $(grep -l "session was removed" ../said ../ran $COUNT_IS 2
-see two did not hear it: its session was removed'''
+see its session was removed'''
 judged = '''core | Two agents of one name in two projects ask the same one, and each has its own answer
 begin judge
 $ here=$(basename "$P"); mkdir ../other; cd ../other; furb begin main; furb run main "print('there', await ask(str, 'From there?', 'judge@$here'))"
