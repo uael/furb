@@ -681,7 +681,7 @@ def comes(h):
   h.says("Go", "@ada"); two = h.begin(); h.makes("said", who="core", about="", text="Hi", ask=""); h.tells().grows(two, 'say("And so on').sees("And so")
   two = h.begin(); h.grows(two, "# A row").shows(no=["A row"]).grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n').sees("Writing code", "return cost(x)")
 
-@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 's[0][1] == "kit" or '), (Work, 'sort_of(b)[0] == "Read" and b.what', "id(b)"), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
+@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Could not change" if b.error else "Added'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 's[0][1] == "kit" or '), (Work, 'sort_of(b)[0] == "Read" and b.what', "id(b)"), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
 def in_words(hand):
   """A row of finished work speaks as a person: no shell, no command of a kit and no failure where a pipe had enough."""
   def did(kind, program_, *words, **ended):
@@ -697,6 +697,7 @@ def in_words(hand):
   for name in "ab": h.ends(h.begin("look", "skills", "text", [name], by=one), value="x")
   h.ends(one).shows("Used skills")
   for name, was, said in ("tasks", "", "Read tasks: Logo"), ("change", "", "Added to tasks: Logo"), ("change", "open", "Changed tasks: Logo"): assert said in did("look", "x", "tasks", name, ["Logo"], value={"was": was})
+  assert "Could not change tasks: Logo" in did("look", "x", "tasks", "change", ["Logo"], error="no")
   assert "Read tasks:" not in did("look", "x", "tasks", "tasks", [])
   h = hand(); one = h.replies("x"); [h.ends(h.begin(*words, by=one), value="") for words in (("look", "tasks", "tasks", []), ("bash", "make", "", 600, ".", None), ("look", "tasks", "change", ["Logo"]))]; h.done(one).sees("Ran make, changed tasks: Logo", no=["ead tasks"])
 

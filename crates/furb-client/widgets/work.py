@@ -153,7 +153,7 @@ def detail(b):
   if sight.seek: rows = rows[:max(next((n for n, r in enumerate(rows) if sight.seek.lower() in plain(r).lower()), 10**9) + TAIL // 2, TAIL)]
   return column(*over("above"), *[text(*r, role="code") for r in in_inks(rows[-most:])], why_)
 def sort_of(b):
-  if b.kind == "look" and len(b.words) > 1: return {b.words[0]: "Read", "change": "Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"}.get(b.words[1], "Used"), "kit"  # by its own name a kit lists what it holds
+  if b.kind == "look" and len(b.words) > 1: return {b.words[0]: "Read", "change": "Could not change" if b.error else "Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"}.get(b.words[1], "Used"), "kit"  # by its own name a kit lists what it holds
   return ("Could not change", "file") if b.kind == "write" and b.error else VERBS.get(b.words[0]["do"] if b.kind == "furb" else b.kind, (b.kind, "call"))
 VALUE = r"""(?:\$\((?:[^()]|\((?:[^()]|\([^()]*+\))*+\))*+(?:\)|\Z)|"(?:[^"\\]|\\.)*+"|'[^']*+'|[^\s;&|()"'])*+"""
 LEADS = re.compile(rf"\s*(?:#[^\n]*(?:\n|\Z)|(?:cd|export|set) {VALUE}(?: *(?:&&|;|\n)|\s*\Z)|(?P<name>\w+)=(?P<value>{VALUE})(?:\s*(?:&&|;|\n)|\s+|\Z)|(?P<loop>while|until|for)\b[^\n;]*[;\n]\s*do\b)\s*")  # one that somebody cut short can end in the middle of a value
