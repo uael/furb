@@ -64,8 +64,6 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 | An ask to an agent that itself waits for an answer of this one | It counts as any other call. Each question wakes its agent once, and one that then answers nothing is not asked again while its own question is open | It never counts as something that will wake it (88): two that ask each other go on |
 | A wait that nothing can end | The agent is asked again, and `What runs` names the program | The program is stopped and told why (90) |
 | A value takes the name of a verb | The text of the engine says that a name hides a verb until `del`. At that moment nothing is told. A setup runs in furb itself, so one that takes a name there is refused (85): a kit with `news` ended its sessions for good | It is told at once, with the line that brings the verb back (80) |
-| A call that nobody awaits | A bare one is awaited by itself. Of `x = models()` nothing is told | It is told at once, since the function did not run (88) |
-| `x = await ..` that fails | The name stays unbound, and the error bears both ends of the output | The name takes what came, and the program ends there (88) |
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask: one waited 57 minutes for an answer that never came, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next, one (30) helped one. In the engine (60): 230 tokens for each agent |
 
 ## The words
@@ -73,7 +71,7 @@ Before you lower a limit of the kit `compact`, play real tasks: another harness 
 | Name | What decided |
 |---|---|
 | agent, `start_agent()` | 95. The function of the kit has a verb (90): Haiku, Sonnet and gpt-6.1-terra wrote it first in 6 of 6. `spawn` (74) was taken for a task of asyncio, `agent()` (58) reads as a thing and an act. A person who types `/agent` sees `/start_agent` in the list |
-| ask, `answer_type` | A ruling, so it stays. A type (60) hides whose it is |
+| `answer_type` | A ruling, so it stays |
 
 A session keeps the engine that wrote its log until its next compact. Old names beside the new ones (30) would teach a model both.
 
@@ -82,4 +80,3 @@ A session keeps the engine that wrote its log until its next compact. Old names 
 - **A mark in the middle tells that a text was cut.** An agent went past it, and noted that the file was read. So the head says it, and a text made by hand does not replace such a file.
 - **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has no answer either asks who gave him the whole (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there. As a question one missing kit gave a person 41 of them.
 - **A turn with nothing new is a reply for nothing.** Of 527 such replies of a day 328 did work: what they needed had been read in the turn of another ask, so to hold them all back is a standstill. Nor may `pass` of one ask wait for any program of another: two agents that ask each other then wait for ever.
-- **Who raised a fault writes the program again.** What ran stays, and the next reply goes on from there: 8 of 962 programs that raised were written again, so a call that runs one with only the wrong words changed has no use.

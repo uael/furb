@@ -19,6 +19,7 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
+IDLE = re.compile(r"(?m)(^(pass|None|print\(\))\n+){4}\Z")  # a model that is done and finds no end writes up to 2,500 such rows
 # What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
 REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
@@ -261,6 +262,7 @@ class Program:
     if not self.text: line = self.head + line
     self.text += line
     say(text=line)
+    if IDLE.search(self.text[-200:]) and not self.quotes(): self.over = "made up"
     if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", self.text[-7000:], re.S):
       self.over = "loop"
       raise Fault("cut", "the reply wrote the same again and again")
