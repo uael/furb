@@ -27,7 +27,7 @@ def looks_on(paper, inks_):
   stands_ = "on:" + mix(paper, lit, 0.3)  # where he stands in a list, and what a press does: grey on grey is hard to see
   hues = {k: seen_on(v, panel, 4.9) for k, v in hues.items()}  # so each keeps 4.5 on a line of a change
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)
-  return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
+  return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.3), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
     "panel": "on:" + panel, "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
     "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": "on:" + mix(paper, lit, 0.13),
     "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": f"mono {ink} on:" + mix(paper, ink, 0.1), "link": hues["link"] + " under"}
