@@ -24,7 +24,8 @@ use std::{collections::{BTreeMap, BTreeSet}, env, fmt::{self, Display, Formatter
 pub struct Line {
   /// A name that the face makes for this line, by [`key`]. Said again, also hours later, it counts once, and the answer names it.
   pub key: String,
-  /// The session that it is about, by its id or its name. It is empty where none is meant.
+  /// The session that it is about, by its id or its name, or as `ID@MACHINE`, which waits for a machine that has not answered yet. It is empty
+  /// where none is meant.
   #[serde(default, rename = "in")]
   pub session: String,
   /// The session whose agent says it, for `furb say` in a command of an agent. It has the rights of that agent.

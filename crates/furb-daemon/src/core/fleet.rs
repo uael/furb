@@ -29,7 +29,8 @@ enum Is {
   #[default]
   Asked,
   Here,
-  Lost(String),
+  /// Why it does not answer, and since when, through each try.
+  Lost(String, f64),
 }
 
 /// How far that is which was said there.
@@ -106,8 +107,8 @@ impl Looks {
 
 impl Far {
   fn halts(&self, stands: &mut Stands) {
-    if let Is::Lost(why) = &self.is && stands.does != Does::Ended {
-      (stands.does, stands.why) = (Does::Halted, why.clone());
+    if let Is::Lost(why, since) = &self.is && stands.does != Does::Ended {
+      (stands.does, stands.why, stands.since) = (Does::Halted, why.clone(), *since);
     }
   }
 
@@ -207,7 +208,10 @@ impl Core {
     self.far.get_key_value(name).map(|(at, _)| at).or_else(|| short.next().filter(|_| short.next().is_none()))
   }
 
-  /// The machine to which a name leads, and the session there: `judge@box`, or the id of one.
+  /// The machines whose sessions nobody here knows yet.
+  pub(super) fn unlisted(&self) -> String { Vec::from_iter(self.far.iter().filter(|(_, far)| far.stands.is_empty() && !matches!(far.is, Is::Here)).map(|(at, _)| &**at)).join(" or ") }
+
+  /// The machine to which a name leads, and the session there: `judge@box`, or the id of one. As `id@box` that leads there before its list came too.
   pub(super) fn leads(&self, name: &str) -> Result<Option<(String, String)>, String> {
     if let Some((at, _)) = self.far.iter().find(|(_, far)| far.stands.contains_key(name)) {
       return Ok(Some((at.clone(), name.to_owned())));
@@ -242,7 +246,7 @@ impl Core {
     } else if opens && let Some(stands) = far.shows(&line.session) {
       let state = if let Some(state) = state { State { stands, ..*state } } else { bare(stands) };
       self.tell(whom, Told::State(Box::new(state)));
-    } else if words && let Is::Lost(why) = &far.is {
+    } else if words && let Is::Lost(why, _) = &far.is {
       let why = why.clone();
       self.tell(whom, Told::Notice(why));
     }
@@ -262,7 +266,7 @@ impl Core {
     let waits = self.waits(&whom, &line.what);
     let Some(far) = self.far.get_mut(at) else { return Err(format!("no machine is named {at:?}")) };
     let key = line.key.clone();
-    if let Is::Lost(why) = &far.is && !waits {
+    if let Is::Lost(why, _) = &far.is && !waits {
       return Err(why.clone());
     }
     let brings = match (&line.what, &whom) {
@@ -272,7 +276,7 @@ impl Core {
       _ => false,
     };
     far.said.insert(key.clone(), Said { whom, line, goes: if brings { Goes::Files } else { Goes::Line }, brings, holds: Vec::new() });
-    if matches!(far.is, Is::Lost(_)) { self.late(at, &[key]) } else { self.goes(at) }
+    if matches!(far.is, Is::Lost(..)) { self.late(at, &[key]) } else { self.goes(at) }
     Ok(())
   }
 
@@ -358,7 +362,7 @@ impl Core {
 
   /// Tells who asked there that he waits, and why.
   fn late(&mut self, at: &str, keys: &[String]) {
-    let Some((far, Is::Lost(why))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
+    let Some((far, Is::Lost(why, _))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
     let why = why.clone();
     let those: Vec<(String, Whom, bool)> = keys.iter().filter_map(|key| far.said.get(key).map(|said| (key.clone(), said.whom.clone(), matches!(said.line.what, What::Say { .. })))).collect();
     for (key, whom, says) in those {
@@ -398,7 +402,7 @@ impl Core {
       (Told::Hello(hello), None) if hello.serves == self.hello.serves => {
         self.unlinks(|(of, _)| *of == at);
         let why = format!("{at} is this machine itself, so take it out of `machines` in /config");
-        self.is_lost(&at, &why);
+        self.is_lost(&at, &why, now);
       }
       (Told::Hello(hello), None) => {
         let Some(far) = self.far.get_mut(&at) else { return };
@@ -468,21 +472,21 @@ impl Core {
     self.unlinks(|(of, _)| of == at);
     let link = self.joins(at, None, after);
     self.far.get_mut(at).into_iter().for_each(|far| far.link = link);
-    let keys = self.is_lost(at, &format!("{why}. furb tries again by itself"));
+    let keys = self.is_lost(at, &format!("{why}. furb tries again by itself"), now);
     if tells {
       self.late(at, &keys);
-      let Some((far, Is::Lost(why))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
+      let Some((far, Is::Lost(why, _))) = self.far.get(at).map(|far| (far, &far.is)) else { return };
       let waits = far.faces.iter().filter(|(_, looks)| looks.lines.iter().any(|line| speaks(&line.what)));
       self.acts.extend(waits.map(|(face, _)| Act::Tell { face: *face, told: Told::Notice(why.clone()) }));
     }
   }
 
   /// Shows that a machine is out of reach, refuses what does not wait for it, and gives the keys of what does.
-  fn is_lost(&mut self, at: &str, why: &str) -> Vec<String> {
+  fn is_lost(&mut self, at: &str, why: &str, now: f64) -> Vec<String> {
     // What went there once can be under way.
     let over: BTreeSet<String> = self.far.get(at).filter(|far| far.since == 0.0).into_iter().flat_map(|far| &far.said).filter(|(_, said)| !self.waits(&said.whom, &said.line.what)).map(|(key, _)| key.clone()).collect();
     let Some(far) = self.far.get_mut(at) else { return Vec::new() };
-    far.is = Is::Lost(why.to_owned());
+    far.is = Is::Lost(why.to_owned(), if let Is::Lost(_, since) = far.is { since } else { now });
     let refused: Vec<_> = far.said.extract_if(.., |key, _| over.contains(key)).collect();
     // All of it goes again, and its key counts it once.
     for said in far.said.values_mut().filter(|said| !matches!(said.goes, Goes::Files | Goes::Sends)) {
@@ -644,7 +648,7 @@ impl Core {
   pub(super) fn elsewhere(&self) -> impl Iterator<Item = Stands> { self.far.values().flat_map(|far| far.stands.keys().filter_map(|id| far.shows(id))) }
 
   /// Each machine that never answered, which no row of the list can say.
-  pub(super) fn silent(&self) -> impl Iterator<Item = String> { self.far.values().filter(|far| far.stands.is_empty()).filter_map(|far| if let Is::Lost(why) = &far.is { Some(why.clone()) } else { None }) }
+  pub(super) fn silent(&self) -> impl Iterator<Item = String> { self.far.values().filter(|far| far.stands.is_empty()).filter_map(|far| if let Is::Lost(why, _) = &far.is { Some(why.clone()) } else { None }) }
 
   /// Gives the name of a session, as one there says it, for who reads it here. A person has one name for all, and so has a session on a
   /// machine that both know.

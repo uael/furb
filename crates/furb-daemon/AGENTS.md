@@ -32,9 +32,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The daemon asks the login shell for its PATH on a thread of its own at its start, since that can take a second, and again until one comes whole (`paths` in `src/site.rs`; 88; the first answer for good 0: one with a NUL let no command begin).
 - A furb is one folder, program and texts. A newer one begins once the daemon ended, and commands and replies run on meanwhile in processes of their own (90). When it does not serve, `join` of `furb-protocol` begins the one of before, whole, and people read why once.
 - The one to go back to served for an hour, or for 10 s while none of today stands there (`PROVED` and `GOOD` in `src/lib.rs`, `src/before.rs`).
-- The first link to another machine comes before the window takes the terminal, where `ssh` asks, and one that fails ends there with all that it says.
 - The lock of a home says whether somebody serves there, and its file only whom `takes` ends while it is held: a copied home brings along that of the first one.
-- While the system begins no program a command waits as a reply does, and `programs` says why. `watch` in `src/jobs.rs` tries again.
 - A command finds the `rm` of furb first, in `bin` (88; in a kit 60), which puts a folder right in a home into the trash.
 - Where an agent writes stands in the setting `outside`, and `src/wall.rs` holds it: `write()` everywhere, and each command on a Mac by a wall of the system. A refusal says how to ask, and only the owner's answer to that very question lets places in (`lent`), and the first ends the `/`. With `/` in the list only the home as a whole is held.
 - What the wall held back says the log of macOS, asked behind a command that names or shows a refusal. So one that hides it, as BSD `find -delete` with its exit 0, goes on unwarned.
@@ -49,7 +47,6 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - The memory of a session never shrinks, so one that grew past `LARGE`, or past twice what it began with, begins anew with no cut once no program runs (`renews` in `src/work.rs`; 84).
 - What is large in a `$TMPDIR`, or in a folder there, is told at once, and goes after three days with no use (82): on a Mac no read leaves a mark, so what only runs looks unused. Of an agent that ended its saved memory goes after an hour, and its log alone stays after a day.
 - The words of a person open an agent that ended, and it plays its past, and those of an agent one that an agent put away (`his` of `Info`; 90). What he put away himself works for who asks it, stands in each list until it rests, and is away again. A command opens nothing.
-- The owner of a home has one name for good, that of the first start that knew it (`owner` in `src/site.rs`; 92).
 - Who takes back a question ends all that the other agent does only where that one works for him alone (`alone` in `src/stand.rs`; 88; the question alone 70). A guest who loses his right ends all, since who took it looks on.
 - What was at work goes on by itself after each end, or with `goes_on` off is paused once nobody asked for that end: an asked one stands as `asked` in the notes of the index, and the next start takes it out. A paused agent begins no call of its replies again before it goes on.
 
@@ -59,9 +56,7 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 
 One table, `OWN`, holds the settings of furb itself, as a kit names its own. The defaults, `/config`, the form and the messages come from it, so none can differ. One function, `Site::counts`, reads the files and gives a value.
 
-- `Site::changed` looks at the files only while somebody looks on or work runs, since that was nearly all that furb did at rest.
 - **A setting that cannot be read must not fall back to its default when a rule can stand there: the default lets go what the rule holds.** `said` in `src/site.rs` does so: the last whole text of each file stands in the index of the home, and counts until the file can be read again or is deleted.
-- A change of a file that is no TOML is refused, so he mends it by hand.
 - A secret reaches the program of a kit as its place, and only that program reads it. One spelled out stays in the log: give its place.
 - A kit whose `agent.py` cannot be read is left out until it can, and is named: who judges a file reads it as the one who uses it does. One that lacks it is named once its folder rested for a minute, since who makes a kit writes one file after the other.
 - When the files of furb go away under an open session, all goes on with the copy that stands in `before` of the home (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92).
@@ -72,14 +67,9 @@ What a cloned folder brings is as if it were absent until the person said yes to
 - While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. What begins with a dot and `__pycache__` are in neither. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
 - It stops what a folder does by itself, and is no wall against an agent. He cannot say the yes himself, and a write into the project is refused while something there waits: `no-agent` and `only-that` of `strangers` play it.
-- Before a yes he has to read the settings of the project as they stand there (85).
 
 ## The second copy of a session
 
 `spare` names a folder, as on another disk, and `spares` in `src/site.rs` brings the copy of each log there up to it, by `Log::follow`. With none it stands in `spares` of `$FURB_HOME`. A session whose log is gone or damaged goes on from it, and says so.
 
-- Only the new rows go there, into a log that stands there, at once when it rests and each minute while it works.
 - No folder is made for a disk that is away: under `/Volumes` that would fill the first disk. The copy goes to `$FURB_HOME` then, which nobody reads, and furb says so.
-- The saved memory, the output of commands, the scratch folders and the copies for a way back stay out.
-- From the copy it goes on as after a loss: no command begins again that was under way (92).
-- That of a deleted session goes by the act of the person.

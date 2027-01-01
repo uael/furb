@@ -1201,6 +1201,10 @@ impl Core {
   /// The words when a name means none of these sessions for sure.
   fn whom(&self, who: &str, name: &str, why: &str, all: &[&Session]) -> String {
     let names: BTreeSet<_> = all.iter().filter(|one| self.right(who, &one.info.project).is_some()).map(|one| self.whole(one)).collect();
+    if names.is_empty() && is_id(name) {
+      let silent = self.unlisted();
+      return format!("no session has the id {name}: it was removed{}", if silent.is_empty() { silent } else { format!(", or stands on {silent}, where nobody has answered yet") });
+    }
     if names.is_empty() { format!("no session is named {name:?}") } else { format!("{why} {name:?}. Say whom you mean: {}", Vec::from_iter(names).join(", ")) }
   }
 
@@ -1224,7 +1228,7 @@ impl Core {
   /// be the begin of another. A name alone reaches his project, one with its folder or its machine and an id each session.
   fn named_in<'a>(&self, who: &str, own: Option<&str>, text: &'a str) -> Result<Option<(To, &'a str)>, String> {
     if let Some((id, rest)) = meant_in(text) {
-      let to = self.reaches(who, "", None, id).map_err(|_gone| format!("no session has the id {id}: it was removed, or its machine has not answered yet"))?;
+      let to = self.reaches(who, "", None, id)?;
       return Ok(Some((to, rest.trim_start_matches(parts))));
     }
     let project = own.and_then(|id| self.sessions.get(id)).map_or("", |one| &one.info.project);
