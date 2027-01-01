@@ -64,8 +64,8 @@ Inside a function, `ask` gives the model something to do and waits until it's do
             await ask(str, f"The update of {name} fails. Change our code until "
                 f"it's in and the tests pass. Leave the tests alone and "
                 f"commit nothing:\n{r}")
-            r = await bash("git checkout -q HEAD -- test && git clean -fdq test"
-                f" && {update}", ok=None)
+            r = await bash("git reset -q && git checkout -q -- test && "
+                f"git clean -fdq test && {update}", ok=None)
 ```
 
 `str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and does the update again to find out. If that fails, the package goes back to its old version, along with whatever the model tried.
