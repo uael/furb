@@ -117,12 +117,9 @@ def aired(x, fill, under=True, **o):
   air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
   return column(air("▄"), box(x, fill=fill, **o), *[air("▀")] * under, **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
-def edge():
-  return 2 if me.width >= 50 and not me.parts else 0
-def within(): return me.width - 2 * edge()
-def paged(x, **o):
-  """A widget between the two sides of the page, which only the room brings itself."""
-  return x and box(x, edge="none", left=edge(), inset=edge(), **o)
+def edge(): return 0  # for a kit of before: a plate reaches both sides of the page, and its words stand two columns in
+def within(): return me.width
+def paged(x, **o): return x and box(x, edge="none", **o)
 def parted(**o): return text(rest=("─", "line"), **o)
 def behind(x): return [x[0], {**x[1], "fill": f"{x[1].get('fill', '')} dimmed".strip(), "bar": []}, *x[2:]] if x else x
 def plate(x, fill="quiet", soft=True, **o):
@@ -926,7 +923,7 @@ class Page(View):
     tall = me.laid.get(f"page {self.name}")
     if tall is not None: self.last = max(0, tall - me.room + 2); self.skip = min(self.skip, self.last)  # known from its first frame on
     return self.scrolled(self.skip, [[f"page {self.name}", column(*self.body())]])
-  def scrolled(self, skip, rows, **o): return column(paged(self.head()), "", ["f", {"top": skip, "left": edge(), "inset": edge(), **o}, rows], grow=True)
+  def scrolled(self, skip, rows, **o): return column(self.head(), "", ["f", {"top": skip, **o}, rows], grow=True)
   def moves(self, rows): self.skip = max(0, min(self.skip + rows, self.last))
   def wheel(self, rows): self.moves(rows)
   def keys(self): return self.turning(up=-1, down=1, pageup=-(me.room // 2), pagedown=me.room // 2, home=-1 << 20, end=1 << 20) + self.closing("back")
@@ -1009,12 +1006,8 @@ class Sheet(Page):
     if lit and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
     return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
-    """In the place of the input, as wide as the page, which me.width says to what makes its rows."""
-    wide = me.width
-    me.width = within()
-    try: made = self.lies()
-    finally: me.width = wide
-    return plate(made, me.theme["panel"], on="tell ground", edge="level")
+    """In the place of the input, as wide as the page."""
+    return plate(self.lies(), me.theme["panel"], on="tell ground", edge="level")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def names(self, i):
     """From where to where the name of a row stands in its pieces, of which a search lights some."""

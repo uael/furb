@@ -83,26 +83,26 @@ def screen(below):
   me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays above
   whole_ = next((v for v in [*reversed(those), *[one(v.was) for v in those if v.floats]] if v and v.room), None)
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
-  asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), paged(show("input"))]
+  asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), show("input")]
   lies_ = whole_ and whole_.over
-  told_, last_ = [*stays_, *fresh_ * (not lies_)], [paged(plate(column(*fresh_), soft=False))] if lies_ and fresh_ else air
+  told_, last_ = [*stays_, *fresh_ * (not lies_)], [plate(column(*fresh_), soft=False)] if lies_ and fresh_ else air
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
-  me.around = 6 + tall(column(paged(asks_), paged(said_), *last_), me.width)  # beside a list
+  me.around = 6 + tall(column(asks_, said_, *last_), me.width)  # beside a list
   wide, beside_ = me.width, max(0, me.width - 84) // 2 if lies_ and is_first() else 0  # it stands in the column of the first page
   me.width -= 2 * beside_
   try: middle_ = next(iter(drawn_(*[whole_] * bool(whole_))), None)
   finally: me.width = wide
   if middle_ and beside_: middle_ = box(middle_, edge="none", left=beside_, inset=beside_)
   if middle_ and not lies_:
-    return column(topped(), paged(asks_) or "", middle_, paged(column(*(told_ or [""]), *floats)), *[*typed_(), *air] * whole_.writes, paged(show("foot")))
+    return column(topped(), asks_ or "", middle_, *told_ or [""], *floats, *[*typed_(), *air] * whole_.writes, show("foot"))
   over_ = lambda: {v: node for v in those if not middle_ and not v.room and not v.floats for node in drawn_(v)}
   if not view.talk.come: sight.low = draft.born
   if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
   far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
   sight.over = column("", said_) if said_ and not middle_ else None
   drawn = lambda card, over_=over_(): [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
-  made = {"head": [far(topped()), far(paged(asked_above())) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
-    "input": [paged(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else paged(show("foot"))]}
+  made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
+    "input": [paged(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else show("foot")]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")
 def _(below):
@@ -153,7 +153,7 @@ def opening(over_, told_, floats):
     at = max(0, min(at, room_(list_)))
     begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
     page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
-    side = (wide - me.width) // 2 + edge()
+    side = (wide - me.width) // 2
   finally: me.width = wide
   return column(topped(), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
 def before_clear():
@@ -261,7 +261,7 @@ def room(below):
   (rows, keys), t = rows_now(), view.talk
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
-  if not rows and halts() or fresh() and not (rows and (me.parts or halts() or questions())): return middle() if halts() else column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2 + edge()), inset=side_), middle(), grow=True)
+  if not rows and halts() or fresh() and not (rows and (me.parts or halts() or questions())): return middle() if halts() else column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2), inset=side_), middle(), grow=True)
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
@@ -299,7 +299,7 @@ def room(below):
   sight.parts = parts
   if at < 0 and t.first and not (t.whole or hides()): older(); sight.top = 0; made += [["", text(*shine("loading more", "dim"), lead="  ")]]
   if len(sight.drawn) > 400: sight.drawn.clear()
-  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, up=sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_], left=edge(), inset=edge())
+  return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, up=sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_])
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():

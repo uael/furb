@@ -306,7 +306,7 @@ def _(path): return [("open it", lambda: opens_changed(path)), ("see what change
 def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read, once nobody could ask for them anew
 def ends_(a, until):
   share, old = fullest(a)[1], read_at(a)
-  return [((f"  as of {clock(old)}" if old else f"  {clock(until)}") if until else "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "warn" if share > 0.8 else "")]
+  return [((f"  as of {clock(old)}" if old else f"  {clock(until)}") if until else "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "")]
 def fullest(a): return max(a.get("limits") or [], key=lambda each: (each[1], each[1] >= 1 and each[2] or 0), default=None)
 HOURS = {"h": 1, "day": 24, "week": 168}
 def pace_of(limit):
@@ -358,13 +358,14 @@ def accounts_part(wide):
   most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
   if mends and not those[1:]: return column("", mends[0])
   name_ = [(f"  {short(a['name'], wide // 3)}", "dim")] if a else []
-  hour = a and wide >= 28 + measured(name_)
-  said_ = [(f"  {'until ' * hour}{clock(till(a))}", "bad")] if a and till(a) else ends_(a, hour and most[2]) if most and not says else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
+  until, old, runs_ = a and till(a), read_at(a), most and not says
+  said_ = [(f"  {most[0]}", "faint"), *ends_(a, 0)[1:]] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
   on_ = f"account {a['name']}" if lone else "drawer accounts"
-  foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_)] if most and not says else []
+  when = (f"until {clock(until)}", "bad") if until else (f"as of {clock(old)}" if old else f"resets {clock(most[2])}" if runs_ and most[2] else "", "faint")
+  foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_), *[text((pace_of(most)[1].partition(",")[0] * bool(most[2] and not old), "faint"), right=when, cut=True, on=on_)] * bool(when[0])] if runs_ else []
   if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), *foot)
   under_ = lambda xs: [box(x, edge="none", left=2) for x in xs]
-  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and (hour or till(a) or not most[2]) and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
+  return drawer("accounts", "Accounts", under_(x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")), *name_, said_, stays=under_(mends), foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
   drawers.open = [n for n in open_parts() if n != name] + [name] * (not is_open(name))
@@ -447,8 +448,9 @@ def cornered(x):
   return ["t", {**x[1], **({"lead": pieces([*sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_])})}, x[2]]
 press("sidebar", tip=lambda _: f"click to {'hide' if breadth() or keys.on == 'Beside' else 'show'} the sidebar   {keyed('ctrl+b')}")(lambda _: turns_side())
 def topped():
-  if me.parts or breadth(): return paged(show("top"))
+  if me.parts: return show("top")
+  if breadth(): return box(show("top"), **BARE)
   me.width -= 5  # what the sign takes from its words
   try: top_ = show("top")
   finally: me.width += 5
-  return paged(cornered(top_))
+  return box(cornered(top_), **BARE)

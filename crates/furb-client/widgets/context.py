@@ -294,7 +294,7 @@ class Context(Page):
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()
-    if not those: return column(paged(self.head()), "", paged(text(("searching" if self.waits else f"no matches for “{self.sought}”" if self.sought else "Nothing yet. It fills with the first reply.", "dim"), left=2)), grow=True)
+    if not those: return column(self.head(), "", text(("searching" if self.waits else f"no matches for “{self.sought}”" if self.sought else "Nothing yet. It fills with the first reply.", "dim"), left=2), grow=True)
     self.at = min(self.at, len(those) - 1)
     self.moves(0)
     made_, high, n = [], -self.hid, self.at
