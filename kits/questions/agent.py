@@ -36,7 +36,7 @@ def _takes(question, best):
 def _his(question, free, begin):
   """The same question to a person stands open once."""
   for b in calls.values():
-    if getattr(b, "his", 0) == question and not b.done(): raise Refused(f"He is asked that already: `await {b}`")
+    if getattr(b, "his", 0) == question and not b.done(): raise Refused("It waits for your answer already" if hand.get() else f"He is asked that already: `await {b}`")
   a = begin()
   a.his, a.free = question, free
   return a
