@@ -36,8 +36,8 @@ You own what plays the stories, each red until it ends, the runs at GitHub, and 
 ## What shows that you do it well
 
 - **Each story and law that a push can break is green at GitHub within 5 minutes of it, and all on both each night**, by `check/needs.py`. No test asks a real model: `check/door.py` lets nothing read a login.
-- **Each red is with its owner within minutes, and none stands for over an hour.** None falls at its first try twice in a day, by `check/reds.py --chance`, and such a fall gets its cause also when the play then holds 12 of 12: hold what its law does at the red line against the diff since the last green, before you call it chance.
-- **What a person asks to see is in his window within minutes, and each other commit within the hour**, once a copy of each of his sessions went on in it. When bad code lands, repair what let it land.
+- **Each red is with its owner within minutes, and none stands for over an hour.** None falls at its first try twice in a day, by `check/reds.py --chance`, and such a fall gets its cause also when the play holds 12 of 12: hold what its law does at the red line against the diff since the last green, before you call it chance.
+- **What a person asks to see is in his window within minutes, and each other commit within the hour**, tried on copies of sessions where `held.py` asks. When bad code lands, repair what let it land.
 - No command takes over 60 s. A whole wall is GitHub's.
 - No power that is wanted stops for want of room: `product` moves the bound once who asks has searched for what goes out. Count the open edits of others too, since the hook judges a commit alone.
 
