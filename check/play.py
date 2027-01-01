@@ -10,7 +10,7 @@ A play is the lines below the head of a story in check/stories.toml. Each line i
   quick/0.1 TEXT        types it letter by letter, and the quickest of them shows in so long
   say, run, do          words, a program or {"do": ..} by a face with no window. `begin NAME` begins another session in the folder, `begin NAME in $P/../far` in that one, `from main` behind it as a copy, `in NAME: say Hi` or `run` speaks in it, `set NAME VALUE` is a setting of the person, and `allow @bob "read"` a right
   said, sent TEXT       say or send, and then `see heard: TEXT`, the answer of a model with no step left
-  $ COMMAND             in a shell of that folder. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
+  $ COMMAND             in a shell of that folder. One that fails is red unless the next step reads it by see, once, state or gone, or it ends with `|| true`. `try WORDS` runs kits/providers/check.py there, the stand-in of a provider
   see, once, state, gone  TEXT stands there, stands there one time, stands in how it is now, or no more: on the screen, or in the rows but the code of a reply and the state, or in what the command wrote, whichever acted last
   still/3 TEXT, reads   in each frame of three seconds the text stands there and goes one way alone, or each letter has a contrast of 3 to its paper, and by `reads 4.5 TEXT` of 4.5 in the rows with TEXT
   moves/3, calm/3 TEXT  its letters change their colors within three seconds, or never do
@@ -219,7 +219,7 @@ def clears(at):
   if os.path.exists(at): subprocess.run(f"hdiutil detach -force {at}/h2 || sudo -n umount {at}/h2; chmod -R u+w {at}; rm -rf {at}", shell=True, capture_output=True)  # a play had shut a folder or made a disk
 
 class World:
-  wary = True
+  wary, failed = True, ""  # what a command wrote that failed
   def __init__(self, way="", kits=()):
     self.at = pathlib.Path(door.folder(tempfile.gettempdir() + "/"))
     self.home, self.folder, self.model = self.at / "h", self.at / "p", self.at / "m"
@@ -343,6 +343,8 @@ class World:
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
     verb, _, seconds = verb.partition("/")
+    if self.failed and verb not in ("see", "once", "gone", "state"): raise Red(f"the command above failed, and no step reads what it wrote: {self.failed[-900:]}")
+    self.failed = ""
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
     seconds, shows = float(seconds or (5 if verb in ("still", "calm", "moves") else 20)), lambda: " ".join(self.face.text().replace("▐", " ").split())  # the bar of a long page stands between its rows
@@ -410,6 +412,7 @@ class World:
           raise
         if "parameter not set" in got.stderr: raise Red(f"a name that nothing sets: {got.stderr.strip()}")
         wrote = f"{got.stdout}{got.stderr}\nexit {got.returncode}"
+        self.failed = wrote if got.returncode else ""
         self.face = type("Shell", (), {"text": lambda _: wrote, "now": lambda _: wrote, "once": lambda _, text: wrote.count(text)})()
       case "try": self.step(f"$ python3 -B $R/kits/providers/check.py {rest}")
       case "holds":
@@ -529,6 +532,7 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
       if HELD is not None: world.holds_back(n, line)
       world.step(line)
       world.raises()
+    world.step("wait 0")  # the last one can have failed
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens
     shown = re.sub(r"(?m)^(.+)(\n\1$)+", r"\1 (again and again)", shown)

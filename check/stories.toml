@@ -154,8 +154,7 @@ key esc esc
 send /logout b
 see 2 accounts are named b'''
 open-tools = '''engine count | He signs in to ChatGPT by the way for open tools too, which asks for his yes, takes one account and answers him alone
-try own_name
-see exit 0'''
+try own_name'''
 machine = '''engine | With no account named the login of this machine answers, and the first screen says so
 try home login=
 say Go
@@ -215,14 +214,11 @@ state a is at its
 state b is at its
 see open again'''
 unused = '''engine count | The account whose limit or free reset would end unused goes first, and he sees who still has a reset
-try unused
-see exit 0'''
+try unused'''
 hours = '''engine count | An account with a limit of hours goes before one that has a week alone, so the other one fills its gaps and the work stands still less
-try hours
-see exit 0'''
+try hours'''
 maker = '''engine count | A model of another maker steps in last
-try fallback
-see exit 0'''
+try fallback'''
 signed-out = '''engine window | While one account is signed out the other answers, and he is told once. With none left he reads within seconds which one to sign in and how, and then it goes on by itself, with only what had held it above the answer
 try home "a=$(yes 'status 401 expired' | head -6)" "b=$(printf 'text say("the first")\ntext say("the second")\n'; yes 'status 401 expired' | head -5)"
 go 140x42
@@ -572,8 +568,7 @@ moment = '''core 3 | A command that is paused and resumed within a moment goes o
 run b = bash("(for n in $(seq 10); do echo x >> ticks; sleep 0.5; done) & wait", timeout=9); await asyncio.sleep(0.5); pause(b); await asyncio.sleep(0.1); resume(b)
 holds/30 [ $(wc -l < ticks) -gt 3 ]
 run pause(b)
-$ sleep 1; cp ticks was; sleep 8; cmp ticks was && echo it stood
-see it stood
+$ sleep 1; cp ticks was; sleep 8; cmp ticks was
 run resume(b); print("so", (await b).code)
 see so 0
 run c = bash("$GO; touch made"); pause(c)
@@ -831,7 +826,7 @@ $NAPS 4337")\nsay("never said")
 say Go
 holds $ASLEEP 4337
 kill all
-$ pkill -9 -f "[s]leep 4337"
+$ pkill -9 -f "[s]leep 4337" || true
 said Hi
 gone sleep 4337'''
 others = '''client window 5 | A window shows which sessions work with no window, and one press opens any of them
@@ -1835,8 +1830,7 @@ log/12 main 'began say.*crossed'
 holds test $(wc -l < ran) = 1'''
 whose = '''core | A session never goes on with the furb or the name of whoever opens a window there
 said Hello
-$ echo $DAEMON > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)" && echo the same daemon
-see the same daemon
+$ echo $DAEMON > ../pid && cp "$(command -v furb)" ../other && FURB_ROOT=$R ../other sessions && test "$DAEMON" = "$(cat ../pid)"
 $ mkdir -p ~/.local/bin ~/.furb/home; for n in 1 2; do at=~/.local/share/furb/$n; mkdir -p $at; cp "$(command -v furb)" $at; ln -s $R/crates $R/kits ${FURB_INTERPRETER:-$R/interpreter} $at; done; ln -s ~/.local/share/furb/2/furb ~/.local/bin/furb
 $ export FURB_HOME=~/.furb/home FURB=~/.local/bin/furb; USER=ada FURB_ROOT=$R FURB_NAME=its-job TMPDIR=$FURB_HOME/its-job ../other begin one; pid=$(lsof -t $FURB_HOME/socket); ps -o command= -p $pid; ps eww -o command= -p $pid | grep -q its-job || echo it takes nothing of a job; kill -9 $pid; FURB_ROOT=$R $FURB sessions; $FURB link < /dev/null | grep -o 'furb/[12]"'
 see .local/bin/furb serve
@@ -1952,8 +1946,7 @@ see all stand
 $ furb run main 'forget((), "short")'; furb run main 'print(small[0] + 1, "of", [k for k in sorted(globals()) if k[:3] in ("big", "mid") and type(globals()[k]) is bytes])' > ../was; cat ../was
 see 42 of ['mid0', 'mid1', 'mid2', 'mid3', 'mid4', 'mid5', 'mid6', 'mid7', 'mid8']
 log main "is lost wherever.*big0.*do not fit.*big1.*do not fit"
-$ kill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; furb run main 'print(small[0] + 1, "of", [k for k in sorted(globals()) if k[:3] in ("big", "mid") and type(globals()[k]) is bytes])' > ../then; cmp ../was ../then && echo "the same"
-see the same'''
+$ kill -9 $DAEMON; rm -f $FURB_HOME/sessions/*/heap; furb run main 'print(small[0] + 1, "of", [k for k in sorted(globals()) if k[:3] in ("big", "mid") and type(globals()[k]) is bytes])' > ../then; cmp ../was ../then'''
 newer-torn = '''engine 7 | When a newer engine cannot take the state of a session, or nobody can read a text of furb for a moment, the session goes on by the one before with all that it had, and says so, also when a kit fails in the same birth
 file go.sh text=$FURB_ROOT/crates/furb-agent/interpreter/crosses.py\nfurb begin one; furb ask one Hello\nfurb run one 'await bash("sleep 3"); kept = 41; forget()' $MUTE &\nsleep 1; chmod 0 $text; sleep 5; chmod 644 $text\nbad=$FURB_HOME/kits/bad; mkdir -p $bad; echo 'default = true' > $bad/kit.toml; echo 1/0 > $bad/agent.py\n$TORN\n
 $SCRIPT
@@ -2084,8 +2077,7 @@ $ mkfifo in; sh says
 holds/30 test $(furb log two | grep -c "@owner: a word") = 5 || { cmp -s ../h/lock ../was || sh says; false; }'''
 half-line = '''core | A kill of furb fails no program that listens: a line cut in its middle never comes, and one that furb never read is no fault
 say Hello
-$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '$LINE "bytes", "path": "big", "known": ""}'; done; sleep 2; kill -STOP $DAEMON; echo {}; sleep 1; kill -9 $DAEMON) | furb link 2>&1 | (sleep 4; cat) | python3 -c 'import json, sys; assert [json.loads(line) for line in sys.stdin]'
-see exit 0'''
+$ head -c 3000000 /dev/zero > big; (for n in 1 2; do echo '$LINE "bytes", "path": "big", "known": ""}'; done; sleep 2; kill -STOP $DAEMON; echo {}; sleep 1; kill -9 $DAEMON) | furb link 2>&1 | (sleep 4; cat) | python3 -c 'import json, sys; assert [json.loads(line) for line in sys.stdin]''''
 thought = '''core | A model that thinks keeps its thought while a kit, the one that asks it and furb itself change: its answer comes once, from one request
 file ../own/think.py import pathlib, time\ndef reply(ask):\n  yield {"waits": "No word for 30 seconds", "until": time.time() + 60, "turn": True}\n  with open(pathlib.Path(__file__).parent / "asked", "a") as one: one.write("once ")\n  yield 12\n  yield "say('it thought ' + 'to its end')\\n"\n
 $ cp $R/check/scripted/* ../own
@@ -2162,7 +2154,7 @@ say Go
 see it is True
 log two "asks and waits for bool"
 log two "'no' is no answer to main.ask"
-$ furb run two 'await bash("until [ -e go ]; $WAITS"); sum(range(10**8))' & furb run main 'await bash("touch go; sleep 0.5"); say("Here it is", "two"); await bash("true"); sum(range(10**8))'
+$ furb run two 'await bash("until [ -e go ]; $WAITS"); sum(range(10**8))' & furb run main 'await bash("touch go; sleep 0.5"); say("Here it is", "two"); await bash("true"); sum(range(10**8))' || true
 holds/30 test $(sqlite3 ../h/index "select busy from session where name = 'main'") = 0
 $NAPS 4340")
 run await ask(str, "What?", "two")
@@ -2372,8 +2364,7 @@ see You go on from its second copy
 $ kill -9 $DAEMON; (perl -e 'flock STDIN, 2; syswrite STDOUT, 1; sleep 40' < ../h/lock > x 2>&1 &); until test -s x; do :; done; furb repair
 see did not end within 20'''
 killed-at-birth = '''core 6 | A furb that something kills in its first moments begins again by itself
-$ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one && echo it began
-see it began'''
+$ $ALONE; furb begin one & p=$!; for n in 1 2 3; do while ! k=$(pgrep -P $p) && kill -0 $p; do :; done; kill -9 $k; done; wait $p && furb sessions | grep -q ^one'''
 starter = '''core 7 | A new build that does not serve gives way by itself to the one before. The clock of an agent is that of his person
 $ $ALONE && mkdir ../h2/before && touch -t 202001010000 ../h2/before && export TZ=AAA-5 && furb begin one && furb run one 'import os; print(time.time() > 9**9, len({*map(os.urandom, [9] * 9)}), time.strftime("%z"), time.localtime(0)[3], time.mktime(time.gmtime(0)))' && furb say one Hello && $MARKED; furb restart; export FURB_INTERPRETER=/nowhere; $WHAT; furb log one
 see True 9 +0500 5 -18000.0
@@ -2456,8 +2447,7 @@ copied-home = '''core 3 | A copy of his home opens at once while furb runs in th
 said Hello
 run b = bash("sleep 901.3")
 holds $KEEPS
-$ cp ../h/lock ../one; cp -R ../h ../h2 2>/dev/null; rm -f ../h2/socket; export FURB_HOME=$(cd ../h2; pwd); furb begin two && furb repair && furb run main 'stop(b.id); await asyncio.sleep(1)' && echo both
-see both
+$ cp ../h/lock ../one; cp -R ../h ../h2 2>/dev/null; rm -f ../h2/socket; export FURB_HOME=$(cd ../h2; pwd); furb begin two && furb repair && furb run main 'stop(b.id); await asyncio.sleep(1)'
 holds cmp ../one ../h/lock && kill -0 $(od -An -tu4 -N4 ../one) && $KEEPS'''
 heap = '''core | A saved memory that the disk changed is thrown away, and the agent plays its past
 said Hello
@@ -2612,13 +2602,11 @@ open
 type a draft
 $SAVED a draft
 kill window
-$ kill -STOP $DAEMON && echo held
-see held
+$ kill -STOP $DAEMON
 open
 see/3 Loading
 type s
-$ kill -CONT $DAEMON && echo goes
-see goes
+$ kill -CONT $DAEMON
 window 1
 see heard: Hello
 see a drafts
@@ -2733,8 +2721,7 @@ said Hello
 $ mkfifo ../pipe
 holds (for n in $(seq 6); do echo '{"key": "'$n'", "do": "bytes", "in": "main", "path": "'$P/../pipe'"}'; done; echo '{"key": "p", "do": "find", "in": "main", "text": "Hello", "most": 9}'; sleep 3) | furb link | grep '"key":"p"''''
 gone = '''core | A daemon whose home was deleted ends by itself, with all that it began
-$ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && echo $DAEMON > ../pid && until pgrep -f "sleep $(cat ../n)"; $WAITS && rm -rf ../h2 && echo deleted
-see deleted
+$ $ALONE && echo 83.$$ > ../n && furb begin one && furb run one "bash('sleep $(cat ../n)')" && echo $DAEMON > ../pid && until pgrep -f "sleep $(cat ../n)"; $WAITS && rm -rf ../h2
 holds/40 ! kill -0 $(cat ../pid) && ! pgrep -f "sleep $(cat ../n)"'''
 gone-window = '''core window 3 | A window whose home was deleted says so, and makes no new one
 open
@@ -3633,8 +3620,7 @@ exists = '''product count | Each setting, command, link and number that a page n
 $ python3 -B docs/check.py
 see , 0 faults'''
 safe = '''product count | It says that furb asks for no approval, and that a container is the way to be safe
-$ grep -q "runs commands without asking you first" README.md && grep -q '^A container gives it a single folder' README.md
-see exit 0'''
+$ grep -q "runs commands without asking you first" README.md && grep -q '^A container gives it a single folder' README.md'''
 python = '''core | On a machine with no python3 his first message is answered
 $ at=$(dirname $(readlink ../u/.cache/furb/interpreter))/python; mkdir -p $at; ln -s $at ../u/.cache/furb/python; $ALONE; printf '#!/bin/sh\nexit 1\n' > ../python3; chmod +x ../python3; export PATH=$(cd ..; pwd):$PATH; echo "PATH='$PATH'" > ../u/.profile; furb begin one; furb ask one Hello; furb run one 'print(await bash("command -v python3"))'
 see/200 heard: Hello
@@ -4532,7 +4518,7 @@ go 70x55
 see Running
 kill window
 $ touch go
-$ holds/20 furb log main | grep -q 'Paragraph 9 begins'
+holds/20 furb log main | grep -q 'Paragraph 9 begins'
 open 70x55
 see Paragraph 0 begins
 wait
@@ -5397,8 +5383,7 @@ its-end = '''core | The last line of a long output is what the command wrote las
 run out = await bash("seq 300000; echo the very end"); print("last:", out.lines[-1], "bytes left out: all" in out); print(out.path)
 see last: the very end True
 see its two ends: all of it stands in
-$ furb run main 'x = await bash("head -c 300000000 /dev/zero; date +%s > over")'; test $(($(date +%s) - $(cat over))) -le 4 && echo soon
-see soon
+$ furb run main 'x = await bash("head -c 300000000 /dev/zero; date +%s > over")'; test $(($(date +%s) - $(cat over))) -le 4
 run a = ask([str], "Names?"); await bash("sleep 1"); answer(["a name"] * 9000, a.id); print(len(await a), "names")
 see 9000 names
 run b = bash("seq 990000; until [ -e go ]; $WAITS; echo it grew; sleep 4350")
@@ -5470,8 +5455,7 @@ send Bare words
 holds furb log main | grep -E 'began say.*Bare words'
 gone heard: Bare words'''
 own = '''engine count | A model on his own machine is found by itself, takes as many requests at once as he says, and so does the provider of a stranger
-try local at_once limit.desk
-see exit 0'''
+try local at_once limit.desk'''
 lent = '''core window | A machine lends its local models to his others: F2 lists each with its machine, and it answers here. One that falls asleep in the middle is said within seconds, what it had written stays, and the agent goes on once it is back. He can shut its models there, and new sessions from elsewhere
 file ollama.py import http.server, json, os, threading\nthreading.Timer(280, os._exit, [0]).start()\nclass One(http.server.BaseHTTPRequestHandler):\n  def log_message(self, *_): pass\n  def gives(self, *all_):\n    self.send_response(200); self.end_headers()\n    for one in all_: self.wfile.write(one if isinstance(one, bytes) else json.dumps(one).encode())\n  def do_GET(self): self.gives({"/v1/models": {"data": [{"id": "qwen:8b"}]}, "/api/ps": {"models": [{"name": "qwen:8b", "context_length": 64000}] * os.path.exists("loaded")}}[self.path])\n  def do_POST(self):\n    self.rfile.read(int(self.headers["Content-Length"]))\n    if self.path == "/api/generate": open("loaded", "w").close(); return self.gives({})\n    says = lambda **one: b"data: " + json.dumps({"choices": [one]}).encode() + b"\x0a\x0a"\n    part = lambda words: says(delta={"tool_calls": [{"function": {"arguments": words}}]})\n    if not os.path.exists("half"): return self.gives(part(json.dumps({"program": "say('It is over')"})), says(finish_reason="tool_calls"))\n    self.gives(part(json.dumps({"program": "say('The first half')" + chr(10) + "x = 1" + chr(10)})[:-2])); self.connection.recv(1); print("left", flush=True)\none = http.server.ThreadingHTTPServer(("127.0.0.1", 0), One)\nprint("port", one.server_address[1], flush=True); one.serve_forever()
 $ $BOX; mkdir -p ../h/ways ../away/.cache ~/.cache/furb; ln -s ~/.cache/furb ../away/.cache/; printf '#!/bin/sh\nHOME=%s/../away exec python3 -c "import subprocess, sys; subprocess.call(sys.argv[1:], start_new_session=True)" %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; (python3 ollama.py > asked 2>&1 &); until grep port asked; do sleep 0.1; done; printf '\n[kits.providers]\nports = [%s]\n' $(sed -n 's/port //p' asked) >> ../h2/furb.toml
@@ -5509,8 +5493,7 @@ set machines ["amazon_bedrock", "box"]
 send /usage
 see/60 something else has this name'''
 by_key = '''engine count | By a key of OpenAI or of Anthropic a model thinks with the effort that he chose, its cache serves the next agent too, and an older model answers as before
-try by_responses by_messages cache.openai cache.anthropic
-see exit 0'''
+try by_responses by_messages cache.openai cache.anthropic'''
 half = '''engine window | What an answer had said stays on the page and is known to the agent, and nothing of it runs twice: one that the network cuts five times comes whole and once after it, and one that he stops stays as far as it came
 try home "a=$(printf 'text %ssay("""The first half,\\\\n | pause 1 | cut\\n' '' 'await bash("echo x >> ran")\\n' 'await bash("echo y >> ran")\\n' 'await bash("echo z >> ran")\\n' '')"'text say("""The first half,\\nand the second""")\\n\ntext say("""A third\\n | pause 1 | text and a fourth one that goes on and on | pause 60'
 go
@@ -5625,8 +5608,7 @@ holds test $(wc -l < ran) = 1
 run print("still", [name for name, one in kits.items() if "/own/" not in str(one["settings"].get("from"))])
 see still []'''
 limit = '''engine count | He names what goes on while a model is at its limit, the first that is open again comes back by itself, and /agents says which limit and until when
-try fallback models
-see exit 0'''
+try fallback models'''
 adds = '''engine window | He adds a provider by its name alone, with its address, prices and sizes
 try home
 open
@@ -5649,8 +5631,7 @@ gone sk-lent
 wait 2
 key esc
 holds ! grep -rq sk-lent $FURB_HOME
-try login
-see exit 0'''
+try login'''
 kinds = '''core | He names a cheap model for small work, the next of his list when it is not there, and one for a project from the next reply on. One that nobody answers for is refused
 said Hello
 $ printf '\n[names]\ncheap = ["nobody", "scripted/echo/low"]\n' >> $TOML; furb begin small --model cheap && furb say small "Small words"
@@ -5694,8 +5675,7 @@ whole = '''dx count 8 | All that an agent reads and all code stay within what th
 $ uv run -q check/bounds.py | grep all
 see all, lines
 gone ABOVE
-$ $UV check/test_bounds.py
-see exit 0'''
+$ $UV check/test_bounds.py'''
 account = '''engine wire | An account that is full in the middle of his work is followed by the next one. That writes the past once, and all after it is read
 service first second
 fills
@@ -6820,7 +6800,7 @@ run print("so", await ask(str, "Anybody?", "two"))
 see two did not hear it
 run say("And you", "two")
 see You said: And you
-$ furb run two "stop()"
+$ furb run two "stop()" || true
 holds ! $ASLEEP 4327'''
 removed = '''core | Who asks a session that is removed while it computes reads that it is gone, a person and an agent
 begin two
@@ -7031,7 +7011,7 @@ see kits ▾
 $ (../furb ask far Go > ../got 2>&1 &)
 window 1
 see Red or blue?
-$ touch ../u/bin/cut; kill $(cat ../u/bin/links)
+$ touch ../u/bin/cut; kill $(cat ../u/bin/links) || true
 window 1
 see Operation timed out
 holds grep 'the link is lost: Timeout, server box' ../got
@@ -7280,12 +7260,10 @@ walk 150 1'''
 
 compiles = '''dx count | Rust that does not compile never comes onto main, also when what it lacks stands open beside it
 $ git init -q $FURB_HOME/t && cd $FURB_HOME/t && mkdir check src && cp $R/check/builds.py check && printf '[package]\nname = "a"\nedition = "2024"\n' > Cargo.toml && echo 'pub fn one() -> i32 { 1 }' > src/lib.rs && cargo generate-lockfile -q && git add . && $GIT commit -qm one && python3 -B check/builds.py
-see exit 0
 $ cd $FURB_HOME/t && echo 'pub fn two() -> i32 { three() }' >> src/lib.rs && git add . && echo 'fn three() -> i32 { 3 }' >> src/lib.rs && python3 -B check/builds.py
 see REFUSED
 see exit 1
 $ cd $FURB_HOME/t && git add . && python3 -B check/builds.py
-see exit 0
 $ cd $FURB_HOME/t && echo 'version = "2.0.0"' >> Cargo.toml && git add . && git reset -q Cargo.lock && python3 -B check/builds.py
 see Cargo.lock
 see exit 1'''
@@ -7297,7 +7275,6 @@ see check/look.py
 see exit 1
 $ cd $FURB_HOME/g && git reset -q --hard && sed -i.old '/^walk = /,/^$/s/^see.9 One$/see\/8 One/' check/stories.toml
 $ sh c.sh -m 'A changed play goes in at once' -- check/stories.toml
-see exit 0
 $ cd $FURB_HOME/g/check && python3 -B -c 'import github; print("then", github.new("HEAD")); [github.keeps(play=one, times=12) for one in github.marked("HEAD").values()]; print("behind them", github.new("HEAD"))'
 see then [['gets-better.walk']]
 see behind them []'''
