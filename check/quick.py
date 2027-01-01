@@ -48,8 +48,7 @@ def planned(files, to):
   wrote = [f.__name__ for f, *_ in hands.LAWS if inspect.getsource(f) not in before] if "check/hands.py" in files else []
   if wrote: those.append(("the laws that it wrote: " + " ".join(wrote), python + ["check/hands.py", *wrote]))
   guard = [*{f.__name__: 0 for f, faults, _ in hands.LAWS if {one[0] for one in faults} & {*files} and f.__name__ not in wrote}]  # a name can stand for two
-  for n in range(3):
-    if guard[n::3]: those.append((f"{len(guard[n::3])} laws of the hand", python + ["check/hands.py", "--once", *guard[n::3]]))
+  if guard: those.append((f"{len(guard)} laws of the hand", python + ["check/hands.py", "--once", *guard]))
   if drawn := [one for one in files if re.search(r"^crates/furb-client/widgets/.*\.py$|/window\.py$", one) and (to / one).is_file()]:
     if lost := hands.unknown(): those.insert(0, ("the names of the window", f"RED nobody gives these names to the file that reads them: {', '.join(lost)}"))  # here and in no program, which on a slow machine never comes to it
     those += [(f"check/{name}.py", python + [f"check/{name}.py", *with_]) for name, with_ in (("faces", []), ("inks", []), ("patterns", drawn))]
