@@ -60,8 +60,9 @@ def _read(ways, many, got):
   return got if many else got[0]
 
 def say(text, to="", about=""):
-  said = re.sub(r"```.*?(```|$)|`[^`]*`|“[^”]*”|«[^»]*»|‘.*?’(?!\w)|\"[^\"\n]*\"|^ *>[^\n]*", "", str(text).strip(), flags=re.S | re.M)
-  if len(said) > 80 and re.search(r"(?s)(\?(?=\W*$|\s)|[？؟]).{0,80}$", re.split(r"\n\s*\n", said)[-1]) and to[:1] in ("", "@") and program.get() and not (hand.get() or vars(me).get("voice") or any(hasattr(b, "his") and not b.done() for b in calls.values())):
+  # no pair of ‘ and ’ is sought: ’ is an apostrophe too
+  said = re.sub(r"```.*?(```|$)|`[^`]*`|“[^”]*”|«[^»]*»|(?<!\w)\"[^\"\n]*\"|^ *>[^\n]*", "", str(text).strip(), flags=re.S | re.M)
+  if len(said) > 80 and re.search(r"(?s)(\?(?=\W*$|\s)|[？؟])(?!’).{0,80}$", re.split(r"\n\s*\n", said)[-1]) and to[:1] in ("", "@") and program.get() and not (hand.get() or vars(me).get("voice") or any(hasattr(b, "his") and not b.done() for b in calls.values())):
     raise Refused("Nothing is said yet: a question in prose is no card that he can answer. Ask by choose(), or by await ask(str, 'What happened then?', '@people') for his own words, and say() the rest with no question")
   return below["say"](text, to, about)
 
