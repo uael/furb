@@ -203,7 +203,7 @@ def values(w, low):
       return [[name, thing_of(a, 60) if (a := view.talk.acts.get(name)) and shown(a) else "a program"] for name in those if name]
     case "session": return [[s["name"], s.get("first", "")] for s in stands.values() if not is_here(s)]
     case "path" | "folder": return as_files(given("paths", word=as_path(low), folders=kind == "folder") or [])
-    case "model": return [[m["name"], ", ".join(facts_of(m))] for m in models()]
+    case "model": return [[m["name"], ", ".join(facts_of(m, alone=True))] for m in models()]
     case "effort": return [[each, THINKS.get(each, "")] for each in efforts()]
     case "copied": return [w for w in (["answer", "The last answer"], ["all", "The whole conversation as Markdown"]) if w[0].startswith(low)]  # any other words go too
     case "image": return as_files({path: 0 for end in (".png", ".jpg", "") for path in given("paths", word=as_path(low) + end, folders=False) or [] if path[-1:] == "/" and "/" in as_path(low) or IMAGE.search(path)})  # it gives the best hundred, which can hold no image
