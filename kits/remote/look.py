@@ -176,7 +176,7 @@ def tells(one):
   if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
   for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
     to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0]}
-    try: got = json.loads(Door(**to, patient=5).asks("/now").read())
+    try: got = json.loads(Door(**to, patient=5).asks(f"/now?port={kept('on')['port']}").read())
     except Shut as x:
       said["why"] = str(x)
       if said["why"] != OFF: break

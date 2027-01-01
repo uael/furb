@@ -80,7 +80,7 @@ def who(at):
   """Which device of his began this line, as Tailscale says it, and None for a friend, a tagged server and a program of this machine."""
   with contextlib.suppress(OSError, ValueError, KeyError, subprocess.SubprocessError):
     one = asks("whois", "[%s]:%s" % at[:2] if ":" in at[0] else "%s:%s" % at)["Node"]
-    if one["User"] == site.owner and not one.get("Tags") and one["StableID"] != site.id: return types.SimpleNamespace(id=one["StableID"], name=one["ComputedName"])
+    if one["User"] == site.owner and not one.get("Tags") and one["StableID"] != site.id: return types.SimpleNamespace(id=one["StableID"], name=one["ComputedName"], of=one)
 
 class Site(http.server.BaseHTTPRequestHandler):
   protocol_version = "HTTP/1.1"
@@ -154,8 +154,11 @@ class Site(http.server.BaseHTTPRequestHandler):
       at.write_bytes(body)
       self.says(200, str(at))
   def now(self, _):
-    """How his other machine sees this one."""
+    """For his other machine. It names its own port, since only the usual one is tried."""
     self.came(True)
+    if port := self.said.get("port"):
+      to, one = self.node.of["Name"].rstrip("."), self.node.of["Addresses"][0].partition("/")[0]
+      if kept(at := f"machines/{to.partition('.')[0]}") != (to := {"url": f"https://{to}:{port}", "at": one}): puts(at, to)
     self.says(200, json.dumps({"cores": os.cpu_count(), "load": os.getloadavg()[0], "sessions": sessions()}), "application/json")
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""

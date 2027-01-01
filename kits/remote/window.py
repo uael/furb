@@ -36,7 +36,7 @@ def fleet(): return [] if me.at else [m for m in asks("fleet", every=20) or [] i
 def free(m):
   """What a machine does and what it has free, or why it says nothing."""
   if m.get("ssh"): return ("by ssh", "dim")
-  if m["why"]: return ("asleep" + f" since {clock(m['seen'])}" * ("seen" in m), "dim") if m["why"] == "asleep" else (m["why"], "warn")
+  if m["why"]: return (f"asleep since {clock(m['seen'])}" if "seen" in m else m["why"], "dim" if m["why"] == "asleep" else "warn")
   works_, free_ = sum(s["does"] in ("works", "waits") for s in m["sessions"]), max(0, round(m["cores"] - m["load"]))
   return (f"{works_} working, " * bool(works_) + (f"{free_} of {m['cores']} cores free" if free_ else "no core free"), "dim")
 def machines():

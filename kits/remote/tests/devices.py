@@ -11,10 +11,10 @@ from play import Red, World
 
 TAILSCALE = """#!/bin/sh
 # One network of two computers and a phone, all on this machine. A line from a port with a file of its own comes from whom that names
-[ "${FURB_HOME##*/}" = mini ] && own=mini at=::1 from=box || { own=box at=127.0.0.1 from=pixel; }
+[ "${FURB_HOME##*/}" = mini ] && own=mini at=::1 from=box near=127.0.0.1 || { own=box at=127.0.0.1 from=pixel near=::1; }
 case $1 in
   status) echo '{"BackendState": "Running", "CertDomains": ["x"], "Self": {"ID": "n'$own'", "DNSName": "'$own'.ts.net.", "UserID": 1, "TailscaleIPs": ["'$at'"]}, "User": {"1": {"LoginName": "me@x"}}, "Peer": {"p": {"ID": "npixel", "DNSName": "pixel.ts.net.", "UserID": 1, "OS": "android", "Online": true, "TailscaleIPs": ["127.0.0.1"]}}}';;  # furb: public
-  whois) cat "$0.${3##*:}" 2>/dev/null || echo '{"Node": {"StableID": "n'$from'", "ComputedName": "'$from'", "User": 1}}';;
+  whois) cat "$0.${3##*:}" 2>/dev/null || echo '{"Node": {"StableID": "n'$from'", "ComputedName": "'$from'", "Name": "'$from'.ts.net.", "Addresses": ["'$near'/32"], "User": 1}}';;
   cert) cat "${0%/*}/box.pem";;
 esac
 """
@@ -749,19 +749,23 @@ def stands(*_): raise Red("it stands still")
 @law("raise Shut(OFF)", "raise", "way.py")
 @law("may(one.device) or one.terminate()", "0", "door.py")
 @law('return said\n  if had', 'pass\n  if had', "look.py")
+@law("?port=", "?no=", "look.py")
+@law('if "seen" in m', "if m", "window.py")
 def fleet(w):
   """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   home, env = w.at / "mini", {**w.env, "FURB_HOME": str(w.at / "mini"), "PATH": f"{w.at}:{w.env['PATH']}", "FURB": w.kept("on")["furb"]}
   for name in "devices", "machines": (home / "remote" / name).mkdir(parents=True)
   (home / "kits").mkdir()
+  with socket.socket() as free: free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]
+  (w.at / "usual").write_text(str(port))  # only mini has it
   (home / "kits/remote").symlink_to(w.kit)
-  (home / "remote/on").write_text(json.dumps({"port": w.port, "furb": env["FURB"]}))
+  (home / "remote/on").write_text(json.dumps({"port": port, "furb": env["FURB"]}))
   runs = lambda said: subprocess.run([sys.executable, "-B", "-c", "import json, look; " + said], env=env, cwd=w.kit, capture_output=True, text=True, timeout=60)
   runs("look.puts('unit', look.unit())")  # so no systemd takes this door over
   subprocess.run([env["FURB"], "begin", "Compiler"], env=env, cwd=w.folder, check=True, stdout=-3)
   def network(online="true"):
     own = w.at / "tailscale.new"
-    own.write_text(TAILSCALE.replace("status) echo", """status) [ $own = box ] && it=mini to=::1 || { it=box to=127.0.0.1; }; echo""").replace('"Peer": {', '"Peer": {"o": {"ID": "n\'$it\'", "DNSName": "\'$it\'.ts.net.", "UserID": 1, "OS": "linux", "Online": ' + online + ', "TailscaleIPs": ["\'$to\'"]}, ').replace("from=pixel", "from=mini"))
+    own.write_text(TAILSCALE.replace("status) echo", """status) [ $own = box ] && it=mini to=::1 || { it=box to=127.0.0.1; }; echo""").replace('"Peer": {', '"Peer": {"x": {"ID": "nold", "DNSName": "old.ts.net.", "UserID": 1, "OS": "macOS", "Online": false, "TailscaleIPs": ["127.0.0.1"]}, "o": {"ID": "n\'$it\'", "DNSName": "\'$it\'.ts.net.", "UserID": 1, "OS": "linux", "Online": ' + online + ', "TailscaleIPs": ["\'$to\'"]}, ').replace("from=pixel", "from=mini"))
     own.chmod(0o755)
     own.replace(w.at / "tailscale")
   sees = lambda: (json.loads(runs("print(json.dumps(look.fleet()))").stdout or "[]") or [{}])[0]
@@ -799,7 +803,7 @@ def fleet(w):
 # What a law plays with in place of what no machine of a test has: no Tailscale at all, and a list of whom to trust
 HELD = {"both": [("look.py", '    puts("on", {"port"', "    if not kept('slow'): puts('slow', 1); time.sleep(12)\n    puts(\"on\", {\"port\"")],
         "lacks": [("way.py", 'which("tailscale") or "/Applications', 'which("tailscale", path=os.environ["FURB_HOME"] + "/..") or "/none')],
-        "fleet": [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"')]}
+        "fleet": [("way.py", '"/etc/ssl/cert.pem"', 'os.environ["FURB_HOME"] + "/../box.pem"'), ("look.py", ", 7791)", ', int(open(os.environ["FURB_HOME"] + "/../usual").read()))')]}
 def play(name):
   began = time.time()
   (f, plants), why, as_ = LAWS[name], "", "RED"
