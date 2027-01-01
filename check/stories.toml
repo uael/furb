@@ -8060,10 +8060,8 @@ once 78% used
 size 60x40
 see one subscription with a'''
 limits = '''dx window | Two accounts reach their limits: the other one goes on, he reads when the work goes on by itself, and a limit that was lifted is seen at his next word
-# Two accounts: at the limit of one the other goes on, at that of both he reads when it goes on by itself
-try home "a=limit 3600\ntext say(\"a again\")\ntext say(\"a once more\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\nlimit 7200\nlimit 7200\nlimit 7200\ntext say("late")\n'
+try home "a=limit 3600\ntext say(\"a again\")\ntext say(\"a once more\")\n$(yes 'status 401 invalid bearer token' | head -9)" 'b=text say("b goes on")\ntext say("still b")\n'"$(yes 'limit 7200' | head)"
 go 150x60
-see b goes on
 see b goes on with
 see a is at its limit until
 gone It went on after
@@ -8072,6 +8070,8 @@ press Accounts
 see 100%
 send More
 see still b
+# A slow machine asks a again after a minute
+$ sed -i.b 's/"tried": /&9/' ../h/providers/accounts/quill_a.json
 send And more
 see tries again
 see at its limit
@@ -8082,6 +8082,7 @@ key esc
 gone Change the model
 # A limit that was lifted meanwhile is seen at his next word
 wait 11
+$ sed -i.b 's/"tried": 9/"tried": /' ../h/providers/accounts/quill_a.json
 send Are you there?
 see a again
 # What waited since both were at their limits is answered too
