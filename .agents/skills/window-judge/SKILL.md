@@ -74,7 +74,7 @@ Do this in this order and write each answer down, since an answer with no place 
 | S4 | Is each word one that he would say, and true at this moment, also in the foot? Is there no name, error, path or id from the inside? | A |
 | S5 | Has he here all that he needs to choose or to act: nothing of it cut, covered or left out, and the thing that `enter` takes lit? For an agent that is not on the page, one row in `warn` that leads to its question is enough | A |
 | S6 | Can he see and change where he types who reads him, the model, the effort and the mode? | B |
-| S7 | Has each hue outside of code one meaning? Is there no green, one accent, and prose without colored words all over? | B |
+| S7 | Has each hue outside of code one meaning? Is the lime the one accent, with no other green, and prose without colored words all over? | B |
 | S8 | Does each fact and each state stand once, with its one sign, but for the names that `window` lets repeat? | B |
 | S9 | Is the air equal: above and below, left and right, the same gap for the same relation? | B |
 | S10 | Do signs, text and numbers each stand in one column all the way down? | B |

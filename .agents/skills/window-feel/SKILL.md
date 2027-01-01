@@ -82,7 +82,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - A loader that shows for less than 300 ms is a flash: begin it after that time. What can still turn out in two ways shows neither until then, or he sees the first one fold away. A loader ends with the work, also a stopped one, and from that frame on the thing takes a press.
 - A state that ends, such as a pause, leaves each place that shows it in one frame, with no key pressed.
 - What failed or was refused stays at its place with its reason, through time and a restart, until it is settled or he puts it away by its button. A press folds it, or a notice of furb, to one row that keeps its sign, and the next one opens it. When what failed works again, one quiet line says so and what had stopped it. A line that goes by itself is only for what he need not know.
-- He can always go on: write, scroll, open and stop, whatever runs.
 
 ## Motion
 
@@ -101,27 +100,25 @@ Motion tells that something works or changed for him, in one small language:
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
 - A thing opens downward from the row that he pressed, and that row stays. Closed at the end of the talk, it goes down with the page over the empty rows, since none may stand there. What is open and long closes from any of its rows, by a sign that stays in sight.
 - When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame, and the words and the seconds say the rest.
-- What he would see a hundred times a day gets no motion, and the screen says it also when it stands still.
 
 ## What follows the hand
 
 The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers.
 
-- **No easing, no glide of your own.** The system already slows a fling down.
+- **No easing, no glide of your own.**
 - **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together.
 - **Whole rows.** A cell cannot show half a row. Terminals send one turn for each row of a trackpad and three for a notch of a wheel, so try both.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
 - **Only the text moves**, and no row lights up because it passes under a pointer that rests: the light comes when the text rests.
-- **What lies over the text**, such as a selection or an image, is drawn in the same frame as the text below it.
 
 **A fast action is judged by its worst frames, never by the mean.** `check/smooth.py` plays turns of the wheel and a menu in a long session, and `never-lags.key` in `check/stories.toml` a key and the wheel in one of 4,000 rows:
 
-| What | Good | Why |
-|---|---|---|
-| from an input to the frame that shows it | 4 ms at the median, 8 ms at the slowest | a later one misses the next picture of the display |
-| between two frames that move | 8.3 ms, and none above 16.7 ms | above it a picture is shown twice, and the eye sees a stop |
-| rows of one step | the same in 95 of 100 steps, never more than twice the usual | the eye follows a line only when it knows where the next one lands |
-| rows written | those of the text, none of the head, the side or the input | what is written again can flicker |
+| What | Good |
+|---|---|
+| from an input to the frame that shows it | 4 ms at the median, 8 ms at the slowest |
+| between two frames that move | 8.3 ms, and none above 16.7 ms |
+| rows of one step | the same in 95 of 100 steps, never more than twice the usual |
+| rows written | those of the text, none of the head, the side or the input |
 
 ## The way back
 

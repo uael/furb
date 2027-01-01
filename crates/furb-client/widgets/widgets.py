@@ -13,8 +13,8 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#eef3f6", accent="#8ec5e6", you="#8ec5e6", good="#93d8a8", bad="#ff9f8e", warn="#f3c57c", keyword="#9dbcf0", string="#a9d3a8", number="#e8bd92", call="#86cfd4", rose="#d9abc4", link="#9ccfff") if dark else \
-    dict(ink="#0d1f2c", accent="#1c5d86", you="#1c5d86", good="#12663f", bad="#a62c20", warn="#845200", keyword="#2e4fa3", string="#2f6a3a", number="#9a4a12", call="#0e6a74", rose="#9c3a6a", link="#16629e")
+  return dict(ink="#d9ebe1", accent="#cfe46f", you="#cfe46f", good="#86dfc3", bad="#f58079", warn="#f3c672", keyword="#caaef6", string="#e7d398", number="#f8a87e", call="#87d4ef", rose="#eea9c9", link="#94cff9") if dark else \
+    dict(ink="#182b23", accent="#4d7000", you="#4d7000", good="#046c68", bad="#b32e2a", warn="#996103", keyword="#7546ad", string="#8b5b0c", number="#b24b0a", call="#1263a6", rose="#96406d", link="#2266a4")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
   """The words that name a look, each color made for the paper of this terminal."""
@@ -22,12 +22,14 @@ def looks_on(paper, inks_):
   hues = dict(inks_)
   ink = hues.pop("ink")
   panel, quiet, tab = (mix(paper, ink, a if dark else b) for a, b in ((0.09, 0.07), (0.045, 0.035), (0.24, 0.18)))
-  stands_ = "on:" + mix(paper, hues["accent"], 0.3)  # where he stands in a list, and what a press does: grey on grey is hard to see
+  lit = hues["accent"]
+  if dark and max(lit[i:i + 2] for i in (1, 3, 5)) == lit[3:5]: lit = f"#{int(lit[1:3], 16) * 3 // 4:02x}{lit[3:]}"  # a lime mixed into a dark paper turns khaki, but for less red
+  stands_ = "on:" + mix(paper, lit, 0.3)  # where he stands in a list, and what a press does: grey on grey is hard to see
   hues = {k: seen_on(v, panel, 4.9) for k, v in hues.items()}  # so each keeps 4.5 on a line of a change
   tint = lambda k, share: "on:" + mix(paper, hues[k], share)
   return hues | {f"mark {k}": seen_on(v, stands_[3:], 4.5) for k, v in hues.items()} | {"mark dim": "", "mark faint": "", "dim": seen_on(mix(paper, ink, 0.62), panel, 4.9), "faint": seen_on(mix(paper, ink, 0.45), panel, 3.1), "line": mix(paper, ink, 0.2), "ember": seen_on(mix(paper, hues["accent"], 0.8), panel, 4.5), "lit": "#f4efff" if dark else "#180a38",
     "panel": "on:" + panel, "fill": "on:" + panel, "quiet": "on:" + quiet, "tab": "on:" + tab, "mark": stands_, "over": "#ffffff" if dark else "#000000",
-    "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": tint("accent", 0.13),
+    "plus": tint("good", 0.13), "minus": tint("bad", 0.13), "plusword": tint("good", 0.32), "minusword": tint("bad", 0.32), "live": "on:" + mix(paper, lit, 0.13),
     "float": "on:" + mix(paper, ink, 0.14 if dark else 0.11), "found": f"{paper} on:{hues['warn']}", "code": f"mono {ink} on:" + mix(paper, ink, 0.1), "link": hues["link"] + " under"}
 
 @draws("theme")

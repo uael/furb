@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 python -B check/hands.py [--all] [--once] [LAW ..]    without planted faults, which GitHub plays each night and --all plays here. A LAW by its name has its own, but for --once
 
 A law takes `h`, a window that just opened, or `hand` to open its own. `h.NAME` is any name of the widgets, and `h.beside()` another window of his. It acts as he does, by `h.key("ctrl+p")`, `h.types("go")` or `h.press("Send").rest()`, and looks at `h.page`, `h.draft` and `h.said`. A change of `h.gives` is asked for after `h.rest(70)` and shows with the rest after it. `setting()` knows what `h.told(settings={"in": "main", "keys": [..], "wrong": []})` said. It is red with each fault over it, `@law((FILE, old, new))`. A kit outside plays its own by `hands.prove(LAWS)`."""
-import ast, builtins, dis, functools, itertools, json, multiprocessing, os, pathlib, random, re, sys, time, tomllib, traceback, types
+import ast, builtins, dis, functools, hashlib, itertools, json, multiprocessing, os, pathlib, random, re, sys, time, tomllib, traceback, types
 
 ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().parents[1])
 Widgets = "crates/furb-client/widgets"
@@ -2329,6 +2329,12 @@ def names_open(hand):
   h = hand(); writes(h, "src/a.py"); once = h.shows("+ new src/a.py").page.count("src/a.py"); h.press("a.py").shows(no=["+ new", "1  x"]).press("a.py").shows("+ new src/a.py", no=["1  x"]); assert h.page.count("src/a.py") == once
   h = hand(); writes(h, "c.py", says=""); writes(h, "d.py"); h.press("c.py").shows("+ new c.py", no=["1  x", "+ new d.py"])
   h = hand(); one = h.replies("x"); h.ends(h.begin("write", "g.py", ("long " * 20 + "\n") * 6, ".", "", by=one), lines=6).done(one).shows("+ long").step(["size", 44, 40]).shows(no=["+ long"]).press("g.py").shows("+ long")  # too narrow for it to stand there by itself
+
+@law((Parts, 'accent="#cfe46f"', 'accent="#cfe46e"'), (Parts, 'accent="#4d7000"', 'accent="#4d7001"'))
+def default_was_chosen(h):
+  """No default colors go in that were never laid beside the theme that its person uses."""
+  mark = hashlib.sha256(json.dumps([h.own["inks"](None, dark) for dark in (True, False)]).encode()).hexdigest()[:8]
+  assert f"- `{mark}`: " in (ROOT / "docs/site/DESIGN.md").read_text(), f"docs/site/DESIGN.md has no verdict on the colors {mark}: lay them beside that theme first"
 
 if __name__ == "__main__": prove()
 
