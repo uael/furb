@@ -65,7 +65,6 @@ A card that would give him something later, more rarely or not at all names that
 - Each round holds one work of the long run that somebody builds now. Hold what an agent found against the stories and his words first, where most of it stands or was decided already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
 - A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step stays open for ever. One that is built ends, and what only a later day can count is a step of "What was built holds a day later". While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
 - Before an item goes because another one covers it, name for each of its open steps the line that takes it, and before it goes because nobody asked, seek its subject in all that he ever said.
-- Repair no red, make no release and take over no work of an owner: in that time nobody weighs.
 
 ## Whether it holds
 

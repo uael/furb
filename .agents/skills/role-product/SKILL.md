@@ -49,5 +49,4 @@ An area moves by the yes of the person alone, on a card with each way. Then its 
 ## Only with a yes of the person
 
 - A release or a candidate of one, a post, and a repository that strangers see. A page of this tree goes to `main` at once, where he reads it.
-- A benchmark, and each run that costs something.
 - A capability that goes. What he said yes to stands in its item: look there before you ask.
