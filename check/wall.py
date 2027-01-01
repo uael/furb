@@ -4,7 +4,7 @@ uv run -q --no-project -p 3.14 --with pyte python -B check/wall.py OWNER or STOR
 
 It builds furb, and plays the check.py of each kit outside too. What was not red like that at the last wall goes once more with less beside it. target/wall.json keeps why each red is red.
 --kills ends the daemon at moments of chance, --deaf takes a furb with nobody in it, where each green play is blind, --part=2/8 is the share of the second of eight machines, and --laws asks alone who holds each law, as the hook does of a commit."""
-import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, packages, pathlib, re, shutil, subprocess, sys, tempfile, time, tomllib
+import concurrent.futures, collections, contextlib, fcntl, itertools, json, os, packages, pathlib, re, resource, shutil, subprocess, sys, tempfile, time, tomllib
 if "--deaf" in sys.argv: os.environ["FURB_PLAYED"] = str(pathlib.Path(__file__).resolve().parent / "deaf/furb")
 packages.needs("pyte")
 import door, needs, play
@@ -12,6 +12,11 @@ import door, needs, play
 EXPERTS = "product", "engine", "core", "client", "kits", "dx"
 PLACES = int(os.environ.get("WALL", 9))  # how many plays and checks of kits run at once on a machine of 14 cores, for all walls together
 FIRST = {"real": "work-day.thin", "window": "work-day.window"}  # without these no other play of that kind can hold, and each would wait for its time
+
+def pool_of(places):
+  """Its plays may have 100 processes less than the wall, which else can begin no `git` beside a play that takes all."""
+  most, hard = resource.getrlimit(of := resource.RLIMIT_NPROC)
+  return concurrent.futures.ProcessPoolExecutor(places, initializer=resource.setrlimit, initargs=(of, (max(most - 100, -1), hard)))
 
 def owner(story): return story.who if story.who in EXPERTS or (play.root / "kits" / story.who).is_dir() else "kits outside"
 
@@ -124,7 +129,7 @@ def main():
   if "--deaf" in sys.argv:
     plays = [one for one in plays if one.way != "count" and any(re.search(r"^(?!\$|file|see|gone|once)|\bfurb [a-z&-]", step) for step in one.steps)]  # one that calls no furb plays check/ or release/ itself
     if part: plays = [*mine(plays, *part)]
-    with concurrent.futures.ProcessPoolExecutor(PLACES) as pool: blind = [one.name for one, got in zip(plays, pool.map(judged, plays)) if not got]
+    with pool_of(PLACES) as pool: blind = [one.name for one, got in zip(plays, pool.map(judged, plays)) if not got]
     print(f"{len(plays) - len(blind)} plays are red on a furb with nobody in it", *(f"{one.hour} {one.who} {one.name}: BLIND, it is green on a furb with nobody in it" for one in plays if one.name in blind), sep="\n")
     sys.exit(bool(blind))
   kept.parent.mkdir(exist_ok=True)
@@ -137,28 +142,24 @@ def main():
   dead = dict.fromkeys(FIRST, fell[0]) if fell else {way: got[0] for way, name in FIRST.items() if not part and any(one.way == way for one in plays) and (got := judged(all_[name]) and judged(all_[name]))}
   dead |= {"window": dead["real"]} if "real" in dead else {}
   why |= {one.name: (f"{FIRST[one.way]} is red {dead[one.way]}", "") for one in plays if one.way in dead}
-  go, took, on = [one for one in plays if one.way not in dead], {}, {}
-  left = mine(go, *part, "-kills" * bool(kills)) if part else iter(go)
+  go, took, its = [one for one in plays if one.way not in dead], {}, {}
   def ends(on, runs):
     """Those of the plays `on` that ended. With none for ten minutes, and no kit beside them, the wall ends too, since each push waits behind it."""
     if done := concurrent.futures.wait({*on, *(run for run in runs if not run.done())}, 600, "FIRST_COMPLETED").done: return done & on.keys()
     print(*(f"{all_[name].hour} {all_[name].who} {name}: it stood still, and nothing beside it ended for 10 minutes" for name in on.values()), sep="\n", flush=True); os._exit(1)
-  with concurrent.futures.ProcessPoolExecutor(PLACES) as pool:
-    runs = [pool.submit(told, kit) for kit in kits]
-    while on.update({pool.submit(timed, one, kills): one.name for one in itertools.islice(left, PLACES + 2 - len(on))}) or on:
-      for run in ends(on, runs): name = on.pop(run); why[name], took[name] = run.result()
-    its = {kit: run.result() for kit, run in zip(kits, runs)}
+  def played(plays, kits, places):
+    with pool_of(places) as pool:
+      runs, on = [pool.submit(told, kit) for kit in kits], {}
+      while on.update({pool.submit(timed, one, kills): one.name for one in itertools.islice(plays, places + 2 - len(on))}) or on:
+        for run in ends(on, runs): name = on.pop(run); why[name], took[name] = run.result()
+      its.update((kit, run.result()) for kit, run in zip(kits, runs))
+  played(mine(go, *part, "-kills" * bool(kills)) if part else iter(go), kits, PLACES)
   if part: those = plays = [one for one in plays if one.name in why]
   new = lambda one, got: got and got[0] != last.get(one.name, [""])[0] and took.get(one.name, 0) < 200  # what stood still for so long holds up each push behind it
   again, fell = [one for one in go if new(one, why.get(one.name))], [kit for kit in kits if any(new(*one) for one in its[kit])]
   first = [(one, why[one.name]) for one in again] + [pair for kit in fell for pair in its[kit] if new(*pair)]
   print(f"{time.strftime('%H:%M')} Once more, with less beside them:", *(f"\n{'::warning::' * bool(part)}{one.name} was red: {got[0][:300]}" + f"\n::group::what stood there\n{got[1]}\n::endgroup::" * bool(part) for one, got in first), flush=True)  # a play that is red by chance is repaired by its page alone
-  with concurrent.futures.ProcessPoolExecutor(3) as pool:
-    runs = [pool.submit(told, kit) for kit in fell]
-    on = {pool.submit(judged, one, kills): one.name for one in again}
-    while on:
-      for run in ends(on, runs): why[on.pop(run)] = run.result()
-    its |= {kit: run.result() for kit, run in zip(fell, runs)}
+  played(iter(again), fell, 3)
   for one, got in (pair for kit in kits for pair in its[kit]):
     those.append(one)
     if got is not False: why[one.name] = got  # else it wants a real model
