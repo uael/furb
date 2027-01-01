@@ -34,9 +34,9 @@ impl Logins {
   }
 
   fn talks(&self, site: &Site, of: &(u64, String), (service, name): (&str, &str), say: &impl Fn(Happened)) -> Result<String> {
-    let info = Info::default();
-    let Asks { by: kit, program, settings, .. } = site.provider(&info, &format!("{service}/"))?;
-    let mut child = python(&[], site.env(&info, false)).arg(program).args(["login", service, name])
+    let counts = site.counts(&Info::default());
+    let Asks { by: kit, program, settings, .. } = site.provider(&counts, &format!("{service}/"))?;
+    let mut child = python(&[], site.env(&counts, false)).arg(program).args(["login", service, name])
       .stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn()?;
     let (Some(mut gives), Some(takes)) = (child.stdin.take(), child.stdout.take()) else { return Ok(String::new()) };
     writeln!(gives, "{}", json!({"settings": settings}))?;
@@ -51,7 +51,7 @@ impl Logins {
         let id = |one: &Value| one["name"].as_str().map_or_else(|| (one.to_string(), String::new()), |name| (name.to_owned(), one["of"].as_str().unwrap_or(name).to_owned()));
         let alone = held(&self.1);
         let rows = |of: &Value| of[setting].as_array().cloned().unwrap_or_default();
-        let (was, mut now) = (rows(&settings), rows(&site.provider(&info, &format!("{service}/"))?.settings));
+        let (was, mut now) = (rows(&settings), rows(&site.provider(&site.counts(&counts.info), &format!("{service}/"))?.settings));
         let value = match value.as_array() {
           Some(new) if now != was => {
             let lists = |all: &[Value], one: &Value| all.iter().any(|other| id(other) == id(one));
@@ -66,7 +66,7 @@ impl Logins {
           }
           _ => value,
         };
-        looks::set(site, &info, &format!("kits.{kit}.{setting}"), value, Scope::Person)?;
+        looks::set(site, &counts.info, &format!("kits.{kit}.{setting}"), value, Scope::Person)?;
         drop(alone);
         say(Happened::Due);
       }

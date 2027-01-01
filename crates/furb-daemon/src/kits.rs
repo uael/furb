@@ -119,7 +119,7 @@ impl Site {
       return Err(Fault(format!("the kit {kit} has no look.py")));
     }
     let said = json!([folder, name, words, cwd]).to_string();
-    let (wall, env) = self.behind(info, kit, &said, self.lets(info, false), "", *agent);
+    let (wall, env) = self.behind(&counts, kit, &said, self.lets(&counts, false), "", *agent);
     let Some(out) = ends(python(&wall, env).args(["-c", LOOK]), &said, most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
       note(&format!("{name} of the kit {kit}: {}", late(most)));
       return if *agent { Err(late(most)) } else { Ok(Value::Null) };
@@ -165,7 +165,7 @@ impl Site {
     if let Some(offers) = kept() {
       return offers;
     }
-    let (at, version, counts) = (now(), self.version(), self.counts(&Info::default()));
+    let (at, version, counts) = (now(), self.version(), &self.counts(&Info::default()));
     let mut all = Offers::default();
     thread::scope(|threads| {
       // All of them run before the first one is waited for.
@@ -173,7 +173,7 @@ impl Site {
         let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
         Some((name, kit, thread::Builder::new().spawn_scoped(threads, move || {
-          runs(python(&[], self.env(&Info::default(), false)).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
+          runs(python(&[], self.env(counts, false)).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
         })))
       }).collect();
       for (name, kit, told) in asked {

@@ -86,7 +86,7 @@ pub(crate) const BEGAN: &str = ".git/furb-began";
 impl Site {
   fn repository(&self, info: &Info, more: &[&Path]) -> Option<Tree<'_>> {
     let at = top(&info.folder).to_owned();
-    let lets = more.iter().fold(self.lets(info, false), |lets, place| lets.takes(place));
+    let lets = more.iter().fold(self.lets(&self.counts(info), false), |lets, place| lets.takes(place));
     at.join(".git").exists().then(|| Tree { site: self, wall: self.wall(info, &lets, ""), at })
   }
 

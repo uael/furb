@@ -539,7 +539,7 @@ impl Site {
     let known = settings::known(&kits);
     joined.judge(&known);
     joined.wrong.extend(waits);
-    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml") };
+    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
     for (name, (file, line, why)) in counts.clashes(&root) {
       let Some((folder, _)) = counts.kits.get(&name) else { continue };
       // Who makes a kit writes one file after the other.
@@ -630,16 +630,9 @@ impl Site {
     Ok(sessions.iter().filter(|(_, stand, opens)| waits && *opens > 0 && (stand.works() || stand.paused())).map(|(info, ..)| info.id.clone()).collect())
   }
 
-  /// The share of the memory of the machine that a command of a session may hold, or nothing when it may take all.
-  pub(crate) fn memory(&self, info: &Info) -> Option<f64> { self.part(info, "memory", 50.0) }
-
   /// The share that all commands of this person may hold together, and the file in which each says what it holds. All his homes share it,
   /// and its name says the version of its form.
-  pub(crate) fn together(&self, info: &Info) -> Option<(PathBuf, f64)> { Some((self.cache.with_file_name("holds-1"), self.part(info, "memory_all", 60.0)?)) }
-
-  fn part(&self, info: &Info, key: &str, usual: f64) -> Option<f64> {
-    Some(self.counts(info).joined.get(key).as_f64().unwrap_or(usual) / 100.0).filter(|part| *part > 0.0)
-  }
+  pub(crate) fn together(&self, counts: &Counts) -> Option<(PathBuf, f64)> { Some((self.cache.with_file_name("holds-1"), counts.part("memory_all", 60.0)?)) }
 
   pub(crate) fn places(&self, info: &Info) -> Places { info.places(&self.roots()) }
 
@@ -647,9 +640,9 @@ impl Site {
   pub(crate) fn roots(&self) -> Places { Places { folder: PathBuf::new(), home: env::home_dir().map_or_default(|home| fs::canonicalize(&home).unwrap_or(home)), furb: self.root(), kept: self.home.0.clone(), own: None } }
 
   /// What each program of furb finds in its environment, on top of that of the daemon.
-  pub(crate) fn env(&self, info: &Info, made: bool) -> Vec<(String, String)> {
+  pub(crate) fn env(&self, counts: &Counts, made: bool) -> Vec<(String, String)> {
     // A kit can bring programs, which stand before those of the machine, and between them the `rm` that deletes no home.
-    let counts = self.counts(info);
+    let info = &counts.info;
     let bins: Vec<_> = counts.lives().filter(|(name, _)| made || !counts.homemade(name)).map(|(_, (folder, _))| folder.join("bin")).filter(|bin| bin.is_dir()).chain([self.root().join("crates/furb-daemon/bin")]).map(|bin| bin.display().to_string()).chain([self.path()]).collect();
     let mut all = vec![("PATH", bins.join(":")), ("FURB_HOME", self.home.0.display().to_string()), ("FURB_OWNER", self.owner.clone()), ("FURB_ROOT", self.root().display().to_string()), ("FURB", self.program().unwrap_or_else(|_| self.program.clone()).display().to_string())];
     if !info.id.is_empty() {
@@ -881,8 +874,7 @@ impl Site {
     named.chain(offers.models.iter().cloned()).collect()
   }
 
-  pub(crate) fn provider(&self, info: &Info, word: &str) -> Result<Asks> {
-    let counts = self.counts(info);
+  pub(crate) fn provider(&self, counts: &Counts, word: &str) -> Result<Asks> {
     let model = self.offers().named(&counts.joined, word);
     let found = counts.answers(&model).and_then(|(_, (name, by))| {
       let (folder, kit) = counts.kits.get(by)?;
@@ -922,6 +914,8 @@ pub(crate) struct Counts {
   broken: BTreeMap<String, String>,
   /// The settings of that session alone.
   own: PathBuf,
+  /// Whose they are.
+  pub(crate) info: Info,
 }
 
 impl Counts {
@@ -1010,6 +1004,15 @@ impl Counts {
   pub(crate) fn kit(&self, name: &str) -> Result<&(PathBuf, Value)> {
     let now = self.was.get(name).map_or(name, String::as_str);
     self.kits.get(now).ok_or_else(|| Fault(format!("no kit is named {name}. There are {:?}", self.kits.keys())))
+  }
+
+  /// The share of the memory of the machine that a setting gives to commands, or nothing when they may take all.
+  pub(crate) fn part(&self, key: &str, usual: f64) -> Option<f64> {
+    Some(self.joined.get(key).as_f64().unwrap_or(usual) / 100.0).filter(|part| *part > 0.0)
+  }
+
+  pub(crate) fn outside(&self) -> Vec<Value> {
+    self.joined.fill(self.known.clone()).iter().find(|at| at.key == "outside").and_then(|at| at.value.as_array().cloned()).unwrap_or_default()
   }
 
   pub(crate) fn model(&self) -> String { self.joined.get("model").as_str().unwrap_or_default().to_owned() }

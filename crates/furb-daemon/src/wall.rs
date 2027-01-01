@@ -1,6 +1,6 @@
 //! Where an agent may write: the places of the setting `outside`, the wall of macOS round each command, and what that held back.
 
-use crate::{kits::runs, now, settings::text, site::{Info, Site, shared, top}};
+use crate::{kits::runs, now, settings::text, site::{Counts, Info, Site, shared, top}};
 use furb_log::Log;
 use furb_machine::{Fault, Result};
 use serde_json::{Value, json};
@@ -23,11 +23,12 @@ pub(crate) struct Lets {
 fn real(path: &Path) -> PathBuf { path.ancestors().find_map(|one| Some(fs::canonicalize(one).ok()?.join(path.strip_prefix(one).ok()?))).unwrap_or_else(|| path.to_owned()).components().collect() }
 
 impl Site {
-  pub(crate) fn lets(&self, info: &Info, his: bool) -> Lets {
+  pub(crate) fn lets(&self, counts: &Counts, his: bool) -> Lets {
+    let info = &counts.info;
     let (at, project, private, own) = (self.roots(), shared(&info.folder), self.private(&info.project), self.folder(&info.id));
-    let said = self.outside(info);
-    let counts = said.iter().filter(|one| one["project"].as_str().is_none_or(|of| at.real(".", of) == project));
-    let (places, programs): (Vec<_>, Vec<_>) = counts.filter_map(|one| one["what"].as_str()).partition(|what| what.contains(['/', '~']));
+    let said = counts.outside();
+    let here = said.iter().filter(|one| one["project"].as_str().is_none_or(|of| at.real(".", of) == project));
+    let (places, programs): (Vec<_>, Vec<_>) = here.filter_map(|one| one["what"].as_str()).partition(|what| what.contains(['/', '~']));
     let path = self.path();
     let finds = |name: &str| path.split(':').map(|one| Path::new(one).join(name)).find(|one| one.exists());
     let holds = |place: &str| {
@@ -44,20 +45,14 @@ impl Site {
 
   /// The environment of a program of a kit, and the wall that goes before it when its agent made that kit, which can be gone, or one of
   /// which `said` names a file. Any other runs free, with no program of such a kit, and gets the wall as `FURB_WALL` when it `tells`.
-  pub(crate) fn behind(&self, info: &Info, kit: &str, said: &str, mut lets: Lets, mark: &str, tells: bool) -> (Vec<String>, Vec<(String, String)>) {
-    let counts = self.counts(info);
+  pub(crate) fn behind(&self, counts: &Counts, kit: &str, said: &str, mut lets: Lets, mark: &str, tells: bool) -> (Vec<String>, Vec<(String, String)>) {
     let made = counts.kit(kit).is_err() || counts.homemade(kit) || counts.kits.iter().any(|(name, (folder, _))| counts.homemade(name) && said.contains(&*folder.to_string_lossy()));
-    lets.places.extend((made && self.counts(&Info { id: "-".to_owned(), ..info.clone() }).kit(kit).is_ok_and(|(_, one)| one.pointer("/provider/program").is_some())).then(|| real(&self.home.0.join(kit)).display().to_string())); // so a copy of his provider finds his sign-ins
-    let (mut wall, mut env) = (if made || tells { self.wall(info, &lets, mark) } else { Vec::new() }, self.env(info, made));
+    lets.places.extend((made && self.counts(&Info { id: "-".to_owned(), ..counts.info.clone() }).kit(kit).is_ok_and(|(_, one)| one.pointer("/provider/program").is_some())).then(|| real(&self.home.0.join(kit)).display().to_string())); // so a copy of his provider finds his sign-ins
+    let (mut wall, mut env) = (if made || tells { self.wall(&counts.info, &lets, mark) } else { Vec::new() }, self.env(counts, made));
     if !made {
       env.extend(mem::take(&mut wall).pop().map(|text| ("FURB_WALL".to_owned(), text)));
     }
     (wall, env)
-  }
-
-  fn outside(&self, info: &Info) -> Vec<Value> {
-    let counts = self.counts(info);
-    counts.joined.fill(counts.known).iter().find(|at| at.key == "outside").and_then(|at| at.value.as_array().cloned()).unwrap_or_default()
   }
 
   /// What goes before a command so it changes only what it may: none on Linux, in a wall or in the home. With no mark nobody hears it.
@@ -91,7 +86,7 @@ impl Site {
     if what.contains(['/', '~']) && format!("{}/", at.home.display()).starts_with(&*real(&at.real(".", what.trim_end_matches('*'))).to_string_lossy()) {
       return Err(Fault(format!("{what} holds his whole home: name the folder in it that you need")));
     }
-    let mut all = self.outside(info);
+    let mut all = self.counts(info).outside();
     all.retain(|one| one["what"] != "/");
     all.push(json!({"what": what, "why": format!("{why}, by {}", info.name), "project": here.then(|| at.short(&shared(&info.folder)))}));
     Ok(all.into())
