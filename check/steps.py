@@ -57,6 +57,7 @@ LONG = {  # what several stories say in the same words
   "$HUMS": 'kit hums It hums\nkit hums/agent.py @on("say")\\nasync def _hums(*_): await bash("touch a; sleep',
   "$BOTH_ON": "holds furb run main 'print(mine(), link())' | grep on.*on\nholds furb run q@q 'print(its())' | grep on",
   "$COUNT_IS": '| wc -l) =',
+  "$NAPPER": 'pgrep -f "[s]leep',
 }
 
 def steps_of(text):
