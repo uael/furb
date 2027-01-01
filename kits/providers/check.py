@@ -748,10 +748,12 @@ def first(world):
 
 @play("desk")
 def local(world):
-  """A model of this machine is found by itself, also once its server comes back. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
+  """A model of this machine is found by itself, also once its server comes back, and goes with it. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
   w = world(a="")
   holds(w.done(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).by == "a")
   holds("(since" in w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits)
+  w.settings.update(accounts=[], ports=[1])
+  holds("m" in load(w.at + "/home/providers/lists/local.json") and not w.runs("models")[-1]["models"], "a server that stopped still offers its models")
   w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"path\": 1}\nthinks hm")
   one = w.done(model="desk/m/high")
   holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
@@ -1092,6 +1094,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
     "apart": [('  late = "no list', '  late = why = "no list'), (' and "who" not in known and', " and 0 and"), (' and "who" not in known and', " and"), (' and account.given not in settings["accounts"]: why', ": why")],
+    "local": [("all_ if found else", "all_ or")],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),

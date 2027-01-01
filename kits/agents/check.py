@@ -141,7 +141,7 @@ def rests(w):
   assert not w.furb.did("end")
   for one in "/resume()", "me.by = 'main'\nsay('Yes')", "@Go on", "say('Yes')", "+3000": w.go(one)
   assert not w.furb.did("end")
-  for step in "me.jobs = {1: {'due': 1}}", "me.jobs, q = {}, ask(str, 'Which?', '@people')", "stop(q); kits['agents']['settings']['rest'] = 0":
+  for step in "me.jobs = {1: {'due': 1}}", "me.jobs, me.q = {}, ask(str, 'Which?', '@people')", "stop(me.q); start(lambda: setattr(me, 'q', ask(int, 'How many more?', '@people')))", "stop(me.q); kits['agents']['settings']['rest'] = 0":
     w.go(step + "\nsay('Yes')")
     w.go("+9000")
     assert not w.furb.did("end"), step
@@ -198,5 +198,5 @@ prove("kits/agents", {
   aside: ("say(await consult(str, question, fork()), \"@people\")", "return await consult(str, question, fork())"),
   gives: ("inspect.getsource(v) if inspect.isfunction(v) else ", ""),
   late: [("me.long += new", "pass"), ("me.long", "hooks['long']"), (" and a.at <= loop.time() - 900", "")],
-  rests: [("not waits", "not runs"), ("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet'), (" and loop.time() < due + 60", "")],
+  rests: [("not waits", "not runs"), (' or a.id[:3] == "ask"', ""), ("over := me.by and 0 <", "over := 0 <"), (' and not any(job["due"]', ' and not any(0 and job["due"]'), ('0 < settings["rest"] <= quiet', 'settings["rest"] <= quiet'), (" and loop.time() < due + 60", "")],
 }, furb=Furb)

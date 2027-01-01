@@ -161,7 +161,7 @@ async def _late():
   while await _more.wait():
     due = loop.time() + step
     await asyncio.sleep(step)
-    waits = [a for a in calls.values() if a.program and not a.done()]
+    waits = [a for a in calls.values() if not a.done() and (a.program or a.id[:3] == "ask")]  # one that a kit asks is his too, and its server runs for good
     runs = [a for a in waits if a.id[:4] == "bash"]
     quiet, sent = quiet + step if me.sent == sent and loop.time() < due + 60 else 0, me.sent  # later means that it was closed, and what opened it comes right behind this
     if quiet >= 900 and (new := [a.id for a in runs if a.id not in me.long and a.at <= loop.time() - 900]):
