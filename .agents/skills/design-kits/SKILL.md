@@ -4,7 +4,6 @@ description: Use before you change or judge what a kit is or may do, how kits me
 ---
 # Decisions: the core and its kits
 
-How a decision is taken stands in `design`. What was decided for a kit and never built: `git show 88b1c8a28:docs/not-built.md`.
 
 ## The core and its kits
 
@@ -26,13 +25,7 @@ A kit can do something else while another kit runs, and that one can be turned o
 | `kit.toml` names what a kit needs, and both go together | 45 | One kit of 40 used it, for some 70 lines of Rust. Who needs another takes it at the moment of use, by `await kit("agents")`, which says who turned it off. |
 | A kit takes a verb of the other when it loads | 12 | It goes on calling a kit that is off. |
 
-What turning a kit off does, in one step:
-
-- Its hooks, its verbs and its widgets of the window go. Its programs and its calls are stopped by name, as `stop()` does.
-- What it kept in `me` stays under its name, so it finds that again when it comes back.
-- Each agent is told in its next turn that it is off. What it read stays in its past.
-- A kit that uses it stays on, and what of it needs the other is refused with that reason.
-- Two kits with a verb of one name do not stand beside each other: that of furb stays, else the first by its name, and the settings say why the other is left out. A verb of the engine, as `write` or `call`, may stand in several, and each goes on by `below` to the next.
+Two kits with a verb of one name do not stand beside each other: that of furb stays, else the first by its name. A verb of the engine, as `write`, may stand in several, and each goes on by `below`.
 
 `kits.<name>.on` is a setting like any other, so the file, `/config`, `/kits` and an agent turn a kit on and off by one way. Both commands open a page, where he presses: words behind them only search. A kit in
 `kits/` is on for everybody, and one of elsewhere for who installed it (90). A field of
@@ -42,24 +35,10 @@ answers only while its kit is on.
 
 **A kit of a release goes on working** (85). A version of the interface that a kit names (40): the old one then lives beside the new one for ever. Nothing plays the kits of an older release on the engine of now yet: once there is a release, that check is wanted again.
 
-## What comes from elsewhere
-
-Each kit here reaches out by a command of its own program, so the core got no door for any of them, and its folder shows all of it.
-
-| Question | Decision | Weight, and the strongest other |
-|---|---|---|
-| The web and images | `page()` and `search_web()` give a `Text` with its shows, and `view_image()` an image in the next turn. `web` is a kit outside. `images` ships with furb, since a person pastes one with no word before | 85. `web` in the core (30): each agent reads it at its start |
-| Other agents | `acp/<agent>` is a model, and `editor.py` of the kit `acp` lets an editor drive a session | 86 |
-
-No check shows a finished sign-in, since only a person can sign in: the `check.py` of the kit `mcp` and `kits/providers/check.py` play it on stand-ins.
-
 ## What proved false
 
 - **A kit can remember what the model has read.** Random orders broke it after a copy, after a compaction, and when a change was told whose base was gone. The programs of its setup read what is so now into each new memory, and a kit that asks whether something was read looks into `transcript` itself, which has each line that the model reads.
-- **Each look of a kit at files is two rows, a commit and a step.** They were 27% of all that a session wrote, and 85 of 100 had the same answer as before. Take names and texts in one look, and look at the event that can change them. To remember an answer for 60 s saves a quarter alone.
 - **A script can stand in the command of a kit.** Each run then writes all of it into the log of its agent, and each window that opens reads it again. A script of more than a line is a file beside `agent.py`, best a def of `look.py`, else run by `folder`.
-- **A verb of the engine can go into a kit to save its lines.** The core and the window then name a verb of a kit, and call it unknown once that is off, as `members()` for an hour. Seek the word in `crates/` first.
-- **A copy can cancel the programs that it took from its source.** A cancel runs their `finally`, so the cleanup ran twice.
 - **No text of a kit is longer than a turn takes.** A turn was cut at 40,000 characters, and a skill of 85,000 lost more than half. A text that stays is whole.
 - **A task that a kit runs outlives a step back of its agent.** A skill that a message named was lost so. A kit keeps what it still owes in `me`, and takes it up on `went`.
 - **A write waits until its agent has read each change of an agent file.** An owner that kept a ledger in its folder was refused each later write. Only a file of which it read nothing holds one.

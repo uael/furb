@@ -346,7 +346,9 @@ def listen(t, program):
             tidy(lambda: t.account.answers(t.since, t.name), t.shares)
             tells("")
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
-        elif what == "end": program.add("", last=True)
+        elif what == "end":
+          program.add("", last=True)
+          if not program.text: raise Fault("cut", "the reply ended with no text")  # asked once more, as Ollama ends one after thoughts alone
         if what == "end" or program.over == "made up":
           over.set()
           tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
@@ -418,8 +420,9 @@ def pick(all_, settings, ask, soonest):
 def main():
   with open("ask.json") as file: ask = json.load(file)
   settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
-  with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, ""))
+  with changes(agent, {}) as known: kept, known["ask"], (stops, why, back) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, "", None))  # back: True at the first reply after another one stood in, then the row of the past with which that one stays
   own, tries, before, lost, heard, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", "", 10
+  if isinstance(back, list) and back not in ask["history"]: stops, back = 0, None  # the past was cut
   tells("")  # before what costs, since furb begins one with no line anew for ever
   if (at := afar.near(ask["model"])) and not (why := afar.relay(ask, at, named_in(turns(ask["history"])), lambda: any(way.account.ready(way.name, 60) for way in own))): return  # of a model that only another one has, `own` holds the fallbacks alone
   if at: tells("your fallback goes on. " + why, turn=True)
@@ -439,7 +442,7 @@ def main():
       wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
-    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank else ""), Try(ask, way)
+    program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank and not isinstance(back, list) else ""), Try(ask, way)
     t.at = here()
     try:
       if t.waits(): continue
@@ -447,6 +450,8 @@ def main():
       before, t.kept, efforts = way, kept, (listed(way.service).get(way.name) or {}).get("efforts")
       if way.effort and efforts and way.effort not in efforts: raise Fault("person", "%s has no effort %s. There are: %s" % (way.name, way.effort, ", ".join(efforts)))
       with seat(way.account): listen(t, program)
+      if stops > 1 and way.rank:
+        with changes(agent, {}) as known: known["stopped"] = {ask["model"]: (stops, why, back) if isinstance(back, list) else (0, why, True)}
       tidy(lambda: t.maker.tends(t), sweep, lambda: t.maker.KEEPS and keeps(t, settings["keep"], threading.Event()))
       return
     except (Fault, OSError) as fault:
@@ -462,12 +467,15 @@ def main():
     if no.kind == "again" or no.kind in ("refused", "person") and not program.text and t.unsees(str(no)): continue
     if no.kind not in ("limit", "person", "shut") or way.account.fails(no, way.name): lost = str(no)
     if no.kind == "refused" and (settings["fallback"] or re.search(dict(CLASSES)["refused"], no.said or "flagged", re.I)):
-      stops, why = stops + 1, " ".join(str(no).split())  # by the same once more, since the reason in the past helps 9 of 10
+      stops, why = stops + 1 + (back is True), " ".join(str(no).split())  # by the same once more, since the reason in the past helps 9 of 10, but not at the first reply back
       others = [one for one in instead(ask, own[0]) if one.rank > way.rank] if stops > 1 and way in all_ else []
+      if back is True and others:
+        back = ask["history"][-1]
+        tells("%s stays here until the past is cut or you pick a model: the first reply back was stopped too" % others[0].model, turn=True)
       if others and not program.text:
         all_ = others
         continue
-      with changes(agent, {}) as known: known["stopped"] = {ask["model"]: (stops, why)}
+      with changes(agent, {}) as known: known["stopped"] = {ask["model"]: (stops, why, back)}
       if others: no.kind = "cut"  # what ran stays, and the next reply is of the other one
     gone = "This machine is offline" if not t.at[0] else way.service + " doesn't answer" if no.kind == "no network" else so(str(no), way.service)
     if program.text or no.kind in FINAL:

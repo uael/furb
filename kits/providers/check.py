@@ -324,6 +324,8 @@ def full(world):
 @play(*ALL)
 def cut(world):
   """What broke off before its first line is asked again, and what ran is never written twice. Of a service that answers nobody all agents name the same moment."""
+  w = world(a="thinks x\ntext y\\n\n")
+  holds(w.done().text == "y\n" and len(w.asked()) == 2, "an empty reply was not asked once more")
   w = world(a='thinks x | cut\nstatus 503 overloaded\ntorn\ntext x = 1\\ny | cut')
   one = w.ask().done("cut", 30)
   holds(one.text == "x = 1\n" and len(w.asked()) == 4 and w.of + " is not answering (since" in one.waits and "overloaded" not in one.waits, one.rows)
@@ -426,6 +428,12 @@ def steps_in(world):
     holds(one.text.startswith("# %s gives this one reply, since %s was stopped twice: a safety check" % (large, small)) and one.text.endswith(" stopped it\n%s\n" % text) and large in one.last("used")["model"], one.rows)
     holds(before == "cut" or "a goes on with %s. a: a safety" % large in one.waits, one.rows)
     if text == "y": holds(small in w.done().last("used")["model"], "it did not come back")
+  w.puts("a", "refused\ntext z\\n\ntext p\\n\ntext q\\n\n" + "refused\n" * 3)
+  holds("stays here until the past is cut" in w.done().waits, "stopped at the first reply back, and nothing stays")
+  asked = len(w.asked())
+  holds(large in w.done().last("used")["model"] and len(w.asked()) == asked + 1, "the stopped model is asked again at each reply")
+  w.history[:] = begins()
+  holds(small in w.done().last("used")["model"], "a cut past did not bring it back")
   for _ in range(3): w.ask(steps_in=False).done("refused")
   w.puts("a", "status 400 no such field\n" * 2 + "refused\nrefused\nstatus 401 no\nrefused\ntext p\\n\n")
   del w.settings["accounts"][1]
@@ -1144,7 +1152,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ('(way.account.billed, cold(way))', '(cold(way), way.account.billed)'),
       ('"model": self.used.get("model"), **kept, "account": self.account.name', '"model": self.used.get("model"), "account": self.account.name, **kept'),
       ("way.account.name != warm.get(way.model)", "False")],
-    "cut": [('no.kind == "no network"', "False"), ('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
+    "cut": [("if not program.text: raise", "if 0: raise"), ('no.kind == "no network"', "False"), ('known["since"] if time.time() - known.get("last", 0) < 900 else t.since', "t.since")],
     "disk": [("tidy(lambda: save(t.places[-1],", "(lambda *_: None)(save(t.places[-1],")],
     "hangs.desk": [(" or told and here() != t.at", "")],
     "hangs": [('"cut: " + gone', '"cut: %s" % no'), ('tells("")  #', "0  #"), ("came + quiet: told", "t.spoke + quiet: told"),
@@ -1162,7 +1170,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("t.kept = 0", "pass")],
     "fallback": [("digest(5, way.service, way.name, ", "digest(5, way.service, ")],
     "steps_in": [("if stops > 1 and way in", "if stops and way in"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('not one.account.billed or', "True or"), ('if not settings.get("steps_in")', "if False"),
-      (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, ""))', '.get(small := "quill-small", (0, ""))')],
+      (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, "", None))', '.get(small := "quill-small", (0, "", None))'), ("+ (back is True)", "+ 0")],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
