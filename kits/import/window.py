@@ -32,7 +32,7 @@ class Import(Sheet):
       goes_to(got["id"])
       run("await import_session({id})", to=got["id"], id=id)
     keys.on = ""
-    send("begin", "", then=begun, folder=here(), name=short(title, 40))
+    send("begin", "", then=begun, folder=here(), name=f"{short(title, 40).replace('@', ' ')}@{(stands.get(view.id) or {}).get('at', '')}".removesuffix("@"))
 @command
 def import_():
   """Import your setup from Claude Code, Cursor and others, and set up this project for furb."""
