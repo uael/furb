@@ -6638,13 +6638,15 @@ see no session is named "far"
 see only a person can say that
 see main@
 gone @owner: From an agent'''
-far-words = '''core | Words that begin with the name of an agent on another machine reach it, by the short name of that machine too
+far-words = '''core | Words that begin with the name of an agent on another machine reach it, by the short name of that machine too. A name that one here bears as well reaches neither, and who said it reads why
 $ $BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/lab.home; chmod +x ../h/ways/lab.home; furb begin lead
 set machines ["lab.home"]
 holds/60 furb begin judge@lab.home
 holds/40 furb sessions | grep judge@lab
 $ furb say main "@judge@lab Check the build"
-holds/30 furb log judge@lab.home | grep "heard: .*Check the build"'''
+holds/30 furb log judge@lab.home | grep "heard: .*Check the build"
+$ mkdir ../lab.home; (cd ../lab.home; furb begin judge); furb run lead 'say("Which of you?", "judge@lab.home")'
+holds furb log lead | grep 'Nobody heard your words: "judge@lab.home" is a session in the folder''''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands

@@ -561,10 +561,10 @@ impl Lost {
 
 /// Sets a log aside that nobody can read, and puts its spare in its place.
 fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
-  let (folder, copy, at) = (site.folder(id), site.spare(id), now());
+  let (folder, at) = (site.folder(id), now());
   let aside = folder.join(format!("damaged{at:.0}"));
   let back = site.second(id).map_err(|at| Fault(format!("its log could not be read: {why}. {at}")))?;
-  let last = back.as_ref().map_or(0, |one| one.row);
+  let last = back.as_ref().map_or(0, |(_, one)| one.row);
   if Lost::of(&folder).is_none() {
     // A damaged log can still give what people said last.
     let said = Log::reads(&folder.join("log")).and_then(|log| log.after(last)).ok().filter(|_| why != GONE);
@@ -573,7 +573,7 @@ fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
       format!("People wrote to you after it: {}", json!(all))
     });
     let text = match &back {
-      Some(one) => format!("Your log could not be read: {why}. You go on from its second copy, which ends {:.0} s ago with the row {last}. {said}. Each program of yours ended there. You remember nothing of what you did since then, but files, other agents and people do: look before you do it again.", at - one.at),
+      Some((_, one)) => format!("Your log could not be read: {why}. You go on from its second copy, which ends {:.0} s ago with the row {last}. {said}. Each program of yours ended there. You remember nothing of what you did since then, but files, other agents and people do: look before you do it again.", at - one.at),
       None => format!("Your log could not be read: {why}. It had no second copy, so you begin anew and remember nothing of before. Files, other agents and people do: ask before you do something again."),
     };
     let notice = Lost { key: format!("lost {at}"), row: (known.max(last) / JUMP + 1) * JUMP, text: format!("{text} What is left of the old one lies in {}", aside.display()) };
@@ -589,7 +589,7 @@ fn lost(site: &Site, id: &str, known: i64, why: &str) -> Result<()> {
       job::stop(&path)?;
     }
   }
-  if back.is_some() {
+  if let Some((copy, _)) = back {
     Log::reads(&copy)?.copy(&folder.join("log"), None)?;
   }
   Ok(())

@@ -194,9 +194,9 @@ impl Site {
 
   pub(crate) fn folder(&self, id: &str) -> PathBuf { folder(&self.home.0, id) }
   pub(crate) fn spare(&self, id: &str) -> PathBuf { spares(&self.home.0).0.join(id) }
-  /// The last row of that copy, or nothing when none stands there that is whole. One that nobody can read now is a fault, and never taken
+  /// The second copy and its last row, or nothing when none is whole. One that nobody can read now is a fault, and never taken
   /// for none: a new log would stand in the place of one that can come back.
-  pub(crate) fn second(&self, id: &str) -> Result<Option<Entry>> {
+  pub(crate) fn second(&self, id: &str) -> Result<Option<(PathBuf, Entry)>> {
     let (folder, named) = spares(&self.home.0);
     if let Some(named) = named && folder != named && self.made(&named)? {
       return Err(Fault(format!("Its second copy stands in {}, as the setting `spare` says, and that folder is not there. It opens once the folder is back or the setting names another one", named.display())));
@@ -206,14 +206,15 @@ impl Site {
       return Ok(None);
     }
     let log = Log::reads(&copy)?;
-    log.entry(log.last()?)
+    Ok(log.entry(log.last()?)?.map(|last| (copy, last)))
   }
   fn made(&self, folder: &Path) -> Result<bool> { Ok(self.index().notes(SPARE)?.contains_key(&*folder.to_string_lossy())) }
-  pub(crate) fn spares(&self, id: &str) -> Result<()> {
+  /// Brings the second copy up to its log, and gives it.
+  pub(crate) fn spares(&self, id: &str) -> Result<Option<PathBuf>> {
     let (_alone, log) = (held(&self.copies), self.folder(id).join("log"));
     let own = Log::reads(&log)?;
     if own.last()? == 0 {
-      return Ok(());
+      return Ok(None);
     }
     let (mut folder, named) = spares(&self.home.0);
     // The named one is made once, or stood there. When it is gone later its disk is, and the copies stand beside the sessions.
@@ -228,10 +229,10 @@ impl Site {
       let kept = Log::open(&spare).and_then(|one| one.follow(&log));
       // Only a damaged one goes. One that cannot be read now can be the last whole one tomorrow.
       if kept.is_ok() || furb_log::damage(&spare)?.is_none() {
-        return kept;
+        return kept.map(|()| Some(spare));
       }
     }
-    own.copy(&spare, None)
+    own.copy(&spare, None).map(|()| Some(spare))
   }
   /// Says that this folder for backups is away, or takes that back.
   fn lacks(&self, named: Option<PathBuf>) {
@@ -250,8 +251,9 @@ impl Site {
       let one = || -> Result<()> {
         while furb_log::packs(&log)? {}
         if rests {
-          self.spares(&id)?;
-          [&log, &self.spare(&id)].into_iter().try_for_each(|path| furb_log::shrinks(path))?;
+          for path in [&log].into_iter().chain(&self.spares(&id)?) {
+            furb_log::shrinks(path)?;
+          }
           self.index().note(PACKED, &format!(".{id}"), &cut.into())?;
         }
         Ok(())

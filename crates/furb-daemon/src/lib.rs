@@ -292,13 +292,13 @@ impl Shell {
       Act::Sends { at, key, line, info } => self.there(&self.asks, info.clone(), true, move || {
         let asks = matches!(line.what, What::Ask { .. });
         say(match caught(|| site.sends(&at, &info, line)) {
-          Err(Fault(why)) if asks && trees::unreached(&at, &why) => Happened::Dropped { at, why },
+          Err(Fault(why)) if asks && trees::unreached(&at, &why) => Happened::Dropped { at, key, why },
           told => Happened::Sent { at, key, told: told.map_err(|why| why.0) },
         });
       }),
       Act::Fetches { at, key, info, name, value } => self.there(&self.asks, info.clone(), true, move || {
         say(match caught(|| site.fetches(&at, &info, &name, &value)) {
-          Err(Fault(why)) if trees::unreached(&at, &why) => Happened::Dropped { at, why },
+          Err(Fault(why)) if trees::unreached(&at, &why) => Happened::Dropped { at, key, why },
           told => Happened::Fetched { at, key, told: told.map_err(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there")) },
         });
       }),

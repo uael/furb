@@ -74,7 +74,7 @@ pub(crate) enum Happened {
   /// What an agent reads of the files that came back with an answer.
   Fetched { at: String, key: String, told: Result<String, String> },
   /// The link of its own by which git carries files to or from a machine failed, so what waited for them goes again.
-  Dropped { at: String, why: String },
+  Dropped { at: String, key: String, why: String },
   /// What a link to another machine says, or why it ended.
   Linked { link: u64, told: Result<Box<Told>, String> },
 }
@@ -260,6 +260,10 @@ pub(crate) struct Core {
 
 /// Why a name reaches nobody.
 const SEVERAL: &str = "several sessions are meant by";
+
+/// Where a name leads: to the id of a session here, or to a machine and an id there, or a name that its daemon tells.
+#[derive(PartialEq)]
+enum To { Here(String), There(String, String) }
 
 /// The folder in which the name of a session is alone: its worktree, or that of its project, also where furb made one for it alone.
 fn alone<'a>(info: &'a Info, top: &'a Path) -> &'a Path { if info.tree.as_os_str().is_empty() || fleet::grown(&info.id, &info.tree) { top } else { &info.tree } }
@@ -599,7 +603,7 @@ impl Core {
       Happened::Linked { link, told } => self.linked(link, told, now),
       Happened::Sent { at, key, told } => self.sent(&at, &key, told),
       Happened::Fetched { at, key, told } => self.fetched(&at, &key, told),
-      Happened::Dropped { at, why } => self.dropped(&at, &why, now),
+      Happened::Dropped { at, key, why } => self.dropped(&at, &key, &why, now),
     }
     self.tidies(now);
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
@@ -991,29 +995,16 @@ impl Core {
         self.acts.push(Act::Start { info: one.info.clone(), name, model: model.clone(), his: !open.whose.is_empty() });
       } else if !open.asks_people() && open.to != one.info.name {
         let kind = open.form.get("type").and_then(Value::as_str).unwrap_or("str").to_owned();
-        match self.leads(&open.to) {
-          Ok(None) => {}
-          Ok(Some((at, there))) => {
-            let line = self.signs(id, &name, there, What::Ask { text: open.text, kind });
-            if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Call(id.to_owned(), name.clone()), line)) {
-              self.comes(id, Came::fails(&name, why));
-            }
-            continue;
-          }
-          Err(why) => {
-            self.comes(id, Came::fails(&name, why));
-            continue;
-          }
-        }
         // Who has it already keeps it, whoever bears that name by now.
         let key = format!("{id} {name}");
-        match self.asked(&key).map_or_else(|| self.meant(&self.person(id), id, None, &open.to), |(to, _)| Ok(to)) {
-          Ok(to) => {
+        self.asked(&key).map_or_else(|| self.reaches(&self.person(id), id, None, &open.to), |(to, _)| Ok(To::Here(to))).and_then(|to| match to {
+          To::Here(to) => {
             let from = self.called(id, &to);
             self.comes(&to, Came::keyed(key, json!(["say", format!("{from}.{name}"), format!("{}\n[{from} asks and waits for {kind}]", open.text), kind])));
+            Ok(())
           }
-          Err(why) => self.comes(id, Came::fails(&name, why)),
-        }
+          To::There(at, there) => self.signs(id, &name, there, What::Ask { text: open.text, kind }).and_then(|line| self.asks(&at, Whom::Call(id.to_owned(), name.clone()), line)),
+        }).unwrap_or_else(|why| self.comes(id, Came::fails(&name, why)));
       }
     }
   }
@@ -1025,21 +1016,15 @@ impl Core {
       "say" => {
         // What it asked before these words, or did there by a line, comes there before them.
         self.begins_those(id, |row, open| row < call.row && matches!(&*open.kind, "ask" | "furb"));
-        if let Ok(Some((at, there))) = self.leads(call.text(1)) {
-          let line = self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned(), apart: false });
-          if let Err(why) = line.and_then(|line| self.asks(&at, Whom::Nobody, line)) {
-            self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")])));
-          }
-          return;
-        }
-        match self.meant(&self.person(id), id, None, call.text(1)) {
-          Ok(to) => {
+        self.reaches(&self.person(id), id, None, call.text(1)).and_then(|to| match to {
+          To::Here(to) => {
             let from = self.called(id, &to);
             let who = if call.text(2).is_empty() { from } else { format!("{from} about {}", call.text(2)) };
-            self.comes(&to, Came::keyed(key, json!(["say", who, call.text(3)])));
+            self.comes(&to, Came::keyed(key.clone(), json!(["say", who, call.text(3)])));
+            Ok(())
           }
-          Err(why) => self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")]))),
-        }
+          To::There(at, there) => self.signs(id, &call.row.to_string(), there, What::Say { text: call.text(3).to_owned(), about: call.text(2).to_owned(), apart: false }).and_then(|line| self.asks(&at, Whom::Nobody, line)),
+        }).unwrap_or_else(|why| self.comes(id, Came::keyed(key, json!(["say", "furb", format!("Nobody heard your words: {why}")]))));
       }
       "answer" => {
         let Some(asked) = self.sessions.get(id).and_then(|one| one.stand.asked.get(call.text(1)).cloned()) else { return self.heard(id, call.row) };
@@ -1225,14 +1210,17 @@ impl Core {
     self.nearest(who, near, from, name, &all)
   }
 
+  /// The one rule for a question, a message and a line. A name that means a session here and one elsewhere leads nowhere.
+  fn reaches(&self, who: &str, near: &str, from: Option<&Path>, name: &str) -> Result<To, String> {
+    Ok(if let Some((at, there)) = self.leads(name)? { To::There(at, there) } else { To::Here(self.meant(who, near, from, name)?) })
+  }
+
   /// The session with whose name the words of a person begin, and those behind it. The longest name counts, as in a window, since one can
   /// be the begin of another. A name alone reaches his project, one with its folder or its machine and an id each session.
-  fn named_in<'a>(&self, who: &str, own: Option<&str>, text: &'a str) -> Result<Option<(String, &'a str)>, String> {
+  fn named_in<'a>(&self, who: &str, own: Option<&str>, text: &'a str) -> Result<Option<(To, &'a str)>, String> {
     if let Some((id, rest)) = meant_in(text) {
-      if !self.sessions.contains_key(id) && self.leads(id)?.is_none() {
-        return Err(format!("no session has the id {id}: it was removed, or its machine has not answered yet"));
-      }
-      return Ok(Some((id.to_owned(), rest.trim_start_matches(parts))));
+      let to = self.reaches(who, "", None, id).map_err(|_gone| format!("no session has the id {id}: it was removed, or its machine has not answered yet"))?;
+      return Ok(Some((to, rest.trim_start_matches(parts))));
     }
     let project = own.and_then(|id| self.sessions.get(id)).map_or("", |one| &one.info.project);
     let Some(said) = text.strip_prefix('@').filter(|_| self.person_in(who, project, text).is_none()) else { return Ok(None) };
@@ -1248,8 +1236,8 @@ impl Core {
     let those: Vec<&Session> = here.iter().filter(|(own, _)| *own == long).map(|(_, one)| *one).collect();
     let (name, rest) = said.split_at(long);
     // Of several on another machine the daemon there says which there are, as for a name alone.
-    let id = if those.is_empty() { name.to_owned() } else { self.nearest(who, own.unwrap_or_default(), None, name, &those)? };
-    Ok(Some((id, rest.trim_start_matches(parts))))
+    let to = if there == Some(long) { self.reaches(who, "", None, name)? } else { To::Here(self.nearest(who, own.unwrap_or_default(), None, name, &those)?) };
+    Ok(Some((to, rest.trim_start_matches(parts))))
   }
 
   /// The person who has a right in a project and with whose name words begin.
@@ -1392,24 +1380,29 @@ impl Core {
       line.session.clear();
     }
     // Words that begin with the name of a session are for that one, by whatever door they came. A window says those for several to each.
-    let mut named = matches!(line.what, What::Say { apart: true, .. });
-    if let What::Say { text, .. } = &line.what && near.is_empty() && !named {
-      let own = self.meant(&person, "", line.from.as_deref(), &line.session).ok().or_else(|| self.leads(&line.session).ok().flatten().map(|(_, id)| id));
-      let (mut to, mut stands, mut said) = (String::new(), None, &**text);
-      while let Some((id, rest)) = self.named_in(&person, own.as_deref(), said)? {
-        // One session has a name here, and an id.
-        let there = self.leads(&id)?.or_else(|| Some((String::new(), id.clone())));
-        if named && stands != there {
+    let mut to = begins.and_then(|(_, at)| at).map(|at| To::There(at, String::new()));
+    if let What::Say { text, apart: false, .. } = &line.what && near.is_empty() {
+      let own = self.meant(&person, "", line.from.as_deref(), &line.session).ok();
+      let mut said = &**text;
+      while let Some((one, rest)) = self.named_in(&person, own.as_deref(), said)? {
+        if to.as_ref().is_some_and(|to| *to != one) {
           return Err("it begins with the names of several sessions, and one line reaches one. Say it to each".to_owned());
         }
-        (to, stands, said, named) = (id, there, rest, true);
-      }
-      if named {
-        line.session = to;
+        (to, said) = (Some(one), rest);
       }
     }
-    let leads = begins.and_then(|(_, at)| at).map_or_else(|| self.leads(&line.session), |at| Ok(Some((at, String::new()))))?;
-    if let Some((at, there)) = leads {
+    let named = to.is_some() || matches!(line.what, What::Say { apart: true, .. });
+    if to.is_none() && !line.session.is_empty() {
+      // Who follows a question goes to who has it, by its key.
+      let one = self.asked(&line.key).map_or_else(|| self.reaches(&person, &near, line.from.as_deref(), &line.session), |(to, _)| Ok(To::Here(to)));
+      // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
+      if one.is_err() && matches!(line.what, What::Remove { .. }) && is_id(&line.session) {
+        self.took(whom, line.key);
+        return Ok(());
+      }
+      to = Some(one?);
+    }
+    if let Some(To::There(at, there)) = to {
       if person != self.hello.you {
         return Err(format!("only {} and his agents reach his other machines", self.hello.you));
       }
@@ -1426,13 +1419,7 @@ impl Core {
       *folder = self.folder(&from, mem::take(folder));
       return self.asks(&at, whom.clone(), line);
     }
-    // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
-    if matches!(line.what, What::Remove { .. }) && is_id(&line.session) && !self.sessions.contains_key(&line.session) {
-      self.took(whom, line.key);
-      return Ok(());
-    }
-    // Who follows a question goes to who has it, by its key.
-    let session = if line.session.is_empty() { agent } else { Some(self.asked(&line.key).map_or_else(|| self.meant(&person, &near, line.from.as_deref(), &line.session), |(to, _)| Ok(to))?) };
+    let session = if let Some(To::Here(id)) = to { Some(id) } else { agent };
     let project = match &line.what {
       What::Begin { folder, .. } if session.is_none() => self.place(folder).map_or_default(|(project, _)| project.to_owned()),
       _ => session.as_ref().and_then(|id| self.sessions.get(id)).map_or_default(|one| one.info.project.clone()),

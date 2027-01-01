@@ -32,21 +32,30 @@ enum Is {
   Lost(String),
 }
 
-/// Whether the files of who says a line go there first.
-#[derive(Clone, Copy, PartialEq, Eq)]
-enum Files { Stay, Go, Went }
+/// How far that is which was said there.
+enum Goes {
+  /// Files go there first, and then its line.
+  Files,
+  /// They are on their way.
+  Sends,
+  Line,
+  /// No receipt came yet.
+  Said,
+  /// It stands in the log there, so a stop of it finds it.
+  Stands,
+  /// This is its answer, and the files that were changed for it come back.
+  Back(Told),
+}
 
 /// What an agent here said, or who begins one there, until the answer comes.
 struct Said {
   whom: Whom,
   line: Line,
-  /// Whether it stands in the log there, so a stop of it finds it.
-  stands: bool,
-  /// What takes hold of it once it does, each with its row.
+  goes: Goes,
+  /// Whether files go along, so what was changed in them comes back.
+  brings: bool,
+  /// What takes hold of it once it stands there, each with its row.
   holds: Vec<(i64, String)>,
-  files: Files,
-  /// The answer, while the files that were changed for it come back.
-  answer: Option<Told>,
 }
 
 /// What a face has of a machine.
@@ -253,59 +262,56 @@ impl Core {
     if let Is::Lost(why) = &far.is && !waits {
       return Err(why.clone());
     }
-    let goes = match (&line.what, &whom) {
+    let brings = match (&line.what, &whom) {
       // An agent works on what its maker has open. A person finds what he begins there in his folder of that machine.
       (What::Begin { folder, .. }, _) => !folder.as_os_str().is_empty() && (matches!(whom, Whom::Call(..)) || !line.by.is_empty()),
       (What::Send, _) => true,
       _ => false,
     };
-    far.said.insert(key.clone(), Said { whom, line, stands: false, holds: Vec::new(), files: if goes { Files::Go } else { Files::Stay }, answer: None });
-    match far.is {
-      Is::Here => self.goes(at, &key),
-      Is::Lost(_) => self.late(at, &[key]),
-      Is::Asked => {}
-    }
+    far.said.insert(key.clone(), Said { whom, line, goes: if brings { Goes::Files } else { Goes::Line }, brings, holds: Vec::new() });
+    if matches!(far.is, Is::Lost(_)) { self.late(at, &[key]) } else { self.goes(at) }
     Ok(())
   }
 
-  /// Says there what waits for it, behind the files that it needs.
-  fn goes(&mut self, at: &str, key: &str) {
-    let Some(far) = self.far.get_mut(at) else { return };
-    let (way, Some(said)) = (far.link, far.said.get(key)) else { return };
-    // Who reads his words there has them in their order, so they wait for the files of a question that he asked before.
-    if order(key).is_some_and(|(id, row)| far.said.iter().any(|(other, one)| one.files == Files::Go && far.id(&one.line.session) == far.id(&said.line.session) && order(other).is_some_and(|(by, before)| by == id && before < row))) {
-      return;
-    }
-    let Some(said) = far.said.get_mut(key) else { return };
-    // Those of a question go along where both work on the same project, which the list there says.
-    if let (Files::Stay, What::Ask { .. }, Whom::Call(id, _)) = (said.files, &said.line.what, &said.whom) && far.grown.contains(&said.line.session) && let (Some(one), Some(there)) = (self.sessions.get(id), far.stands.get(&said.line.session)) && one.top == there.top {
-      said.files = Files::Go;
-    }
-    let mut line = said.line.clone();
-    self.acts.push(if said.files == Files::Go {
-      let info = if let Whom::Call(id, _) = &said.whom { self.sessions.get(id) } else { None };
-      // Alone they go from where he works, which can be another repository than that of a question.
-      let info = info.map(|one| if matches!(line.what, What::Send) { Info { folder: one.real(&self.roots, "."), ..one.info.clone() } } else { one.info.clone() });
-      Act::Sends { at: at.to_owned(), key: key.to_owned(), line, info: info.unwrap_or_default() }
-    } else {
-      if let What::Begin { folder, .. } = &mut line.what {
-        *folder = self.roots.short(folder).into();
-        if line.by.is_empty() {
-          // No agent, but the person at this machine, who can have shut the one there for others.
-          line.by = format!("@{}", here());
-        }
+  /// Says there all whose turn it is. Who reads his words there has them in their order, so they wait for the files of what he said before.
+  fn goes(&mut self, at: &str) {
+    let Some(far) = self.far.get_mut(at).filter(|far| matches!(far.is, Is::Here)) else { return };
+    let mut all: Vec<(i64, String, String)> = far.said.iter().map(|(key, one)| (order(key).map_or(0, |(_, row)| row), key.clone(), far.id(&one.line.session).to_owned())).collect();
+    all.sort_unstable();
+    let mut behind = BTreeSet::new();
+    for (_, key, to) in all {
+      let (whose, Some(said)) = ((order(&key).map_or(&*key, |(id, _)| id).to_owned(), to), far.said.get_mut(&key)) else { continue };
+      if behind.contains(&whose) {
+        continue;
       }
-      Act::Pass { link: way, line }
-    });
-  }
-
-  /// Says there what the same agent said to that session behind a question, once this waits for no files any more.
-  fn frees(&mut self, at: &str, key: &str, session: &str) {
-    let Some((far, (id, row))) = self.far.get(at).filter(|far| matches!(far.is, Is::Here)).zip(order(key)) else { return };
-    let mut later: Vec<(i64, String)> = far.said.iter().filter(|(_, one)| far.id(&one.line.session) == far.id(session)).filter_map(|(other, _)| order(other).filter(|(by, after)| *by == id && *after > row).map(|(_, after)| (after, other.clone()))).collect();
-    later.sort_unstable();
-    for (_, key) in later {
-      self.goes(at, &key);
+      let one = if let Whom::Call(id, _) = &said.whom { self.sessions.get(id) } else { None };
+      // Those of a question go along where both work on the same project, which the list there says.
+      if matches!((&said.goes, &said.line.what), (Goes::Line, What::Ask { .. })) && !said.brings && far.grown.contains(&said.line.session) && let (Some(one), Some(there)) = (one, far.stands.get(&said.line.session)) && one.top == there.top {
+        (said.goes, said.brings) = (Goes::Files, true);
+      }
+      let mut line = said.line.clone();
+      match said.goes {
+        Goes::Files => {
+          said.goes = Goes::Sends;
+          behind.insert(whose);
+          // Alone they go from where he works, which can be another repository than that of a question.
+          let info = one.map(|one| if matches!(line.what, What::Send) { Info { folder: one.real(&self.roots, "."), ..one.info.clone() } } else { one.info.clone() });
+          self.acts.push(Act::Sends { at: at.to_owned(), key, line, info: info.unwrap_or_default() });
+        }
+        Goes::Sends => drop(behind.insert(whose)),
+        Goes::Line => {
+          said.goes = Goes::Said;
+          if let What::Begin { folder, .. } = &mut line.what {
+            *folder = self.roots.short(folder).into();
+            if line.by.is_empty() {
+              // No agent, but the person at this machine, who can have shut the one there for others.
+              line.by = format!("@{}", here());
+            }
+          }
+          self.acts.push(Act::Pass { link: far.link, line });
+        }
+        Goes::Said | Goes::Stands | Goes::Back(_) => {}
+      }
     }
   }
 
@@ -313,13 +319,13 @@ impl Core {
   pub(super) fn sent(&mut self, at: &str, key: &str, told: Result<(Line, String), String>) {
     let Some(far) = self.far.get_mut(at) else { return };
     let Some(said) = far.said.get_mut(key) else { return };
-    let (asks, session) = (matches!(said.line.what, What::Ask { .. }), said.line.session.clone());
+    let asks = matches!(said.line.what, What::Ask { .. });
     match told {
-      Ok((line, _)) if asks || matches!(line.what, What::Begin { .. }) => (said.line, said.files) = (line, Files::Went),
+      Ok((line, _)) if asks || matches!(line.what, What::Begin { .. }) => (said.line, said.goes) = (line, Goes::Line),
       // They go once it answers again.
-      Err(_) if asks && !matches!(far.is, Is::Here) => return,
+      Err(_) if asks && !matches!(far.is, Is::Here) => said.goes = Goes::Files,
       Err(why) if asks => {
-        said.files = Files::Went;
+        said.goes = Goes::Line;
         if let Some((id, _)) = key.split_once(' ') {
           self.comes(id, Came::new(json!(["say", "furb", format!("Your files did not go to {at} with your question: {why}")])));
         }
@@ -330,22 +336,18 @@ impl Core {
         self.ends_there(key, &said, told);
       }
     }
-    if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
-      self.goes(at, key);
-      self.frees(at, key, &session);
-    }
+    self.goes(at);
   }
 
-  /// What was changed there for a question came back, so its answer goes to who asked. While the machine is away both wait for it.
+  /// What was changed there for a question came back, so its answer goes to who asked. Behind a lost link both come once more.
   pub(super) fn fetched(&mut self, at: &str, key: &str, told: Result<String, String>) {
-    let Some(far) = self.far.get_mut(at).filter(|far| told.is_ok() || matches!(far.is, Is::Here)) else { return };
-    let (Some(said), told) = (far.said.remove(key), told.unwrap_or_else(|why| why)) else { return };
+    let Some(far) = self.far.get_mut(at) else { return };
+    let Some(Goes::Back(answer)) = far.said.get(key).map(|said| &said.goes) else { return };
+    let (answer, Some(said), told) = (answer.clone(), far.said.remove(key), told.unwrap_or_else(|why| why)) else { return };
     if let Some((id, _)) = key.split_once(' ').filter(|_| !told.is_empty()) {
       self.comes(id, Came::new(json!(["say", "furb", told])));
     }
-    if let Some(answer) = said.answer.clone() {
-      self.ends_there(key, &said, answer);
-    }
+    self.ends_there(key, &said, answer);
   }
 
   /// The machine on which a call of an agent here is at work.
@@ -432,20 +434,20 @@ impl Core {
   fn finds(&mut self, at: &str, now: f64) {
     let Some(far) = self.far.get_mut(at) else { return };
     (far.is, far.since) = (Is::Here, now);
-    let (mut said, faces): (Vec<String>, Vec<u64>) = (far.said.keys().cloned().collect(), far.faces.keys().copied().collect());
-    // What an agent said goes in the order in which it said that.
-    said.sort_by_key(|key| key.split_once(' ').and_then(|(_, name)| row_of(name)));
-    for key in said {
-      self.goes(at, &key);
-    }
+    let faces: Vec<u64> = far.faces.keys().copied().collect();
+    self.goes(at);
     for face in faces {
       self.follows_on(at, face);
     }
   }
 
   /// Its link can hold on where git got none, and what waits goes only over a new one. One that ended already tries by itself.
-  pub(super) fn dropped(&mut self, at: &str, why: &str, now: f64) {
-    if self.far.get(at).is_some_and(|far| matches!(far.is, Is::Here)) {
+  pub(super) fn dropped(&mut self, at: &str, key: &str, why: &str, now: f64) {
+    let Some(far) = self.far.get_mut(at) else { return };
+    if let Some(said) = far.said.get_mut(key).filter(|said| matches!(said.goes, Goes::Sends)) {
+      said.goes = Goes::Files;
+    }
+    if matches!(far.is, Is::Here) {
       self.loses(at, why, now);
     }
   }
@@ -479,6 +481,10 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return Vec::new() };
     far.is = Is::Lost(why.to_owned());
     let refused: Vec<_> = far.said.extract_if(.., |key, _| over.contains(key)).collect();
+    // All of it goes again, and its key counts it once.
+    for said in far.said.values_mut().filter(|said| !matches!(said.goes, Goes::Files | Goes::Sends)) {
+      said.goes = Goes::Line;
+    }
     let keys = far.said.keys().cloned().collect();
     let all: Vec<Stands> = far.stands.keys().filter_map(|id| far.shows(id)).collect();
     let mut halted = Vec::new();
@@ -505,22 +511,22 @@ impl Core {
     }
     let Some(far) = self.far.get_mut(at) else { return };
     let Some(said) = far.said.get_mut(key) else { return };
-    if let Told::Given { .. } = told && matches!(said.line.what, What::Ask { .. }) && said.files != Files::Stay {
-      said.answer = Some(told.clone());
+    if let Told::Given { .. } = told && matches!(said.line.what, What::Ask { .. }) && said.brings {
+      said.goes = Goes::Back(told.clone());
       let line = Line { key: format!("{key}{BACK}"), what: What::Commit, ..said.line.clone() };
       return self.acts.push(Act::Pass { link: far.link, line });
     }
     if matches!(told, Told::Kept { .. }) && matches!(said.line.what, What::Ask { .. } | What::Run { .. }) {
-      said.stands = true;
+      said.goes = Goes::Stands;
       for (row, how) in mem::take(&mut said.holds) {
         self.holds_there(Some(at), key, row, &how);
       }
       return;
     }
-    if let Told::Refused { why, .. } = told && let What::Begin { folder, .. } = &said.line.what && said.files == Files::Stay && !folder.as_os_str().is_empty() && why.ends_with(MISSING) {
+    if let Told::Refused { why, .. } = told && let What::Begin { folder, .. } = &said.line.what && !said.brings && !folder.as_os_str().is_empty() && why.ends_with(MISSING) {
       // The folder is not there, so it comes along.
-      said.files = Files::Go;
-      return self.goes(at, key);
+      (said.goes, said.brings) = (Goes::Files, true);
+      return self.goes(at);
     }
     let Some(said) = far.said.remove(key) else { return };
     let told = match told {
@@ -533,7 +539,7 @@ impl Core {
         stands.by = by;
         Told::Given { key: key.to_owned(), value: json!(stands) }
       }
-      Told::Refused { why, .. } if said.files == Files::Went && matches!(said.line.what, What::Begin { origin: None, .. }) => Told::refused(key, format!("{why}. Your folder is no repository of git, and only the files of one go along to {at}")),
+      Told::Refused { why, .. } if said.brings && matches!(said.line.what, What::Begin { origin: None, .. }) => Told::refused(key, format!("{why}. Your folder is no repository of git, and only the files of one go along to {at}")),
       told => told.clone(),
     };
     self.ends_there(key, &said, told);
@@ -573,9 +579,9 @@ impl Core {
     let mut waits = false;
     for at in at.map_or_else(|| self.far.keys().cloned().collect(), |at| vec![at.to_owned()]) {
       let Some(far) = self.far.get_mut(&at) else { continue };
-      let away = !matches!(far.is, Is::Here);
       if let Some(said) = far.said.get_mut(key) {
-        if !said.stands && (how != "stop" || !away && said.files != Files::Go) {
+        // One that was not said yet ends here, and who has it from before hears so too.
+        if matches!(said.goes, Goes::Said) || how != "stop" && !matches!(said.goes, Goes::Stands | Goes::Back(_)) {
           said.holds.push((row, how.to_owned()));
           if how == "stop" {
             said.whom = Whom::Nobody;
@@ -583,8 +589,9 @@ impl Core {
           waits = true;
           continue;
         }
-        if how == "stop" && let Some(said) = far.said.remove(key) {
-          self.frees(&at, key, &said.line.session);
+        if how == "stop" {
+          far.said.remove(key);
+          self.goes(&at);
         }
       }
       let line = self.signs(id, &row.to_string(), String::new(), What::Hold { of: key.to_owned(), how: how.to_owned() });
