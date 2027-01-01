@@ -139,7 +139,7 @@ def begins_in(folder="", name="", other="", takes=False):
   from_, was, said, typed, there_ = view.id, view.id * (is_bare() and (takes or not own_)), whole(), [], name.rpartition("@")[2] or own_machine()
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
   moves = bool(was and (folder or not said.strip()) or takes and fresh())
-  model, open_, sent_, modes, row = (was or moves) and (chosen_() or state("along", model="").model), "", [], {}, 0
+  model, open_, sent_, modes, row = (chosen_() or state("along", model="").model) if was or moves else "", "", [], {}, 0
   is_past("machine")
   if moves: moving.of, moving.at = from_, name.rpartition("@")[2]
   def leaves():  # what he typed and sent since then is for the new one
