@@ -294,11 +294,14 @@ def summed(those, own=""):
     made_ = and_then(made_, words_)
   return made_
 
+def parsed(code_):
+  """The statements of a program, or None for one that is not whole or repeats itself without end: to read a million letters takes longer than a step has."""
+  try: return ast.parse(code_).body if len(code_) < 200_000 else None
+  except (SyntaxError, ValueError): return None
 @functools.lru_cache(2000)
 def remarks(code_):
   """The words that an agent wrote above its lines, each with the lines up to the next words, an empty line or the end."""
-  try: parts = [*ast.walk(ast.parse(code_))]
-  except (SyntaxError, ValueError): return ()
+  parts = [x for node in parsed(code_) or () for x in ast.walk(node)]
   ends_ = {s.lineno: s.end_lineno for s in parts if isinstance(s, ast.stmt)}
   held_ = {n for s in parts if isinstance(s, (ast.Constant, ast.JoinedStr)) for n in range(s.lineno + 1, s.end_lineno + 1)}  # within a text
   rows, made_ = code_.split("\n"), []
@@ -380,15 +383,13 @@ def wasted(a):
   """The lines that did not run, since one above them raised or was stopped."""
   bad = (fault_in(a) or [0])[0] or a.halted and next((b.line for b in reversed(a.acts) if stopped(b)), 0)
   if not bad: return set()
-  try: top_ = next((node for node in ast.parse(a.code).body if node.lineno <= bad <= node.end_lineno), None)
-  except SyntaxError: return set()
+  top_ = next((node for node in parsed(a.code) or () if node.lineno <= bad <= node.end_lineno), None)
   return range(top_.end_lineno + 1, a.code.count("\n") + 2) if top_ else set()
 
 @functools.lru_cache(200)
 def said_lines(code):
   """The lines of a program that say words or only wait: the page shows what comes of them, so no row needs them."""
-  try: body = ast.parse(code).body
-  except SyntaxError: return frozenset(), False
+  if (body := parsed(code)) is None: return frozenset(), False
   calls_ = lambda node: {getattr(c.func, "id", getattr(c.func, "attr", "")) for c in ast.walk(node) if isinstance(c, ast.Call)}
   says = [node for node in body if isinstance(node, ast.Expr) and calls_(node) & {"say", "answer"} and isinstance(call := getattr(node.value, "value", node.value), ast.Call) and getattr(call.func, "id", "") in ("say", "answer")]
   quiet = all(node in says or isinstance(node, (ast.Pass, ast.Expr, ast.Assign, ast.AugAssign, ast.If)) and (any(isinstance(x, ast.Await) for x in ast.walk(node)) and calls_(node) <= {"sleep", "wait", "wait_for", "gather"} or calls_(node) <= {"print", "done", "answer", "tell", "len", "str", "join", "strip", "format", "range", "dedent", "append", "unnamed", "rename"}) for node in body)
@@ -599,7 +600,7 @@ AGENT = re.compile(r""",\s*(?!(?:to\s*=\s*)?["']@|about\s*=)\S""")
 @functools.lru_cache(20)
 def bare(code_):
   """A program with a blank for each letter of its texts and remarks, but for the code within the braces of a text."""
-  blank = lambda m: re.sub(HOLE + r"|[^\n]" if m["f"] else r"[^\n]", lambda x: "{" + bare(x[0][1:-1]) + "}" if x[0][2:] else re.sub(".", " ", x[0]), m[0])
+  blank = lambda m: re.sub(f"({HOLE})" + r"|\{|[^\n{]+" if m["f"] else r"[^\n]+", lambda x: "{" + bare(x[0][1:-1]) + "}" if x.lastindex and x[0][2:] else " " * len(x[0]), m[0])  # by the run, since one program can hold a million letters
   return re.sub(LITERAL.pattern + r"|#[^\n]*", blank, code_)
 def call_at(bare_, at):
   """The commas between the words of a call that opens before this place, and where it ends, or None while it has not."""
@@ -639,6 +640,7 @@ def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split(
 def is_late(a, t):
   """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
   return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:a.code.rfind("\n", t[1], bare(a.code).rfind("say(", t[1], t[5])) + 1 or t[0]])[0])
+@functools.lru_cache(20)
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)

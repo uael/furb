@@ -4253,9 +4253,11 @@ open
 see/30 All 42 are over
 wait 2
 holds/1 ! grep 'too long' $FURB_HOME/faults'''
-gives-up = '''client window 1 | A window that cannot go on says what he can do now, and the next one has his draft, and nothing that he sent
+gives-up = '''client window 1 | A window that fails again and again leaves that session, then says what he can do, and never closes by itself. The next one has his draft, and nothing that he sent
 model say("Good")
-$ $COPY; printf '\n@on("type")\ndef _(said):\n  while said == "!": pass\n' >> ../new/crates/furb-client/widgets/ways.py; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s\n' "$FURB_ROOT" $WRAPS
+model say("Fine")
+$ $COPY; printf '\n@on("type")\ndef _(said):\n  while said == "!": pass\n' >> ../new/crates/furb-client/widgets/ways.py; printf '#!/bin/sh\nexec env FURB_ROOT=%s %s "$@"\n' "$FURB_ROOT" $WRAPS
+$ furb begin main
 open
 send Hello
 see Good
@@ -4267,7 +4269,18 @@ see a long plan
 type !
 see its kits are off
 type !
+see could not show that session
+type !
+see enter tries again
+key enter
+gone enter tries again
+type !
+see could not show that session
+type !
+see ctrl+c closes
+key ctrl+c
 see your draft is kept. `furb` opens it again
+$ furb say main More
 open
 see a long plan'''
 still = '''client window 1 | Nothing flickers or jumps while text streams or the size changes

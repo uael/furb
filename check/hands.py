@@ -2352,6 +2352,18 @@ def default_was_chosen(h):
   mark = hashlib.sha256(json.dumps([h.own["inks"](None, dark) for dark in (True, False)]).encode()).hexdigest()[:8]
   assert f"- `{mark}`: " in (ROOT / "docs/site/DESIGN.md").read_text(), f"docs/site/DESIGN.md has no verdict on the colors {mark}: lay them beside that theme first"
 
+@law((Work, '[^\\n]+", lambda', '[^\\n]", lambda'), (Work, "@functools.lru_cache(20)\ndef spoken", "def spoken"), (Work, " if len(code_) < 200_000 else None"))
+def long_program(hand):
+  """One program of a million letters, which a model wrote as it repeated itself, ended each window that opened on it: each frame read it letter by letter, a hundred times."""
+  for code in 'say("""' + "**\u200b" * 40_000, "x = 1; " * 40_000, 'print(await bash("a"))\n' * 40 + ("# " + "*" * 300 + "\n") * 900:
+    h = hand(); one = h.begin(); calls = 0
+    def counts(f, kind, _): nonlocal calls; calls += kind == "call" and 1 + sum(len(x) for x in f.f_locals.values() if isinstance(x, str)) // 500  # a pattern reads letters with no call
+    for act in lambda: h.writes(one, code), lambda: h.types("a"), lambda: h.done(one), lambda: h.key("ctrl+o"):
+      calls = 0; sys.setprofile(counts)
+      try: act()
+      finally: sys.setprofile(None)
+      assert calls < 100_000, f"{calls} calls for one act"
+
 if __name__ == "__main__": prove()
 
 

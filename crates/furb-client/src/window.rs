@@ -24,7 +24,7 @@ const LOOK: f64 = 10.0;
 const LOADS: Duration = Duration::from_millis(300);
 /// A step of the widgets that computes longer than this is cut: about a second.
 const FUEL: u64 = 10_000_000_000;
-/// So many faults, each within so many seconds of the last, end a window, which says why.
+/// After so many faults, each within so many seconds of the last, the window leaves the session that he sees.
 const FAULTS: u32 = 3;
 const CALM: f64 = 30.0;
 /// What the widgets keep before the name of the kit whose code runs now, which zeros fill up to so many bytes: `runs` in window.py.
@@ -97,6 +97,8 @@ struct Window<'a> {
   cuts: u32,
   faults: u32,
   failed: f64,
+  /// The sessions that the window left, since it failed in them.
+  left: Vec<String>,
   /// The kits in whose code a step was cut. Each is off alone with the code beside it, as the widgets say, and with null until they do.
   off: Map<String, Value>,
   /// The line that keeps what he writes and where he stands, for the next sandbox, until the daemon has it.
@@ -196,7 +198,7 @@ pub(crate) fn open(here: &Here<'_>) -> Result<()> {
     work.join().unwrap_or_else(|_| Err(Fault("the interpreter of the window did not begin".to_owned())))
   })?;
   let mut window = Window {
-    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, shown: 0.0, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, off: Map::new(), kept: String::new(),
+    here, session: here.session.to_owned(), interpreter, texts, sandbox, face, painter: Painter::default(), hand: Hand::default(), link, waits: PathBuf::new(), room, clock: None, shown: 0.0, next: Events::default(), cuts: 0, faults: 0, failed: 0.0, left: Vec::new(), off: Map::new(), kept: String::new(),
     picture: 0.0, pace: 0.1, wrong: String::new(), goes: Goes::On,
   };
   window.begin()?;
@@ -228,7 +230,7 @@ impl Window<'_> {
     waits.extend(serde_json::from_str::<Option<Value>>(&mem::take(&mut self.kept)).ok().flatten());
     // When it is no kit, the second fault in a row takes all of them off for a while.
     let bare = if self.faults > 1 && now() - self.failed < CALM { CALM } else { 0.0 };
-    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "lent": env::var_os("FURB_LENT").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
+    self.next.add(&("open", json!({"id": id, "waits": waits, "session": self.session, "at": at, "far": env::var_os("SSH_CONNECTION").is_some(), "lent": env::var_os("FURB_LENT").is_some(), "root": self.here.place.root, "folder": folder, "width": room.wide, "height": room.high, "cell": room.cell, "off": self.off, "left": self.left, "bare": bare, "parts": self.face.parts(), "touched": handed().filter(|_| self.cuts == 0).map(|(touched, _)| touched)})))?;
     torn.iter().try_for_each(|path| self.next.add(&("note", format!("what waited here from before cannot be read, so a message of yours can be lost. It stands in {}", path.display()))))
   }
 
@@ -286,6 +288,10 @@ impl Window<'_> {
         self.picture = self.painter.time + self.pace;
         self.face.shows(&self.painter.again())?;
       }
+    }
+    // Behind `rests` the widgets never opened.
+    if self.faults > FAULTS {
+      return Ok(());
     }
     events.add(&["goes"])?;
     self.step(&mut events, &bump)
@@ -406,8 +412,9 @@ impl Window<'_> {
     let place = kit.as_ref().map_or_default(|kit| format!(", in the kit {kit}"));
     self.notes(&format!("{place}: {why}"))?;
     let last = why.lines().last().unwrap_or_default().split(" with no `await`").next().unwrap_or_default();
-    if self.faults >= FAULTS {
-      return Err(Fault(format!("the window closed, since it failed {FAULTS} times in a row: {last}\nYour agents go on, and your draft is kept. `furb` opens it again, and `furb NAME` another session. What failed stands in {}", self.here.place.home.faults().display())));
+    let leaves = kit.is_none() && self.faults >= FAULTS;
+    if leaves && !self.session.is_empty() {
+      self.left.push(mem::take(&mut self.session));
     }
     self.next.0.clear();
     self.sandbox = fresh(&self.here.place.cache, &self.interpreter, &self.texts)?;
@@ -416,7 +423,49 @@ impl Window<'_> {
     self.off.extend(kit.map(|kit| (kit, Value::Null)));
     self.begin()?;
     typed.iter().try_for_each(|one| self.next.add(one))?;
-    if alone { Ok(()) } else { self.next.add(&("note", format!("the window failed and began again: {last}"))) }
+    if leaves && self.faults > FAULTS {
+      return self.rests(last);
+    }
+    let did = if leaves { "could not show that session, so it left it. Its agents go on, and the list of sessions opens it again" } else { "failed and began again" };
+    if alone { Ok(()) } else { self.next.add(&("note", format!("the window {did}: {last}"))) }
+  }
+
+  /// No session can be shown: says so with no widget, until a key of his tries again or closes the window.
+  fn rests(&mut self, why: &str) -> Result<()> {
+    let kept = "Your agents go on, and your draft is kept.";
+    let ends = Goes::Out(format!("the window closed, since it failed {} times in a row: {why}\n{kept} `furb` opens it again, and `furb NAME` another session. What failed stands in {}", self.faults, self.here.place.home.faults().display()));
+    // An app says this in its own window, and begins again at his enter.
+    if self.face.parts() {
+      self.goes = ends;
+      return Ok(());
+    }
+    loop {
+      let short: String = why.chars().filter(|sign| !sign.is_control()).take(self.face.room().wide).collect();
+      self.face.does(Act::Waits(format!("The window failed {} times in a row\n{short}\n\n{kept}\nenter tries again   ctrl+c closes", self.faults)))?;
+      let (arena, mut all) = (Bump::new(), self.face.waits().map(|one| PollFd::from_borrowed_fd(one, PollFlags::IN)));
+      match poll(&mut all, None) {
+        Ok(_) | Err(Errno::INTR) => {}
+        Err(why) => return Err(Fault::at("the terminal")(why)),
+      }
+      let came = !all[0].revents().is_empty();
+      let Some(inputs) = self.face.read(came, &arena) else {
+        self.goes = Goes::Out(String::new());
+        return Ok(());
+      };
+      for input in inputs {
+        match (input.what, input.text) {
+          ("key", "ctrl+c") => {
+            self.goes = ends;
+            return Ok(());
+          }
+          ("key", "enter") => {
+            (self.faults, self.hand.redraw) = (FAULTS - 1, true);
+            return self.sized();
+          }
+          _ => {}
+        }
+      }
+    }
   }
 
   /// Keeps a fault in the home by one write, or two windows tear it. A furb that does not start seeks its own there, past each `note: `.
