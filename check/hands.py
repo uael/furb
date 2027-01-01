@@ -651,7 +651,7 @@ def nothing_jumps(hand):
   for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
     h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n").makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
-@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
+@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "whole_ - room) > 0", "0)"), (Work, "in_room(measured(said) - over_, ", "in_room(len(said) - over_, "), (Work, " - 5 - measured(name_)"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'))
 def one_row(hand):
   """All work between two answers is one row: its purpose or first words, what ran and what came last. A failed one leads on."""
   h = hand()
@@ -664,6 +664,7 @@ def one_row(hand):
   works("# Put it in\nr = await bash('git')", "git commit -m 'fix: one' -m 'By: a b'; git commit -m \"c $i\"; git commit -m 'fix: the price holds the tax'", value=""); assert "The price holds the tax   ran make, make test and git commit" in h.page.replace("make test, git", "make test and git")
   h = hand(wide=40); one = h.replies("t = await read('a')"); h.ends(h.begin("read", "/opt/shop/letters/AGENTS.md", ".", by=one), value="# Rule\n" * 50).done(one).sees("/AGENTS.md", no=["/opt"]).press("/AGENTS.md").sees("40  # Rule", "10 lines below")
   h = hand(wide=60); one = h.replies("# The quotes of all shipped skills are read anew\nawait write('a')"); h.ends(h.begin("write", "quote_all_skills.py", "x", ".", "", by=one, line=2)).done(one); assert len(h.line("quote_all_skills.py")) <= 54
+  assert "…/abcdef/gh/" in h.letters(h.purposed([("Read ", "dim"), ("日本語/abcdef/gh/", "dim"), ("notes.txt", "")], [], 27))
 
 @law((Work, ', "raise Refused("'), (Work, "(b.error or way_(b) not in known_) and "), (Work, " or one_.cut"), (Work, 'tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_'), (Work, "some.pop()", "break"), (Work, "None or agent_of(b)", "None"), (Work, "asked_[1:]", "0"), (Work, "(len(asked_) == ROLLS + 1)", "0"), (Work, "* bool(asked_[most:])", "* 0"), (Work, "if last_line(those[-1]) else []", "* 0"), (Work, "all(b.exit == 0 for b in runs_)", "0"), (Work, "not FAILS.search(said) and"), (Work, '(?<!/)'), (Work, '/|[', '['), (Work, r"(?::|\s+[–—-])\s+", r"\W+"), (Work, r"(?::|\s+[–—-])\s+", ":::"), (Work, 'open_ or bad ', 'open_ '), (Work, '"))[1', '"))[0'), (Work, "|holds", '?|holds'), (Work, r"(?=[.,:;!)]*(?:\s|\Z))"),
   (Work, "p.code or "), (Work, "n < last_", "0"), (Work, "short(name_of(who), most)", "name_of(who)"), (Work, 'OPTIONS.sub("", code_)', "code_"), (Work, "one_ or"), (Work, r"|[:=] ?0\b"), (Work, "(map(asks_me, those)", '(b.kind == "ask" for b in those'), wide=70)

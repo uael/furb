@@ -300,7 +300,8 @@ def purposed(words_, those, room):
   made_, at, whole_ = [], 0, measured(words_)
   for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
     if (over_ := whole_ - room) > 0 and said[-1:] == "/" and said.count("/") > 1 and not re.search(" |://", said):
-      words_[k] = ("…" + said[said.find("/", min(over_ + 1, len(said) - 1)):], *how_); whole_ += measured(words_[k][0]) - measured(said)
+      tails_ = ["…" + said[m.start():] for m in re.finditer("/(?=.)", said)]
+      words_[k] = (letters(in_room(measured(said) - over_, ("folder", *tails_))["folder"]) or tails_[-1], *how_); whole_ += measured(words_[k][0]) - measured(said)
   for k, (said, look_, *on_) in enumerate(words_):
     if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += measured(said)
