@@ -39,7 +39,7 @@ async def past(words, most=5, around=300):
     at = text.lower().find(words.lower())
     near = lambda n: text[max(0, at - n):][:2 * n]
     if bare(near(around * 3 // 4)) not in seen:
-      got.append(f"{whole.get('who', row['row'])}: {near(around)}")
+      got.append(f"{whole.get('who') or whole.get('name', 'past')}: {near(around)}")
       seen += bare(got[-1])
     if len(got) == most: break
   return "\n\n".join(got) or f"None holds {words!r}" + " but what stands here" * bool(rows)
