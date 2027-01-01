@@ -756,10 +756,12 @@ def local(world):
   holds("(since" in w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits)
   w.settings.update(accounts=[], ports=[1])
   holds("m" in load(w.at + "/home/providers/lists/local.json") and not w.runs("models")[-1]["models"], "a server that stopped still offers its models")
-  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"path\": 1}\nthinks hm")
+  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"code\": \"z = 3\"}\ncall q = 4\ncall {\"path\": 1}\nthinks hm\nthinks hm\nthinks hm")
   one = w.done(model="desk/m/high")
   holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
+  for its in "z = 3", "q = 4": holds(w.done().text.strip() == its, "a program under another key, or as no JSON, is lost")
   for _ in "ab": holds("missing" in w.done().text, "it hears nothing")
+  holds(len(w.asked()) == 9, "an empty call is not asked once more at once")
   w.settings["accounts"][0]["url"] += "/x"
   holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
@@ -1123,7 +1125,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
-    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ("status == 404", "False")],
+    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ('elif "empty" in t.without', "elif True"), ("status == 404", "False")],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
     "aloud": [(" or t.aloud", ""), ("if kept.get(own)}", "if kept.get(own) and own != 'aloud'}"), ('raise broken(event)', 'raise refusal(500, json.dumps(event))')],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],

@@ -188,7 +188,13 @@ def hear(t, event):
     if t.why == "length": raise Fault("too much", LONG)
     if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)
     if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
-    elif t.calls and not t.opened: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"
+    elif t.calls and not t.opened:  # another key than `program`, or no JSON
+      try: one = json.loads(t.raw or '""', strict=False)
+      except ValueError: one = t.raw
+      if isinstance(one, dict) and len(one) < 2: one = next(iter(one.values()), "")
+      if isinstance(one, str) and one.strip(): yield "text", one
+      elif "empty" in t.without: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"  # it shows nothing of what came, since a model repeats it
+      else: raise Fault("again", t.without.add("empty") or "an empty call", said=t.raw[:200])
     if t.details or t.aloud: yield "thought", {"id": t.id, "details": t.details, "aloud": t.aloud}  # DeepSeek and GLM ask for their reasoning_content of each turn
     yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), usd=t.counts.get("cost"))
     yield "end", None
