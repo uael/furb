@@ -1,5 +1,5 @@
 def BEFORE():
-  return """Say what was worth least in this past, three at most, each by `await wasted("bash12", "what it was, and why you had no need of it", "what would have brought less", 10)`: first the name under which it stands or exact words of it, and last how much of 100 of it you used. Look at what you were given at your start, at an output of which you needed one line, at what stands there twice, and at a rule or skill that fits no work of yours. Repair none of it now, and none is a good answer."""
+  return """Say what was worth least in this past, three at most, each by `await wasted("bash12", "what it was, and why you had no need of it", "what would have brought less", 10)`: first the name under which it stands or exact words of it, and last how much of 100 of it you used. Name what comes again, for you or others: what a start gave you, a rule or skill that fits no work of yours, a verb that brings too much. What you chose once is none. Repair none of it now, and none is a good answer."""
 
 async def wasted(name: str, what: str, instead: str, used: int):  # no docstring: BEFORE says it at the one moment at which it is called, and no start pays for it
   mine = program.get()
