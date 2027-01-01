@@ -30,7 +30,7 @@ Before an idea leads any page, read what each rival can do in its own documentat
 - That a skill as a function is followed more often, until a run shows it. That you need not trust the model: it can leave a check out, and only a function that it calls holds one.
 - A day for an app.
 - That several plans of ChatGPT or Claude in a row get round a limit: the terms for apps that sign in to ChatGPT forbid to encourage "rotating accounts, or otherwise bypassing usage limits" ([source](https://openai.com/policies/sign-in-with-chatgpt-terms), 3.1). Say: when your plan is at its limit, a key or another provider goes on with the same request.
-- That the model gets no tools at all, or that furb works without tool calls. With ChatGPT, OpenRouter and services of that form a reply travels as the text of one tool call, since these models then write valid Python more often. One sentence says so, under how it works.
+- That all releases use the same format. Check the release: ChatGPT and OpenRouter now return Python as text. Older versions could request a `python` tool call.
 
 OpenAI has a sign-in for open-source and locally hosted apps, and `/login chatgpt` uses it under furb's own name ([source](https://developers.openai.com/siwc/token-sharing-open-source)). It goes first on a page only once a real person signed in by it.
 

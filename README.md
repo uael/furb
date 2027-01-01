@@ -62,7 +62,7 @@ In the recording above, which is a small blog, that left out express 5, js-yaml 
         held_back[name] = changelog
 ```
 
-Each statement runs as soon as it's complete. If one fails, the rest of the program is dropped and the model gets the error. With ChatGPT and OpenRouter the program travels inside a single tool call, because their models write it more reliably that way.
+Each statement runs as soon as it's complete. If one fails, the rest of the program is dropped and the model gets the error.
 
 ## Skills as functions
 
