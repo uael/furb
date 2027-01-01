@@ -6713,7 +6713,8 @@ holds/30 cd ../u/app; furb log lead | grep "waits until box answers"
 $ rm ../u/bin/cut
 holds grep "or stands on bare or box" ../said
 holds/60 grep "late heard: Still there?" ../u/b
-holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "Good morning"
+holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "heard: .*Good morning"
+holds cd ../u/app; ! furb sessions | grep works
 model await bash("sleep 4771")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until pgrep -f "[s]leep 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
 holds ! pgrep -f "[s]leep 4771"
@@ -6791,7 +6792,7 @@ see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
-$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 1) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
+$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 5) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
 see /tree/app/sub
 see u/app/sub
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)

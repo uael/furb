@@ -642,7 +642,7 @@ impl Core {
   fn warns(&mut self) {
     self.still.retain(|id| self.sessions.get(id).is_some_and(|one| !one.info.ended));
     let paused = (!self.still.is_empty()).then(|| wrong("paused", true, STILL.to_owned(), String::new()));
-    let paused: Vec<Wrong> = paused.into_iter().chain(self.silent().map(|why| wrong("machine", false, why, String::new()))).collect();
+    let paused: Vec<Wrong> = paused.into_iter().chain(self.unlisted().filter_map(|(_, why)| Some(wrong("machine", false, why?.to_owned(), String::new())))).collect();
     for (id, face) in self.faces.iter_mut().filter(|(_, face)| face.who == self.hello.you) {
       let near: BTreeSet<&str> = self.sessions.values().filter(|one| one.faces.contains_key(id)).map(|one| one.info.project.as_str()).chain([""]).collect();
       let all: Vec<Wrong> = self.wrong.iter().filter(|(_, of)| of.iter().any(|one| near.contains(one.as_str()))).map(|(one, _)| one.clone()).chain(paused.clone()).collect();
@@ -1202,7 +1202,7 @@ impl Core {
   fn whom(&self, who: &str, name: &str, why: &str, all: &[&Session]) -> String {
     let names: BTreeSet<_> = all.iter().filter(|one| self.right(who, &one.info.project).is_some()).map(|one| self.whole(one)).collect();
     if names.is_empty() && is_id(name) {
-      let silent = self.unlisted();
+      let silent = Vec::from_iter(self.unlisted().map(|(at, _)| at)).join(" or ");
       return format!("no session has the id {name}: it was removed{}", if silent.is_empty() { silent } else { format!(", or stands on {silent}, where nobody has answered yet") });
     }
     if names.is_empty() { format!("no session is named {name:?}") } else { format!("{why} {name:?}. Say whom you mean: {}", Vec::from_iter(names).join(", ")) }

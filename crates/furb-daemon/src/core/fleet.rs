@@ -208,8 +208,10 @@ impl Core {
     self.far.get_key_value(name).map(|(at, _)| at).or_else(|| short.next().filter(|_| short.next().is_none()))
   }
 
-  /// The machines whose sessions nobody here knows yet.
-  pub(super) fn unlisted(&self) -> String { Vec::from_iter(self.far.iter().filter(|(_, far)| far.stands.is_empty() && !matches!(far.is, Is::Here)).map(|(at, _)| &**at)).join(" or ") }
+  /// Each machine whose sessions nobody here knows yet, which no row of the list can say, and why it did not answer.
+  pub(super) fn unlisted(&self) -> impl Iterator<Item = (&str, Option<&str>)> {
+    self.far.iter().filter(|(_, far)| far.stands.is_empty() && !matches!(far.is, Is::Here)).map(|(at, far)| (&**at, if let Is::Lost(why, _) = &far.is { Some(&**why) } else { None }))
+  }
 
   /// The machine to which a name leads, and the session there: `judge@box`, or the id of one. As `id@box` that leads there before its list came too.
   pub(super) fn leads(&self, name: &str) -> Result<Option<(String, String)>, String> {
@@ -647,9 +649,6 @@ impl Core {
 
   /// The sessions of all machines as they stand in a list here.
   pub(super) fn elsewhere(&self) -> impl Iterator<Item = Stands> { self.far.values().flat_map(|far| far.stands.keys().filter_map(|id| far.shows(id))) }
-
-  /// Each machine that never answered, which no row of the list can say.
-  pub(super) fn silent(&self) -> impl Iterator<Item = String> { self.far.values().filter(|far| far.stands.is_empty()).filter_map(|far| if let Is::Lost(why, _) = &far.is { Some(why.clone()) } else { None }) }
 
   /// Gives the name of a session, as one there says it, for who reads it here. A person has one name for all, and so has a session on a
   /// machine that both know.
