@@ -46,24 +46,23 @@ def reaches(path, way, steps):
   if re.match(r"check/(maker/|service)|kits/providers/check", path) and (way == "wire" or "\ntry " in "\n" + steps): return True
   return not BESIDE.match(path) or "/".join(parts[:1 + (parts[0] == "kits")]) in steps
 
-def reached(paths, rev="HEAD", since="HEAD^", **env):
-  """The steps of each story that these paths can turn red, or that changed itself. With None for the paths it is all."""
+def reached(paths, rev="HEAD", since="HEAD^", mac=False, **env):
+  """The steps of each story that these paths can turn red, or that changed itself, and of those that a Mac plays behind a push. With None for the paths it is all."""
   now, was = stories(rev, **env), {} if paths is None else stories(since)
-  return {name: steps for name, (way, steps, mark) in now.items() if mark not in was.get(name, ()) or any(reaches(one, way, steps) for one in paths)}
+  return {name: steps for name, (way, steps, mark) in now.items() if (mark not in was.get(name, ()) or any(reaches(one, way, steps) for one in paths)) and (not mac or on_mac(steps, paths))}
 
 def changed(since): return git("diff", "--name-only", "--no-renames", since, "HEAD").split() if since and git("cat-file", "-e", since + "^{commit}") is not None else None
 
-def touched(since): return reached(changed(since), since=since)
+def touched(since, mac=False): return reached(changed(since), since=since, mac=mac)
 
 def on_mac(steps, paths): return bool(SYSTEM.search(steps)) or any(one.startswith(its) for its in re.findall(r"((?:kits/)?[\w-]+/)tests/", steps) for one in paths or [its])  # a browser is the same on both, so its long plays go there with their own kit
 
 def asks(paths, reach, night=False):
   """What `plan` says: each job that begins, with its machines or judges. paths(job) changed since it held, None when nobody knows, and the stories of reach(job) play."""
-  count = lambda job: sum(job == "linux" or night or on_mac(steps, paths(job)) for steps in reach(job).values())
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
-  linux = min(5, max(-(-count("linux") // 118), bool(judges)))  # the first one gives furb to a judge too
-  return said | {"text": True, "plays": WALL, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [*range(1, 1 + (3 if night else min(2, -(-count("mac") // 40))))] or ""}
+  linux = min(5, max(-(-len(reach("linux")) // 118), bool(judges)))  # the first one gives furb to a judge too
+  return said | {"text": True, "plays": WALL, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [*range(1, 1 + (3 if night else min(2, -(-len(reach("mac")) // 40))))] or ""}
 
 def laws(paths):
   """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths. So do the walks from 500 on: they alone saw 2 of 537 planted faults."""
@@ -93,6 +92,6 @@ if __name__ == "__main__":
   event = os.environ["GITHUB_EVENT_NAME"]
   try: since = held(os.environ["GITHUB_REF_NAME"]) if event == "push" else dict.fromkeys([*JOBS, "laws", "linux", "mac"], os.environ["BASE"])
   except (AttributeError, ValueError, SystemExit) as fault: since = print(f"::warning::All of it plays, since nobody can say what held: {fault!r}") or {}
-  said = asks(lambda job: changed(since.get(job)), lambda job: touched(since.get(job)), event not in ("push", "pull_request")) | {"since": {"Linux": since.get("linux", ""), "macOS": since.get("mac", "")}}
+  said = asks(lambda job: changed(since.get(job)), lambda job: touched(since.get(job), job == "mac"), event not in ("push", "pull_request")) | {"since": {"Linux": since.get("linux", ""), "macOS": since.get("mac", "")}}
   print(*(f"{job}, since {since.get(job, '')[:9] or 'ever'}: {how}" for job, how in said.items()), sep="\n")
   with open(os.environ["GITHUB_OUTPUT"], "a") as out: print(f"all={json.dumps(said)}", file=out)

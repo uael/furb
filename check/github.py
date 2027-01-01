@@ -124,7 +124,7 @@ def main(words):
       ends = [subprocess.run([sys.executable, "-B", __file__, f"--times={times}", *kills.split(), *side, *words[len(names):]]).returncode for side in sides]
       sys.exit(next((one for one in ends if one not in (0, 3)), max(ends)))  # one part with no verdict leaves the whole with none
     if whole:
-      said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
+      said = needs.asks(lambda job: asked or None, lambda job: needs.reached(asked or None, "", head, job == "mac", **env) if mac or job == "linux" or "interpreter.lock" in str(asked) else {})  # a Mac alone builds one
       said |= {"plays": said["plays"] + kills, "since": dict.fromkeys(("Linux", "macOS"), "HEAD^" * bool(asked))}
     else:
       often, side = (f"check/times.py {times}/{times} taskset -c $SLOT python -B ", "2 --process-slot-var=SLOT") if times and not mac and "--alone" not in sys.argv else (f"check/times.py {times}{'/1' * ('--alone' in sys.argv)} python -B " * bool(times), "1" if times else "4")
