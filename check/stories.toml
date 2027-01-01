@@ -5060,11 +5060,11 @@ in two: run await bash('echo x > $TMPDIR/left')\nsay('kept words')
 holds ls ../h/sessions/*/tmp/left
 holds/60 ! furb sessions | grep two
 holds/40 ! lsof $TWO/log
-$ ls $TWO/heap && sqlite3 ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'two'"
+$ ls $TWO/heap && $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'two'"
 see heap
 kill daemon
 holds/40 ! ls $TWO/heap
-$ sqlite3 ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"; ls ../h/sessions/*/tmp/left
+$ $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"; ls ../h/sessions/*/tmp/left
 see tmp/left
 kill daemon
 holds/40 ! ls ../h/sessions/*/tmp/left
