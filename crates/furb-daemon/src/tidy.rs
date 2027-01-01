@@ -93,10 +93,11 @@ fn unused(own: &Path, now: SystemTime) -> Result<Vec<String>> {
     let (name, size) = (path.strip_prefix(&tmp).unwrap_or(&path).to_string_lossy(), (bytes >> 30).checked_ilog2());
     // By another name each time it is four times as large, so he hears of it again.
     let name = size.map_or_else(|| name.to_string(), |size| format!("{name} (over {} GB)", 1 << (size & !1)));
-    let over = since(used) > size.map_or(UNUSED, |_| LARGE);
-    if over || size.is_some() {
+    let over = |used| since(used) > size.map_or(UNUSED, |_| LARGE);
+    if over(used) || size.is_some() {
       let at = told.get(&name).copied().unwrap_or(now);
-      if over && since(at) >= DAY { goes(&path)?; } else { going.insert(name, at); }
+      // To weigh all takes minutes, in which somebody can write here: so what goes is looked at once more at the last moment.
+      if over(used) && since(at) >= DAY && over(weighs(&path).1) { goes(&path)?; } else { going.insert(name, at); }
     }
   }
   if going != told {
