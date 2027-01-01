@@ -59,11 +59,11 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 ## The colors of the window
 
-`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Lime is furb and the place where one stands. The greys have a tint of green. Code has soft inks of one strength, and none is a second green: violet words, sand texts, sky calls. What was added is teal beside the red of what went. Coral stays out: beside removed lines it reads as a fault.
+`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, since lime, the color of the website, looks yellow on a black terminal. The greys have a tint of violet. Code has soft inks of one strength. What was added is teal beside the red of what went. Coral stays out: beside removed lines it reads as a fault.
 
 A default is laid beside the theme that its person uses, on one real session, on dark and light paper, before readers who do not know which is ours. `check/hands.py` refuses colors whose mark has no line here:
 
-- `208339e5`: 16 of 16 over Catppuccin, 1 January 2027
+- `ce734e58`: the person who works in it saw the lime of 16 to 0 votes in his own terminal and took this violet again, 1 January 2027
 
 ## A picture of the window
 
@@ -84,4 +84,5 @@ A default is laid beside the theme that its person uses, on one real session, on
 - A strip of 50 small bars as the first picture. It was exact, and nobody could say what it showed.
 - A page drawn from the window of the terminal. The brand leads the window.
 - A light over the page whose edge cut through the words.
+- Lime as the accent of the window. Sixteen of sixteen readers chose it on pictures, and in his terminal the person found it yellow and ugly.
 - A calm page with no fault in it and nothing that moved.

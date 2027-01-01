@@ -7,7 +7,7 @@ def stands_as(s):
   how, at = now_of(s)
   return {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
 def side_part():
-  shut, all_ = me.notes.get("shut") or [], []
+  shut, all_ = marks_of("shut"), []
   for key_, those in places().items():
     own = key_ == spot_of(those[0])
     yield from ((f"session {s['id']}", stands_as(s)) for s in those)

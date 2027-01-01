@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, file=0)  # seen: the row for which it was turned last. file: the first of the files that show
+aside = types.SimpleNamespace(first=0, seen="", under=0, file=0, now=None)  # seen: the row for which it was turned last. file: the first of the files that show
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
@@ -45,7 +45,7 @@ def near(below=""):
   """The open sessions of this project and those that they began elsewhere, in the order of the list. below: a folder whose projects count too."""
   own = in_view().get("project")
   return [s for those in places().values() for s in those if own in (s["project"], begun(s)["project"]) or below and top_of(s).startswith(f"{below}/")]
-def pinned(): return me.notes.get("pins") or []
+def pinned(): return marks_of("pins")
 def in_groups(): return me.notes.get("groups") or {}
 def places():
   """The open sessions by his group or by folder: the pinned, then the newest. The worktrees of one project stand together, that of the newest that a person began first."""
@@ -185,7 +185,7 @@ def rest_row(those, of, open_):
   return text((f"{len(those)} more", "dim"), *[(", ", "faint"), (f"{full} at a limit", "warn")] * bool(full), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="   ", cut=True, on=f"agents {of}")
 def list_rows(wide):
   """The rows of the list as (row, its session), those of each folder together."""
-  shut, opened, made = me.notes.get("shut") or [], me.notes.get("opened") or [], []
+  shut, opened, made = marks_of("shut"), marks_of("opened"), []
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
     made.append(rows := [(heading(key_, those, key_ in shut, wide), None)])
@@ -214,11 +214,11 @@ def _(below, wide, high=0):
   return column(head, *[node for node, _ in seen_], end)
 def turns(name, id):
   """Fold or open what stands under a name of the list, in each window of his."""
-  had = me.notes.get(name) or []
+  had = marks_of(name)
   note(name, [each for each in had if each != id] + [id] * (id not in had))
   opens(f"side {id}", (lambda: turns(name, id)) if (id in had) == (name == "shut") else None)
-press("project", tip=lambda key_: f"{homed(key_)}   click to {'open' if key_ in (me.notes.get('shut') or []) else 'fold'} it")(lambda key_: turns("shut", key_))
-press("agents", tip=lambda id: "click to show fewer" if id in (me.notes.get("opened") or []) else "click to show each agent")(lambda id: turns("opened", id))
+press("project", tip=lambda key_: f"{homed(key_)}   click to {'open' if key_ in marks_of('shut') else 'fold'} it")(lambda key_: turns("shut", key_))
+press("agents", tip=lambda id: "click to show fewer" if id in marks_of("opened") else "click to show each agent")(lambda id: turns("opened", id))
 press("renames", tip="click to rename it")(lambda id: renames(stands[id]))
 press("archives", tip=lambda id: f"click to {'stop its work and ' * busy(stands[id])}archive it. A message opens it again", acts=True)(lambda id: archives([stands[id]]))
 def told_of_session(name):
@@ -351,7 +351,7 @@ def accounts_part(wide):
   if not any(x[0] == "r" for x in those): return column("", text(("Accounts  ", ""), *those[0][2], **those[0][1]), *those[1:])  # none yet
   mends_ = lambda x: "'orders " in str(x)
   till = lambda a: not mends_(show("account", a, wide)) and ((most := fullest(a)) and most[1] >= 1 and most[2] or a is not own and a.get("until"))  # the one in use can be at the limit of another model
-  own = next((a for a in me.accounts if a["name"] == show("model now").get("by")), None)
+  own = account_of(show("model now")) or None
   lone = next((a for a in me.accounts if not those[1:] and those[0][1].get("on") == f"account {a['name']}"), None)
   a = own or min(filter(till, me.accounts), key=till, default=None) or lone or {}
   most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
@@ -423,7 +423,9 @@ def strikes_at(on_):
   if on_[:5] == "near ": keys.on = ""
   if on_: presses(on_)
 press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
-def side_now(): return ("side first", False) if is_first() else ("side", True)  # beside the logo it begins closed
+def side_now():  # beside the logo it begins closed, and it stays as it stood until the next session came
+  if view.talk.come or not aside.now: aside.now = ("side first", False) if is_first() else ("side", True)
+  return aside.now
 def is_hidden(): return not me.notes.get(*side_now())
 def shows_side():
   shown = is_hidden()

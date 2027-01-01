@@ -35,7 +35,7 @@ Open `density.png` in the folder of this skill before your first design: one ses
 
 ## Color
 
-Shades of grey carry the screen, and one lime is its accent, as in `docs/site/DESIGN.md`. Other hues are rare and quiet.
+Shades of grey carry the screen, and one violet is its accent, as in `docs/site/DESIGN.md`. Other hues are rare and quiet.
 
 | Name in `theme()` | It says | Where |
 |---|---|---|
@@ -50,7 +50,7 @@ Shades of grey carry the screen, and one lime is its accent, as in `docs/site/DE
 | `mark`, `pick`, `float` | the row of the keys, the row that enter takes, what stands over the rest | a view, a list, a menu |
 | `plus`, `minus` | a line that came or went | a diff |
 
-- **No green but the lime**, which says furb and never success. An added line is a cool blue green beside the red of a removed one.
+- **No green but that of an added line**, a cool blue green beside the red of a removed one.
 - **No bright white for a page of text.** Body text is one step softer than what is chosen or under the pointer.
 - Code has inks of its own inside its block, for words, calls, texts and numbers: clear and never washed out, and none louder than the accent. They count as one group. Each language has them, and the opened output of a command keeps the parts that its program colored, in these inks. The bar of the context has one too for each kind, quieter than the accent, closed and open alike.
 - Red is for what failed and needs him. A command that ended with 1 while the work goes on says so in `dim`, and no sign of success stands over it.

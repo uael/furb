@@ -47,7 +47,7 @@ def _(key_):
   those = places().get(key_) or []
   held_ = all(does(s) == "paused" for s in those)
   return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]), at_of(those[0]))),
-    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in (me.notes.get("shut") or []) else "fold", lambda: turns("shut", key_))]
+    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("open" if key_ in marks_of("shut") else "fold", lambda: turns("shut", key_))]
 def every_session():
   those = {s["id"]: chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
@@ -351,7 +351,8 @@ def sets_level(to):
   v.at, v.levels = name, {**v.levels, name: level_ * (level_ != "default")}
 def levels_of(m): return ["default"] * (not m.get("effort")) + m["efforts"]  # or it has its name
 READY = re.compile(r"/[a-z_]+( [\w-]+)*")
-def service_of(m): return next((a["of"] for a in me.accounts if a["name"] == m.get("by")), m["kit"])
+def account_of(m): return next((a for a in me.accounts if a["name"] == m.get("by")), {})
+def service_of(m): return account_of(m).get("of", m["kit"])
 def maker_of(m): return show("maker", m["name"].split("/")[0] if "/" in m["name"] else service_of(m) or "yours")
 def signs_in(m): return "called" in m and m["why"][:13] == "not signed in" and READY.search(m["why"])
 def facts_of(m, alone=False):

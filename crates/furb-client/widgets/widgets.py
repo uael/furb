@@ -13,8 +13,8 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#d9ebe1", accent="#cfe46f", you="#cfe46f", good="#86dfc3", bad="#f58079", warn="#f3c672", keyword="#caaef6", string="#e7d398", number="#f8a87e", call="#87d4ef", rose="#eea9c9", link="#94cff9") if dark else \
-    dict(ink="#182b23", accent="#4d7000", you="#4d7000", good="#046c68", bad="#b32e2a", warn="#996103", keyword="#7546ad", string="#8b5b0c", number="#b24b0a", call="#1263a6", rose="#96406d", link="#2266a4")
+  return dict(ink="#e8e8f4", accent="#a78bfa", you="#a78bfa", good="#6fd0bd", bad="#f47c95", warn="#eab968", keyword="#b6a6e6", string="#9fcfbf", number="#dcb59c", call="#9dbbe6", rose="#d8a9c2", link="#8ecbff") if dark else \
+    dict(ink="#1c1a2c", accent="#6d3fdc", you="#6d3fdc", good="#0a7a6c", bad="#c81e4f", warn="#8f5b00", keyword="#7a3fc6", string="#0c7159", number="#a94a12", call="#2a5cc9", rose="#ab3576", link="#1767a6")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
   """The words that name a look, each color made for the paper of this terminal."""
@@ -56,7 +56,7 @@ def whys(said):
   what, _, why = re.sub(r": |\. ", "\n", said, count=1).partition("\n")
   return ("That didn't work", said) if re.fullmatch(r"[\w.]*(Error|Exception)", what) else (what, why)
 of_kit = lambda each: each[2][:8] == "the kit "
-def ignored(): return [each for each in me.wrong if json.dumps(each) not in (me.notes.get("hides") or [])]  # settings that say nothing
+def ignored(): return [each for each in me.wrong if json.dumps(each) not in marks_of("hides")]  # settings that say nothing
 def unmended():
   """What is wrong for as long as it lasts, a row for each cause."""
   if stops_here(): return []
@@ -68,7 +68,7 @@ def unmended():
     return trouble(what, why, "warn", acts=[("open", on), ("hide", f"hides {json.dumps(those)}")])
   return [trouble("No agent can go on", w["says"], "stuck", acts=[("open", "recalls")]) if w["stops"] and w["why"] else told_of(w["says"], "stuck" if w["stops"] else "warn", -1 - n, raw=w["why"]) for n, w in enumerate(me.faults) if w["of"] != "setting"] + [*map(row_, causes.values())]
 press("recalls", tip="click to see what you can do")(lambda _: setattr(kept_back, "later", ""))
-press("hides", tip="click to put it away")(lambda x: note("hides", [*(me.notes.get("hides") or []), *map(json.dumps, json.loads(x))][-50:]))
+press("hides", tip="click to put it away")(lambda x: note("hides", [*marks_of("hides"), *map(json.dumps, json.loads(x))][-50:]))
 @press("notice", tip="click to fold or open it")
 def _(end): folded.symmetric_difference_update({float(end)})
 
@@ -115,7 +115,7 @@ def _(below):
 
 def is_first():
   """Whether nobody spoke here yet, so the input stands in the middle. What he began to write at the foot keeps it there."""
-  return fresh() and not (draft.text and me.began <= draft.born == sight.low) and not questions() and not halts()
+  return fresh() and not (draft.text and view.since <= draft.born == sight.low) and not questions() and not halts()
 def strokes():
   """The logo for `s` of the painter: both halves of the ring, the letter and its short leg."""
   stem, wave = 10.6 + 26.22j, 53.25 + 8.99j  # the end of the stem, and the middle of the turn from there to the ring
@@ -164,7 +164,7 @@ def before_clear():
 @draws("welcome")
 def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
-  who = next((a.get("who") for a in me.accounts if a["name"] == each.get("by")), "")
+  who = account_of(each).get("who", "")
   answers_ = (f"{name} is not ready. {each['why']}", "bad", "view model") if each.get("why") else (f"{name}, " + "signed in as " * ("@" in who) + who, "dim") if who else ("No model is chosen yet", "warn", "view model") if not name and me.linked else ""
   return column(text(("What should we work on", "large"), *[(" in ", "large"), (basename(at) or "/", "large", "view projects")] * (at != "~"), ("?", "large"), lead="  "), text(answers_, lead="  ") if answers_ else None)
 

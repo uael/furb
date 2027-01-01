@@ -975,7 +975,7 @@ class Sheet(Page):
     return show("leads", self, those) or self.folded(those)
   def folded(self, those):
     """Its rows, and of each group that he folded one that counts them. A search finds all."""
-    shut, made, key_ = me.notes.get("shut") or [], [], ""
+    shut, made, key_ = marks_of("shut"), [], ""
     if me.parts or self.sought: return those
     for n, i in enumerate(those):
       if not i.name:
@@ -986,7 +986,7 @@ class Sheet(Page):
     return made
   def folds(self, key_, at=""):
     """Fold a group in each window of his, or open it `at` its first row."""
-    self.at = at or key_; note("shut", [each for each in me.notes.get("shut") or [] if each != key_] + [key_] * (not at))
+    self.at = at or key_; note("shut", [each for each in marks_of("shut") if each != key_] + [key_] * (not at))
   def leads(self, **o): return column(*[text((self.says, "dim"), **o), ""] * bool(self.says))
   def here(self, those=None):
     if self.seen is None or those is not None: self.seen = self.all_() if those is None else those
@@ -1409,6 +1409,7 @@ def whole_id(id):
   at = stands.get(id, {}).get("at") or ats.get(id)
   return f"{id}@{at}" if at else id
 def led(line): return {**line, "in": whole_id(line["in"])} if line.get("in") else line
+def marks_of(name): return me.notes.get(name) or []
 def note(name, value):
   """Keep something for him. Each window of his has it in me.notes, also after a restart."""
   me.notes[name] = value
@@ -1490,6 +1491,7 @@ def goes_to(id, back=False):
   if is_removed(): drops(view.id)
   elif not back and not first: view.was.append(stood())
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
+  view.since = me.began if first else me.now
   view.id, view.talk, view.older = id, t if (t := talks.get(id)) and t.come else follows(id), 0
   do("session", whole_id(id))
   me.filed = first  # whether its settings came: those of before are of another session
