@@ -72,14 +72,14 @@ class Desk(World):
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
     toml, own = self.home / "furb.toml", "[kits.remote]\n"
-    toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
+    toml.write_text('machines = ["mini"]\n' + toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes the port of the person
     self.context = browser.new_context(**phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
     self.page = self.context.new_page()
     self.page.set_default_timeout(120_000)  # so it can take over 30 s for a press too
     self.page.set_default_navigation_timeout(240_000)  # a slow Mac takes over 30 s to load it, and only `until` knows how slow it is
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
-    self.steps("open 120x50", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
+    self.steps("open 120x54", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
     if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
@@ -498,6 +498,7 @@ def desk(w):
 @law('"needs": "get"', '"needs": "open"', "look.py")
 @law('.get("AuthURL")', '.get("none")', "look.py")
 @law("here.waits and s and", "0 and", "window.py")
+@law("lacks and not those", "lacks", "window.py")
 @law("def tailscale()", "@lambda f: lambda at=f(): at\ndef tailscale()", "look.py")
 @law('if "login.tailscale.com" in line', "if 0", "door.py")
 @law('if "https://" + site.name in said', 'if "login" not in said', "door.py")
@@ -509,7 +510,7 @@ def lacks(w):
   def has(serve): own.write_text(TAILSCALE.replace("serve) ", "serve) " + serve)); own.chmod(0o755)
   own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
   w.dies()
-  w.steps("see/60 Install Tailscale", "see private network of your own machines")
+  w.steps("see/60 Install Tailscale", "see Your other")
   own.write_text("""#!/bin/sh\ncase $1 in status) [ -e "$0.up" ] && a=https://login.tailscale.com/a/x; echo '{"BackendState": "NeedsLogin", "AuthURL": "'$a'"}';; *) sleep 6; touch "$0.up"; sleep 9;; esac\n"""); own.chmod(0o755)
   w.steps("see/20 Connect Tailscale", "key enter", "see waiting for Tailscale", "holds/20 grep login.tailscale.com/a/x ../opened", "window 1")
   has("echo serve config denied; exit 1;")

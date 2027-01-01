@@ -37,7 +37,6 @@ def machines():
   return [] if those is None else [*those, *[{"machine": name, "ssh": True} for name, *_ in show("machines") if name not in [m["machine"] for m in those]]]
 @draws("machines")
 def _(below):
-  """What those that he added do now. One that ssh alone reaches says nothing."""
   those = {m["machine"]: m for m in fleet()}
   return [(name, free(m), bool(m["why"])) if (m := those.get(name)) else (name, *more) for name, *more in below()]
 def goes_there(name): do("becomes", ["furb", "--at", name])
@@ -59,9 +58,10 @@ def _(below, wide):
 class Remote(Sheet):
   title, empty = "Your devices", "Looking"
   def machines(self):
-    """The computers of his network: those that he added, and those that he can."""
-    if me.at: return []  # this window shows another machine, which keeps its own
-    those, near = machines(), asks("nears", port(), every=20)
+    """Those that he added, and those that he can."""
+    those, lacks = machines(), known().get("needs")
+    if me.at or lacks and not those: return []
+    near = [] if lacks else asks("nears", port(), every=20)
     did = lambda one: lambda _, why: notice(why, "bad", 20) if why else (adds(one["name"]), seen.clear(), setattr(self, "at", f"at {one['name']}"))
     def joins(one):
       def types(said):
@@ -84,9 +84,9 @@ class Remote(Sheet):
     s = known()
     if not s: return []
     needs = [item("tailscale", said, ("waiting for Tailscale", "dim") if here.waits else "", [("enter", word, lambda: helps(s))]) for said, word, _ in [NEEDS[s["needs"]]]] if s.get("needs") else []
-    if not s["on"]: return needs or [item("on", "Open these sessions on your phone and other computers", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))]), *self.machines()]
+    if not s["on"]: return [*(needs or [item("on", "Open these sessions on your phone and other computers", ("off", "dim"), [("enter", "turn it on", lambda: turns(True))])]), *self.machines()]
     return [*needs, *[item(one["id"], one["name"], (one["says"].replace("{}", clock(one["seen"])), one["look"]), [("enter", "disconnect it", lambda id=one["id"]: acts("ends", id))]) for one in s["devices"]],
-            item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))]), *self.machines() * (not s.get("needs"))]
+            item("off", "Turn off access from other devices", "", [("enter", "turn it off", lambda: turns(False))]), *self.machines()]
 
 spoken = state("spoken", at=[])
 @on("strikes", "kit_list")
