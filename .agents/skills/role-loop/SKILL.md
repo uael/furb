@@ -23,7 +23,7 @@ You own the circle by which furb improves how it is made: what was learned becom
 |---|---|---|
 | 1 | The words of a person stay whole up to the result | `product` |
 | 2 | An agent doubts its own work before each compaction | `product` builds the question, you count what it brings |
-| 3 | A second reader of another maker reads each finished work whole, with the words behind it, and nobody waits for it | you |
+| 3 | A second reader of another maker reads each finished work once, with the words behind it, and nobody waits for it | you |
 | 4 | What an agent built and used often is there for all, and what nobody uses leaves | you |
 | 5 | What agents do again and again by hand becomes a function, the most frequent first, in the skill of its task | you |
 | 6 | A direction is questioned when something new replaces what a work names | `product` |
@@ -43,7 +43,7 @@ You own the circle by which furb improves how it is made: what was learned becom
 
 - The person asks for no number, and corrects us less each day.
 - The same work costs less and goes faster each day, with nobody asking.
-- Each change of code is read behind its push, all since the last look in one go.
+- Each change of code is read once, when the work that it belongs to ends, and nobody waits for it.
 - A change of how the work goes names its number and the day on which it is judged, one at a time, and an owner could not refute its cause by the logs.
 - A work that only studies how we work ends with what it brought: build, use, count, keep or take back.
 
