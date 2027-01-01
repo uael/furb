@@ -1,7 +1,6 @@
 # The kit remote: his other devices reach this machine
 
 - One door stands on the address that Tailscale gave this machine, with its certificate, and whois names the device behind each line (90). So nobody types a code, no secret is kept, and a program of this machine gets nothing. Tailscale built in, as Rex has it, 62: a second device and sign-in for each computer. The door of before, behind `tailscale serve` with codes and secrets, 45. ssh 20: a phone has none. By the owner's word each device of his account with no tag gets in.
-- The laws play one network on `127.0.0.1` and `::1`, with a stand-in for tailscale.
 - 🎤 records on the device by `MediaRecorder` and decodes there to 16 kHz (90, a worklet 70: Safari 27 holds the shorter way). The sound comes as a file does, and the kit `dictation` writes it. By `OPENS` that kit opens no microphone here.
 - launchd makes the folder of a `StandardErrorPath` again, so the words of the job keep the faults themselves. `launchctl bootout` ends the door at once.
 - On Linux the systemd of the person holds the door, as launchd does here (88, a program that begins itself alone 40: a restart ends it, and a cron job of him 55 sees no kill). A Linux with no systemd, as a container, is told to begin `remote/begin` at its start, and one that ends what a person who is not signed in runs is told `enable-linger`.

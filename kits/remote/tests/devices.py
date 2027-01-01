@@ -350,7 +350,7 @@ def stays(w):
     """The answer to each piece is lost once."""
     if (n := re.search(r"&n=\d+", route.request.url)[0]) in lost: return route.continue_()
     lost.add(n)
-    route.fetch()
+    with contextlib.suppress(Error): route.fetch()  # a slow machine loses it too
     route.abort()
   w.page.route("**/in?*", loses)
   w.types("abc def")
@@ -773,26 +773,26 @@ def fleet(w):
   with subprocess.Popen([sys.executable, "-B", str(w.kit / "door.py")], env=env, stderr=-3) as door, contextlib.ExitStack() as last:
     last.callback(door.kill)
     w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
-    w.until(lambda: sees().get("known"), 30, lambda: f"mini does not find this one: {sees()}")
-    if not (home / "ways/box").exists(): raise Red("mini has no way back")
+    w.until(lambda: sees().get("known"), 30, sees)
     got = subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
     far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
     got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
     if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
     w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
-    there = lambda: [(one["name"], one["folder"], one["born"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
-    early = there()
-    w.steps("wait 2", "see Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
-    w.until(lambda: [at for name, at, _ in there() if name == "main"] == [str(w.folder.resolve())], 20, f"another one stays beside these: {early}")
+    there = lambda: [(one["name"], one["folder"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
+    w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
+    w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
     w.steps("send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
-    w.until(lambda: "Compiler" not in subprocess.run([env["FURB"], "sessions"], env=env, capture_output=True, text=True).stdout, 20, "the session there goes on")
+    w.until(lambda: "Compiler" not in str(there()), 20, "the session there goes on")
     w.steps(*["key esc"] * 4)
+    link = subprocess.Popen([home / "ways/box"], env=env, stdin=-1, stdout=-3, stderr=-3)
+    last.callback(link.kill)
     w.steps("send /remote", "see/20 Your computers", "type mini", "see 1 found", "key delete", "see/30 let it in again")
-    w.until(lambda: "was removed on box" in sees().get("why", ""), 20, lambda: f"it still comes in: {sees()}")
+    w.until(lambda: link.poll() and "was removed on box" in sees().get("why", "") and not (w.home / "ways/mini").exists(), 20, sees)
     w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
-    w.until(lambda: not sees().get("why", "x"), 20, lambda: f"it does not come in again: {sees()}")
+    w.until(lambda: not sees().get("why", "x"), 20, sees)
     door.send_signal(signal.SIGSTOP)
     w.step("see/60 does not answer")
     network("false")
