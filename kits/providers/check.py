@@ -837,9 +837,9 @@ def models(world):
   holds(w.of != "codex" or said["first"] == "codex/gpt-6-luna/low", "the model that he had set in Codex is not the first:", said["first"])
   if w.of == "codex":
     for name in "tomllib", "pip": w.puts("codex/%s.py" % name, "raise ImportError")
-    w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n')
-    had, w.env["PYTHONPATH"] = w.env.get("PYTHONPATH", ""), w.at + "/codex"
-    holds(w.runs("models")[-1]["first"] == "codex/gpt-6-luna/low", "with no reader of TOML it is not either")
+    w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n[half')
+    had = w.env.get("PYTHONPATH", "")
+    for w.env["PYTHONPATH"] in had, w.at + "/codex": holds(w.runs("models")[-1]["first"] == "codex/gpt-6-luna/low", "half written, or with no reader of TOML, it is not")
     w.env["PYTHONPATH"] = had
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]

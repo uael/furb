@@ -218,7 +218,7 @@ def first():
       try: import tomllib
       except ImportError: __import__("site").main(); from pip._vendor import tomli as tomllib  # before 3.11, with no site
       kept = tomllib.loads(text)
-    except ImportError: kept = dict(re.findall(r'(?m)^(model|model_reasoning_effort)\s*=\s*"([^"]+)"', text.split("\n[")[0]))  # a Linux with no pip either: the form that Codex itself writes
+    except (ImportError, ValueError): kept = dict(re.findall(r'(?m)^(model|model_reasoning_effort)\s*=\s*"([^"]+)"', text.split("\n[")[0]))  # no pip either, or a file half written: the form that Codex itself writes
   except (OSError, ValueError): return ""
   return "/".join(filter(None, ("codex", kept["model"], kept.get("model_reasoning_effort")))) if kept.get("model") in listed("codex") else ""
 
