@@ -130,7 +130,7 @@ def aged(s):
   if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(past).split(" ")[0] if past < 86400 else f"{past // 86400}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
-def others(those): return [s for s in those if not is_here(s)]  # what the one in view does stands at the foot
+def others(those): return [s for s in those if not is_here(s)]  # with no card in sight: what the one in view does stands at the foot
 def counted(those, wide=999):
   """How many ask him, work and are held, as much as fits. One that waits works too."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
@@ -232,7 +232,7 @@ def _(below, wide, high=0):
   """What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts, at_ = list_rows(wide), list_at()
-  head = text(("Sessions", "bold"), *counted(others(alive()), wide - 18), right=[("  ", ""), ("+ New", "accent", "orders /new")], cut=True, on="view sessions")
+  head = text(("Sessions", "bold"), *counted(alive(), wide - 18), right=[("  ", ""), ("+ New", "accent", "orders /new")], cut=True, on="view sessions")
   rows = [x for part in parts for x in part]
   if len(rows) <= high: aside.first = aside.under = 0; aside.seen = at_; return column(head, *[node for node, _ in rows])
   high -= 1
@@ -440,7 +440,7 @@ class Beside(Sheet):  # the same column over the page
   def here(self): return [*dict.fromkeys(on for part in list_rows(me.width) for x, _ in part if (on := x[1].get("on", "").removeprefix("tell ")))] if self.about == "Sessions" else []  # a card has a row more than one
   def head(self):
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(others(alive()), me.width - 32) * (self.about == "Sessions")), "  "], cut=True)
+    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(alive(), me.width - 32) * (self.about == "Sessions")), "  "], cut=True)
   def draw(self):
     if breadth(): keys.on = ""; return None
     return super().draw()
