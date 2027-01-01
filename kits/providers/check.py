@@ -454,15 +454,16 @@ def fallback(world):
 
 @play("desk")
 def apart(world):
-  """A maker of another kit that hangs, or does not begin, holds up no other one, and its account says so. One that is slow with its list stays signed in."""
+  """A maker of another kit that hangs, or does not begin, holds up no other one, and its account says so. One that answered once, or that he named, stays signed in while its list is late."""
   w = world(a="")
   w.settings["accounts"].append({"name": "slow", "of": "slow", "url": w.url + "/later/v1", "key": {"file": w.at + "/a.key"}})
   w.settings["makers"][-1]["path"] = w.at + "/quill.py"
   w.settings["makers"].append(dict(w.settings["makers"][-1], path=w.at + "/other.py"))
   w.settings["accounts"].append({"name": "named", "of": "other"})
   both = "import time\naccounts = lambda *_: [{'name': 'quill'}, {'name': 'old'}]\nmodels = lambda one, *_: "
-  w.puts("quill.py", both + "{} if one.name == 'old' else {}[1]\n")
-  w.runs("models")
+  w.puts("quill.py", both + "{}\n")
+  w.runs("models")  # a list that anybody gets
+  w.prints("", "-c", "import common; common.Account('quill', {'name': 'old'}).answers(0, '')")
   for text, why in (both + "time.sleep(99)\n", '"who": null, "why": "no list'), ("def", "the kit maker does not begin (SyntaxError"):
     w.puts("quill.py", text)
     w.puts("other.py", text)
@@ -1001,7 +1002,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
   "common.py": {
     "small": [("import base64,", "import http.client, base64,")],
     "unread.desk": [("  except FileNotFoundError: raise", "  except ZeroDivisionError: raise")],
-    "apart": [("one.join(max(0, until - time.time()))", "one.join()")],
+    "apart": [("one.join(max(0, until - time.time()))", "one.join()"), ('"who" in known or', "0 and")],
     "full": [('if mine: known["tried"] = time.time()', "pass")],
     "cut": [("PLAIN.get(status if status in PLAIN else found)", "None")],
     "disk": [("      held.update(known)\n", "")],
@@ -1060,7 +1061,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
-    "apart": [('  late = "no list', '  late = why = "no list'), (' and "who" not in known and', " and 0 and"), (' and "who" not in known and', " and"), (' and account.given not in settings["accounts"]: why', ": why"), ('"who" in account.known() or', "0 and")],
+    "apart": [('  late = "no list', '  late = why = "no list'), (' and "who" not in known and', " and 0 and"), (' and "who" not in known and', " and"), (' and account.given not in settings["accounts"]: why', ": why")],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),

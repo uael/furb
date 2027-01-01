@@ -225,6 +225,7 @@ class Account:
     if (known.get("full") or known.get("why") or known.get("no")) and known.get("parked", 0) < began:
       full = {one: end for one, end in (known.get("full") or {}).items() if one not in ("all", name) and end > time.time()}
       self.learns(full=full, why=full and known.get("why") or "", no="", lacks={})
+    "who" in known or self.learns(who="")  # a reply alone proves that somebody signed in: some give their list to anybody
     if touched(down): tidy(lambda: os.remove(down))
 
   def fails(self, no, name):

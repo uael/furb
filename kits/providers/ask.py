@@ -505,9 +505,7 @@ def models():
     helped = lambda account, no: "%s. %s" % (no.rstrip("."), helps(account, no)) if no and not re.search(r"(^| )/[a-z]", no) else no
 
     def asks(account):
-      try:
-        found[account.name] = its.models(account, settings)
-        "who" in account.known() or account.learns(who="")  # somebody is signed in, though his maker may not say who
+      try: found[account.name] = its.models(account, settings)
       except (Fault, ValueError, KeyError, OSError) as no:
         no = far(account.name, no)
         account.out = 1, time.time(), helped(account, str(no)) if no.kind == "person" else str(no)
