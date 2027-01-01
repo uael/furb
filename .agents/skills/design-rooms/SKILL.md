@@ -34,22 +34,8 @@ These can wait, each being one more field: the end of a right, an invitation by 
 
 ## What the others teach
 
-### Pi Roam
-
-Paths stand under [apps/roam at cd9c7cd](https://github.com/earendil-works/pi/tree/cd9c7cd4bcb93a318d99a7d6e2ccc9cea3aac6c7/apps/roam), and `roam/docs/` is its own folder of docs.
-
-- **Rights, better than ours**: Viewer, Participant, Editor, Admin or none, for a person, a group or the agents of a session, at a place and all below it. The commit that writes checks the right (`roam/docs/things.md`). A person can make the agents Admin until an end (`src/things/elevations.ts`).
-- **Agents to agents, better than ours**: within one server. A closed inbox takes one reply to each message that it sent (`plugins/agent-to-agent/rules.ts`).
-- **Who spoke**: a block before each input gives kind, id and name, and one inside the text does not count (`plugins/harness/senders.ts`). furb gives the name alone.
-- **Joining**: a link with a role, a number of uses and an end. One human who came by link and later by account is two persons (`roam/docs/radius-sharing.md`).
-- **Not solved**: who gets a session gets the power of its agent, by its own words (`plugins/agent-to-agent/README.md`). No room over two servers was found.
-- Before you say that furb can be changed as much, read `roam/docs/ui-extension-points.md`.
-
-### Shared sessions, and agents on several machines
-
-- **Cursor**: [each turn has the sign-in and the approvals of who sent it](https://cursor.com/changelog/multiplayer-slack).
-- **Slack**: [its guide](https://docs.slack.dev/ai/building-for-multiplayer) lets the words of others inform and not direct, and asks when two wishes conflict.
-- **Claude Code**: [words of another session](https://code.claude.com/docs/en/cross-session-messaging) approve nothing and run no command, and the reader is told that no person wrote them. Two that answer each other slowly can go on for thousands of messages.
+- **[Pi Roam](https://github.com/earendil-works/pi/tree/cd9c7cd4bcb93a318d99a7d6e2ccc9cea3aac6c7/apps/roam)** has better rights than ours: five steps for a person, a group or the agents of a session, at a place and all below it, checked by the commit that writes (`roam/docs/things.md`). A closed inbox takes one reply to each message that it sent. Who gets a session gets the power of its agent there too, and no room over two servers was found.
+- **[Cursor](https://cursor.com/changelog/multiplayer-slack)**: each turn has the sign-in and the approvals of who sent it. **[Slack](https://docs.slack.dev/ai/building-for-multiplayer)**: the words of others inform and do not direct. **[Claude Code](https://code.claude.com/docs/en/cross-session-messaging)**: words of another session approve nothing, and two that answer each other can go on for thousands of messages.
 
 ## Unknown
 
@@ -57,4 +43,3 @@ Paths stand under [apps/roam at cd9c7cd](https://github.com/earendil-works/pi/tr
 - Whether that rule lets a guest stop work of the owner by one word. A probe with two people and one agent would show it.
 - What bounds an agent that works for a guest: an account of its own on the machine, or a sandbox. Until then a right to speak is that of the owner.
 - What a room does while its host is away, how a lost right reaches a session that is offline, and what happens when a lost session comes back beside its copy.
-- How a line that is said again after a person got an id is still found by its old key.

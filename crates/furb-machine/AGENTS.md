@@ -27,14 +27,9 @@ No text of someone else is ever removed: it goes back to its place, or gets the 
 - After a kill the note of a write says how far it came (92): both digests from before the two texts change places, and nothing once its own stands. What stands in the file says nothing (0): others write on before this write is heard of, and who judged by it put the old text back over theirs. Only four sessions that wrote on through 15 kills met that: so prove a recovery by several that go on, as the story `never-lost.both` does.
 - Whether a write was stopped is asked once, by the file `.stop` beside its note, under the lock and right before the text takes its place (88; before the write is sent off 0).
 - A file that several furbs share, as below `~/.cache`, has the version of its form in its name (90). Else an older and a newer furb set the file of the other aside at each start, and one of two found nothing (0).
-- On macOS no look from outside meets a half written text, so a test judges a fixed number of writes by what stands beside the file.
 
 ## What a session owes a machine that fails
 
 - **A disk that is nearly full**: under 1 GiB people are told, and again only after it had twice that. Under 64 MiB nothing new begins, and all goes on by itself once there is room (`room` in `crates/furb-daemon/src/site.rs`; 88; to end the daemon 35). A supervisor waits for room to begin its command and to write its end, and a step waits for room to go into the log (85). macOS refuses even an empty new file there and Linux gives it, so only a Mac shows such a fault.
 - **A command that fills it** ends past 1 GiB, or past 16 MiB with under 128 MiB left (86; no look at the disk 55).
-- **Folders of ended jobs** go once the log holds their end, but the last 64 of a session with 256 MB together, the last 4 whatever they hold, and one of which a part still runs (`crates/furb-daemon/src/tidy.rs`; 85; none kept 30: nobody finds a fault afterwards).
-- **A home that was moved or deleted** ends its daemon, and the next start serves what stands there (88; to write its log out again 40).
 - **A path that is no regular file** is refused by name (90; a time limit 50: the thread of a pipe never comes back).
-- **A line that asks for nothing known** is refused with what is wrong in it, and an unknown field beside a known one costs nothing (88; silence 10).
-- **Who may read**: the home has the mode 0700. `sessions` alone had 90 and the whole home 55, since a person can name any folder as his home.

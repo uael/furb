@@ -2693,6 +2693,23 @@ see Ended
 holds ! kill -0 $(cat pid)'''
 
 [light]
+packed = '''core | What a session no longer has in front of it takes little room on the disk, in its log and in its second copy, and he still finds each word of it and goes back there
+$ yes "The blue door is open" | head -c 3000000 > one.txt; yes "The red door is shut" | head -c 3000000 > two.txt; furb begin old; furb run old 'print(len(await read("one.txt")) + len(await read("two.txt")), "read"); say("The key is under the mat")'; furb log old > ../was; furb run old 'clear()'; furb run old 'print("anew" + " it is", "under" + " the mat" in str(transcript))'
+see 6000000 read
+see anew it is False
+holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h/index "select sum(busy) from session where name = 'old'")" = 0
+$ kill -9 $DAEMON; sqlite3 -cmd ".timeout 9000" ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'old'"; furb sessions > /dev/null
+holds/40 test "$(sqlite3 ../h/index "select count(*) from note where who = 'packed'")" = 1
+$ find ../h/sessions/*/log ../h/spares/* -size +2000k | wc -l; furb log old | head -c $(wc -c < ../was) | cmp - ../was && echo no word less; furb run old 'print("found", len(await past("red door is shut")) > 9)'
+see 0
+see no word less
+see found True
+$ row=$(furb log old --last 900 | grep 'began run.*clear()' | awk '{print $1}'); (echo '{"key": "b1", "do": "back", "in": "old", "row": '$row'}'; sleep 1) | furb link > ../said; furb run old 'print("back", "under" + " the mat" in str(transcript))'
+see back True
+kill daemon
+$ for log in ../h/sessions/*/log; do sqlite3 $log "update pack set said = cast(substr(said, 1, 50) || zeroblob(20) || substr(said, 71) as blob)"; done; furb log old --last 900 2>&1 | grep -o "is damaged where it holds what was said before an earlier cut"
+see is damaged where it holds
+'''
 hung = '''core | A project, a worktree or a kit on a disk that answers no more holds up nobody else, as furb runs or begins, and is named
 said Hello
 $ git init -q && $GIT.c commit -q --allow-empty -m a && mkdir -p ../h2/shop/.furb && git worktree add -q ../h2/tree; cd ../h2; for n in mine link its late; do mkdir $n; echo 'default = true' > $n/kit.toml; echo "def $n(): return 'it is on'" > $n/agent.py; touch -t 202601010000 $n; done; mv late ..; echo 'name = "other"' >> link/kit.toml; mkdir -p ../q/.furb; cd shop; furb begin shop; furb begin tree --in ../tree; furb begin q --in ../../q
@@ -5146,7 +5163,12 @@ in two: run await bash('echo x > $TMPDIR/left')\nsay('kept words')
 holds ls ../h/sessions/*/tmp/left
 holds/60 ! furb sessions | grep two
 holds/40 ! lsof $TWO/log
-$ sqlite3 ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"
+$ ls $TWO/heap && sqlite3 ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'two'"
+see heap
+kill daemon
+holds/40 ! ls $TWO/heap
+$ sqlite3 ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"; ls ../h/sessions/*/tmp/left
+see tmp/left
 kill daemon
 holds/40 ! ls ../h/sessions/*/tmp/left
 $ furb log two

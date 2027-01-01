@@ -344,7 +344,11 @@ impl Log {
     found.map(|(pack, at, size)| Ok((pack, usize::try_from(at)?, usize::try_from(size)?))).transpose()
   }
 
-  fn unpacks(&self, pack: i64) -> Result<Vec<u8>> { Ok(self.asks("select said from pack where one = ?")?.query_row([pack], |r| Ok(zstd::decode_all(r.get_ref(0)?.as_blob()?)))??) }
+  /// What a pack holds. SQLite sees no wrong byte within a value, so the pack itself says so, and all else of the log goes on.
+  fn unpacks(&self, pack: i64) -> Result<Vec<u8>> {
+    let all = self.asks("select said from pack where one = ?")?.query_row([pack], |r| Ok(zstd::decode_all(r.get_ref(0)?.as_blob()?)))?;
+    all.map_err(|why| Fault(format!("{} is damaged where it holds what was said before an earlier cut, in pack {pack}: {why}. The session itself goes on", self.path.display())))
+  }
 
   /// The words of a row with each text that stands apart. All else gives them so, but for a row `begin`, since nobody reads what crossed.
   pub fn whole(&self, said: Vec<Value>) -> Result<Vec<Value>> {
@@ -482,6 +486,7 @@ pub fn packs(path: &Path) -> Result<bool> {
   let mut small = zstd::bulk::Compressor::new(3)?;
   small.long_distance_matching(true)?;
   small.window_log(27)?;
+  small.include_checksum(true)?;
   let said = small.compress(&pack.all)?;
   let to = Transaction::new_unchecked(&log.db, TransactionBehavior::Immediate)?;
   to.execute("insert into pack(said) values(?)", [said])?;

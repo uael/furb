@@ -95,7 +95,7 @@ pub fn serve(place: Place) -> Result<()> {
   }, |_| ());
   let cores = thread::available_parallelism().map_or(4, usize::from);
   let one = |name| Pool::new(name, 1, 0);
-  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), stops: one("stop"), starts: one("start"), logins: Arc::default() };
+  let shell = Shell { left: jobs::guards(&site, says.clone()), site, says, steps: Pool::new("step", (cores / 2).max(2), MOST), reads: Pool::new("look", 4, 0), asks: Pool::new("ask", 8, 2), sets: one("set"), spares: one("spare"), packs: one("pack"), stops: one("stop"), starts: one("start"), logins: Arc::default() };
   let mut mouths = BTreeMap::<u64, Mouth>::new();
   let mut ways = BTreeMap::<u64, Sender<Line>>::new();
   loop {
@@ -195,6 +195,7 @@ struct Shell {
   /// Settings: no change takes another one away.
   sets: Pool,
   spares: Pool,
+  packs: Pool,
   /// Stops and pauses, in their order. They wait for the disk, and for a reply that begins anew.
   stops: Pool,
   /// What gets a thread of its own, for which it can have to wait.
@@ -324,9 +325,11 @@ impl Shell {
           }
         });
       }
-      Act::Tidy { info, stand, over } => {
-        self.spares.does(&info.id.clone(), false, move || {
-          match tidy::session(&site, &info, &stand, over) {
+      Act::Tidy { info, stand, away } => {
+        // To weigh what an agent keeps can take minutes: no second copy waits for it, nor a session that is away and opens again after this.
+        let pool = if away.is_some() { &self.spares } else { &self.packs };
+        pool.does(&info.id.clone(), false, move || {
+          match tidy::session(&site, &info, &stand, away) {
             Ok(new) if new.is_empty() => {}
             Ok(new) => {
               let text = format!("These in your $TMPDIR are large, or nobody used them for 7 days: {}. Delete what you need no more. What nobody changes goes by itself, so `touch` what you only read", new.join(", "));
@@ -334,11 +337,12 @@ impl Shell {
             }
             Err(why) => note(&format!("what {} left could not be taken away: {why}", info.id)),
           }
-          if over {
+          if away.is_some() {
             say(Happened::Rested { id: info.id });
           }
         });
       }
+      Act::Pack(all) => self.packs.does("", false, move || site.packs(all)),
       Act::Put(info, born) => site.index().put(&info, born.as_deref())?,
       Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
       Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,

@@ -25,7 +25,6 @@ What a person can do, an agent can do, and the other way round. Of three lists, 
 | Option | Weight | Why |
 |---|---|---|
 | **An action is one Python function, and a command is another way to call it** | 92 | `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help. |
-| Two lists, and a check that compares them | 55 | Each action is written twice, and the check comes after the fault. |
 
 - `/stop reply12` calls `stop("reply12")`, and `/fork reader model=opus` calls `fork("reader", model="opus")`. A word takes the type that the
   signature gives, and the last text takes the rest of the line, so `/bash cargo test` needs no quotes. `/run` takes any Python.
@@ -33,10 +32,8 @@ What a person can do, an agent can do, and the other way round. Of three lists, 
   woken by it.
 - A kit adds one by naming it in `COMMANDS`. A key, a button and an entry of a menu name that function too, so the window can do nothing
   that has no name.
-- An agent can open, arrange and change a window as a person can. One thing stays apart: nobody speaks in the name of another, so what an agent
-  does is signed by the agent.
+- Nobody speaks in the name of another: what an agent does to a window is signed by the agent.
 - What a command left to run belongs to its person to the end: he is told each end under the name of the command, and it wakes no model, which reads it in its next turn. 93, against the room as its owner (10): each background command of a person then paid for a reply.
-- What a person types after a name reaches the argument that it means. Each argument takes one word, and the last one all that is left (`words` in `crates/furb-client/widgets/window.py`). The `check.py` of a kit plays what its lines mean, as `/watch("ls")` in `check/kit.py`.
 
 A function with no first line is a fault, since a person could not be offered it. A word with no type takes the type of its default, else a text.
 
@@ -106,12 +103,8 @@ A right to speak is worth the account of the owner, since an agent does what it 
 | Who makes a name | The first one of a folder stays `main`, by which people and agents say it. A further one gets its name from its own agent, by the kit `agents`, as soon as the words of a person name some work. Until then it is called `main2` or the next number, and his first words stand apart in `first` | 88: no request more, and none that a limit stops. `main` stays by 86: one that was renamed after a small question was gone for its person. A cheap model beside the first reply (70). |
 | How a folder that moved finds its sessions | The index notes the number of the folder of each project on the disk (`mark` in `crates/furb-daemon/src/site.rs`), and a project whose folder is gone goes on where that number stands now | 82. A file in the folder of the project (45): furb writes nothing there unasked |
 | What a removed session leaves | Nothing: one rename to a name that no start takes for a session, and from there the trash of the system | 92. Copy and delete (35): a kill leaves two halves |
-| Whether an open window brings back what was ended | No. An ended session opens again by a word to it alone | 90. As after a crash (0): nothing with an open window could be ended or removed |
 
 | What happens | What holds |
 |---|---|
-| A kill in the middle of a removal | The folder stands whole, or it has the name that ends with `.gone`, which the next start brings into the trash (`sweep` in `crates/furb-daemon/src/site.rs`) |
-| Somebody opens it while it is removed | It is taken away once no thread has it (`leaves` in `crates/furb-daemon/src/core.rs`), and each face hears `Told::Removed`. For a lock on a file that can go: who takes it compares its number on the disk with that of its path, and tries anew when they differ |
 | `pause` of an ended or silent one | It is refused: its work would go on at the next opening, and he believes that it is paused |
-| A daemon hangs | `furb repair` ends it by its process, since that asks no socket (`takes` of `furb-machine`), and commands and replies go on |
 | A name that two sessions have | In one worktree the second gets a number. In two worktrees, as those of two crews, or in two projects it is allowed, and the list and the window show the folder behind it. `kits@old/app` has as much of its path as tells two alike apart. A name that fits both reaches nobody, and who said it reads these two (90; the newest one 0: words went to the other project in silence) |

@@ -119,8 +119,10 @@ pub(crate) enum Act {
   Watch { all: Vec<Info>, projects: BTreeMap<String, PathBuf> },
   Settings(Info),
   Spare(String),
-  /// Takes away what a session left on the disk for no use. Of one that is `over`, which no thread has meanwhile, its log alone stays.
-  Tidy { info: Info, stand: Stand, over: bool },
+  /// Takes away what a session left on the disk for no use. Of one that is `away` for so many seconds no thread has anything meanwhile.
+  Tidy { info: Info, stand: Stand, away: Option<f64> },
+  /// Packs what these sessions have from before their last cut, each by its id with the row of that, and whether nobody waits for its log.
+  Pack(Vec<(String, i64, bool)>),
   Offers(f64),
   Login { face: u64, key: String, service: String, name: String },
   Types { face: u64, key: String, of: String, text: String },
@@ -619,14 +621,17 @@ impl Core {
       return;
     }
     self.tidied = now;
+    let cut = |one: &Session| Some((one.info.id.clone(), one.stand.cuts.last()?.0, one.faces.is_empty() && matches!(one.phase, Phase::Away) && now > one.stand.at + HOUR));
+    let packs = self.sessions.values().filter_map(cut).collect();
     for one in self.sessions.values_mut() {
-      let over = one.away() && now > one.stand.at + DAY && matches!(one.phase, Phase::Away);
-      if over {
+      let away = Some(now - one.stand.at).filter(|since| *since > HOUR && one.away() && matches!(one.phase, Phase::Away));
+      if away.is_some() {
         one.phase = Phase::Busy(None);
       }
       // A kill can come between its log and its second copy.
-      self.acts.extend([Act::Spare(one.info.id.clone()), Act::Tidy { info: one.info.clone(), stand: one.stand.clone(), over }]);
+      self.acts.extend([Act::Spare(one.info.id.clone()), Act::Tidy { info: one.info.clone(), stand: one.stand.clone(), away }]);
     }
+    self.acts.push(Act::Pack(packs));
   }
 
   /// Tells each face of the owner what is wrong with furb itself and in the project of each session that it follows, when that changed.

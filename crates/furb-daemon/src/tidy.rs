@@ -37,9 +37,10 @@ fn sums(own: &fs::Metadata, below: impl Iterator<Item = (u64, SystemTime)>) -> (
 
 fn goes(path: &Path) -> Result<()> { there(if path.is_dir() && !path.is_symlink() { fs::remove_dir_all(path) } else { fs::remove_file(path) }).map(drop).at(path) }
 
-/// Takes away what a session has no use for, and names what goes tomorrow. Of one that is `over` its log stays, which brings all back.
-pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Result<Vec<String>> {
-  let own = site.folder(&info.id);
+/// Takes away what a session has no use for, and names what goes tomorrow. Of one that is away its saved memory goes, and after a day all but
+/// its log, which brings all back.
+pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, away: Option<f64>) -> Result<Vec<String>> {
+  let (own, over) = (site.folder(&info.id), away.is_some_and(|since| since > DAY.as_secs_f64()));
   let past = |call: Option<&OsStr>| row_of(call?.to_str()?).filter(|row| *row <= stand.row && !stand.open.contains_key(row));
   // One that a kill left half gone stands there by its last name.
   let mut jobs: Vec<(i64, PathBuf)> = inside(&own.join("jobs")).into_iter().filter(|path| path.is_dir()).filter_map(|path| Some((past(path.file_stem())?, path))).collect();
@@ -59,16 +60,17 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, over: bool) -> Re
   }
   // What a write noted is of no use once its agent heard of it.
   inside(&own.join("writes")).iter().filter(|note| past(note.file_stem()).is_some()).try_for_each(|note| goes(note))?;
-  if over {
-    site.fells(info)?;
+  if away.is_some() {
+    goes(&own.join("heap"))?;
   }
   if over {
-    return ["tmp", "heap", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name))).map(|()| Vec::new());
+    site.fells(info)?;
+    ["tmp", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name)))?;
   }
   // To weigh a clone with its build takes seconds of the processor, and a daemon can start many times in an hour.
   let (list, now) = (own.join("going"), SystemTime::now());
   let walked = fs::metadata(&list).and_then(|list| list.modified()).is_ok_and(|at| now.duration_since(at).is_ok_and(|since| since < WALKED));
-  if walked || !own.join("tmp").is_dir() {
+  if away.is_some() || walked || !own.join("tmp").is_dir() {
     return Ok(Vec::new());
   }
   let new = unused(&own, now)?;

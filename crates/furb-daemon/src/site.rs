@@ -1,6 +1,6 @@
 //! What all sessions of a person share: his folders, the texts of furb, his kits, and the index of his sessions.
 
-use crate::{before, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside, trees::BEGAN, work::unended};
+use crate::{before, note, pool::held, core::{Limits, Watched}, kits::{Offers, runs}, settings::{self, Joined}, stand::Stand, tidy::inside, trees::BEGAN, work::unended};
 use furb_agent::Interpreter;
 use furb_log::{Entry, Log};
 use furb_machine::{At as _, Fault, Result, aside, files::{self, Places, digest, there}, job};
@@ -23,6 +23,8 @@ const OWNER: &str = "owner";
 const ASKED: &str = "asked";
 /// Under this name the index keeps each folder of the setting `spare` that stood there.
 const SPARE: &str = "spare";
+/// Under this name it keeps for each session, by a dot and its id, the row of the cut before which all is packed.
+const PACKED: &str = "packed";
 /// So often in a row the daemon can end while one opens, and the next one still opens it at once.
 pub(crate) const TWICE: u32 = 2;
 /// So long a folder may take to answer. No answer counts for the next act, since a disk can go away in between.
@@ -238,6 +240,28 @@ impl Site {
       None => self.mended("spare"),
     }
   }
+
+  /// Packs what these sessions said before their last cut, in the log and in the second copy. Once all of it is packed and nobody waits for
+  /// the log, which holds up who writes there, the disk gets the room, and the index notes the row of that cut.
+  pub(crate) fn packs(&self, all: Vec<(String, i64, bool)>) {
+    let packed = self.index().notes(PACKED).unwrap_or_default();
+    for (id, cut, rests) in all.into_iter().filter(|(id, cut, _)| packed.get(&format!(".{id}")) != Some(&(*cut).into())) {
+      let log = self.folder(&id).join("log");
+      let one = || -> Result<()> {
+        while furb_log::packs(&log)? {}
+        if rests {
+          self.spares(&id)?;
+          [&log, &self.spare(&id)].into_iter().try_for_each(|path| furb_log::shrinks(path))?;
+          self.index().note(PACKED, &format!(".{id}"), &cut.into())?;
+        }
+        Ok(())
+      };
+      if let Err(why) = one() && log.exists() {
+        note(&format!("the past of {id} could not be packed: {why}"));
+      }
+    }
+  }
+
   pub(crate) fn faults(&self) -> Vec<Wrong> { held(&self.faults).0.values().cloned().collect() }
   /// Says what is wrong with furb until [`Site::mended`] takes it back by the same name.
   pub(crate) fn tells(&self, name: &str, stops: bool, says: String, why: String) {
