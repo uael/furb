@@ -23,7 +23,7 @@ cd my-project
 furb
 ```
 
-The first start asks for an account, and `/onboard` goes through models and kits as well. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
+The first start asks for an account, and `/onboard` goes through models and kits (its extensions) as well. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog one at a time and runs the tests after each. A table shows the old and the new version of each package, and why express 5, js-yaml 5 and marked 18 were left out."></picture>
 
@@ -34,14 +34,14 @@ The first start asks for an account, and `/onboard` goes through models and kits
 - `/remote` to follow a session from your phone, over Tailscale
 - Tests and builds keep running if furb is closed, updated or crashes
 - [Skills written in Python](#skills-as-functions), next to the usual Markdown ones
-- 43% cheaper than Codex in [the benchmark](#benchmark), about level with Pi
+- 43% cheaper than Codex over the ten requests of [the benchmark](#benchmark), about level with Pi
 - `/import` if you're coming from Claude Code, Codex or Pi (hooks and permission rules don't come along)
 - [Kits](docs/kits.md) for MCP, a browser, voice input
 - New panels and commands on request, written by furb and loaded into the open window
 
 ## Why Python
 
-Say you ask it to update your dependencies one at a time and to skip whatever breaks the tests. What the model sends back, and what furb starts running before the last line has arrived, is more or less this:
+Say you ask it to update your dependencies one at a time and to skip whatever breaks the tests. In furb the model writes the loop. This is more or less what it sends back, and furb starts running it before the last line has arrived:
 
 ```python
 held_back = {}
@@ -53,7 +53,7 @@ for name, version in package["dependencies"].items():
         held_back[name] = r
 ```
 
-In the recording above, which is a small blog, that left out express 5, js-yaml 5 and marked 18. (The program there also gave each of them a second try with an older version, which is cut here.) `held_back` still has the npm output of all three in it when you ask for an issue about each of them, even if you restarted furb in between.
+In the recording above, which is a small blog, that left out express 5, js-yaml 5 and marked 18. (The program there also gave each of them a second try with an older version, which is cut here.) Close the laptop, come back tomorrow and ask for an issue about each of them: `held_back` still has the npm output of all three in it.
 
 `ask` puts a question to a model and returns the type you pass in. With a changelog at hand, the loop above could also do this:
 
@@ -66,7 +66,7 @@ Each statement runs as soon as it's complete. If one fails, the rest of the prog
 
 ## Skills as functions
 
-A skill is usually a page of text: write a failing test, then the code, go back if it's still red. Whether the model sticks to that is up to the model. furb reads such skills too, but you can also write one as a function. Here is test-driven development:
+A skill is usually a page of text: write a failing test, then the code, go back if it's still red. That's a loop in English, and whether the model sticks to it is up to the model. furb reads such skills too, but you can also write one as a function. Here is test-driven development:
 
 ```python
 async def tdd(want, test="", most=5):
@@ -112,7 +112,7 @@ furb run shop 'await tdd("A discount never brings a price below zero")'
 > [!WARNING]
 > furb runs what the model writes and doesn't ask first. Commit your work before you start.
 
-A container gives it a single folder and nothing else of your computer:
+In a container it gets a single folder of your disk, and still has the network:
 
 ```sh
 docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
