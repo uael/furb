@@ -39,7 +39,7 @@ def puts(name, value):
   takes(KEPT / name, lambda new: new.write_text(json.dumps(value)))
 def takes(at, makes):
   """A file or a link comes whole in the place of the older one, also from two writers at once or when the power goes."""
-  new = at.with_name(f"{at.name}.{os.getpid()}-{threading.get_ident()}")
+  new = KEPT / f".{at.name}.{os.getpid()}-{threading.get_ident()}"  # never seen in between as one of those beside it
   new.unlink(missing_ok=True)  # one that a loss of power left
   makes(new)
   held = os.open(new, os.O_RDONLY); os.fsync(held); os.close(held)
@@ -169,9 +169,7 @@ def tells(at):
   return {"machine": at.name, "why": "", **got}
 def lays(at, said, may):
   at.parent.mkdir(0o700, True, True)
-  new = at.parent.parent / f".{at.name}.new"  # never seen in between as one of them
-  with open(os.open(new, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, may), "w") as out: out.write(said)
-  new.replace(at)
+  takes(at, lambda new: (new.touch(may), new.write_text(said)))
 def nears(port):
   """The computers of his network that he did not add: `url` where /remote is on."""
   got = status()
