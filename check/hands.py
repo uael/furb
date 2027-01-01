@@ -400,13 +400,14 @@ def says_why(hand):
   h.state(does="halted", why=why).shows("out of ~/h", no=["What should we work on"])
   h = hand().step(["lost", why]).rest(3).sees("out of ~/h", no=["Loading"])
 
-@law((Input, 'max(p["born"], after * (', 'max(p["born"], 0 * ('), (Input, ' and not (own and own["at"] > after)'), (Input, 'if [b] == now_[-1:]', 'if 0'), (Input, "if isinstance(d[k], str)", "if 0"), (Input, 'new["later"] = ', '_ = '), (Input, '(ends_ := new["draft"]["over"]) and all(', 'all('))
+@law((Input, 'max(p["born"], after * (', 'max(p["born"], 0 * ('), (Input, ' and not (own and own["at"] > after)'), (Input, 'if [b] == now_[-1:]', 'if 0'), (Input, "if isinstance(d[k], str)", "if 0"), (Input, 'new["later"] = ', '_ = '), (Input, '(ends_ := new["draft"]["over"]) and all(', 'all('), (Input, "(line := line_(at or to, p or q)) not in [*said, *theirs]: lost.append(line)", "0: pass"))
 def elsewhere(hand):
   """In a window stands the draft that he began after his last act there, also over an older line that he looks at, and the other waits one key up. An empty input takes each. A draft of furb 0.5.0 stands as he left it."""
   tells = lambda one, *to: [x.told(notes=json.loads(json.dumps(one.notes))) for x in to]
   h, n, o = hand(), hand(), hand(); h.types("first").rest(); tells(h, o); assert o.draft == "first"
   n.now = h.now; n.types("mine").rest(); h.now = n.now; tells(h, n); assert n.draft == "mine"; tells(n, h); assert h.draft == "mine"
   for one in h, n: one.key("up"); assert one.draft == "first", one.draft
+  h, n = hand(), hand(); h.types("plan").rest(); n.now = h.now; [n.sends(f"m{k}").rest() for k in range(20)]; h.now = n.now; tells(n, h); assert not h.draft and h.key("up").draft == "plan", h.draft  # one older than all that is known of ends
   h, n, o = hand(), hand(), hand(); o.types("early").rest(); h.now = o.now; h.types("old").key("ctrl+c", "up").rest(); tells(o, h); assert h.draft == "old"; h.key("down"); assert h.draft == "early", h.draft
   h.types("?").rest(); o.now = h.now; o.key("ctrl+u").types("another").rest(); h.now = o.now; h.key("left"); tells(o, h); assert h.draft == "early?" and h.key("up").draft == "another"
   h, n = hand(), hand(); h.types("old").key("ctrl+c", "up").rest(); n.now = h.now; n.types("late").rest(); tells(n, h); assert h.draft == "late"

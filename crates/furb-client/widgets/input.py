@@ -107,7 +107,9 @@ def meets(mine, other, after=0):
         if not holds(p, less): lost.append(line_(at, less))
       elif ahead: p = q
       p = {**p, "by": by, "at": last}
-    elif ended(o if p else d, b, (p or q)["by"]): continue  # sent or taken away there, or here
+    elif ended(there_ := o if p else d, b, (p or q)["by"]):  # sent or taken away there, or here. How one before all that it holds ended nobody knows
+      if b not in there_["over"] and (line := line_(at or to, p or q)) not in [*said, *theirs]: lost.append(line)
+      continue
     made[at or to].append({k: (p or q)[k] for k in PIECE})
   for at in sorted(made, key=lambda at: at == here):  # one place holds one: here the one that he began after his last act, else the newest
     those = sorted(made[at], key=lambda p: max(p["born"], after * (at == here and had.get(str(p["born"]), [0])[0] == at))); made[at] = None
