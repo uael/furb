@@ -257,8 +257,9 @@ def summed(those, most=90, own=""):
   for (verb, thing), some in sorted(sorts.items(), key=lambda s: s[0][0] not in ("Decided for you", "You answered", "Changed", "Could not change")):  # what he has to look at stands before what was only read
     of_ = {file_of(b): b for b in some} if thing == "file" else dict(enumerate(some))
     if thing == "file" and len(of_) < 4:
-      ends_ = [basename(path.rstrip("/")) for path in of_]
-      words_ = [(f"{verb} ", "dim"), *comma(altered_in(own, of_[path], named(end_ if ends_.count(end_) < 2 else "/".join(path.split("/")[-2:]), lit=some[0].kind == "write", sign=False) + lines_changed([b for b in some if b.kind == "write" and file_of(b) == path])) for path, end_ in zip(of_, ends_))]
+      tail = lambda path, n: "/".join(path.rstrip("/").split("/")[-n:])
+      names_ = [next(end_ for n in itertools.count(1) if [tail(each, n) for each in of_].count(end_ := tail(path, n)) < 2) for path in of_]  # with as many folders as tell it from the others
+      words_ = [(f"{verb} ", "dim"), *comma(altered_in(own, of_[path], named(end_, lit=some[0].kind == "write", sign=False) + lines_changed([b for b in some if b.kind == "write" and file_of(b) == path])) for path, end_ in zip(of_, names_))]
     elif thing == "answer": words_ = [(f"{verb}  ", "dim"), (", ".join(short((for_him(b) or [(told(b.value),)])[0][0], 30) for b in some), "")]
     elif thing in ("question", "agent"): words_ = [(f"{verb} ", "dim"), *([(many(len(all_), "agent"), "dim")] if len(all_ := {*map(agent_of, some)}) > 1 and all(all_) else whom(map(helper, some)))]
     elif some[0].kind == "look" and some[1:]: words_ = [(f"{verb} {', '.join(dict.fromkeys(b.what for b in some))}", "dim")]
@@ -294,29 +295,29 @@ def purpose(those, most=60):
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """What the work was for, and in grey the words of its row. Room goes to the name of each file, the folder that tells two of one name apart, the lines that came and went, what else ran, then the other folders."""
+  """What the work was for, and in grey the words of its row, as many as fit. Room goes to the name of each file with the folder that tells two of one name apart, the lines that came and went, what else ran, then the other folders."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
   if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - measured(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
-  texts_, least_, twins_, folders_ = [p[0] for p in words_], {}, [], []
-  for k, said in enumerate(texts_):
-    file_ = said[-1:] == "/" and letters(words_[k + 1:k + 2])[:1] not in ("", " ", ",")
-    if re.search("://" if file_ else " |://", said) or said[-1:] != "/" or len(said) < 3: continue
-    folders_.append((k, said, *["…" + said[m.start():] for m in re.finditer("/(?=.)", said)])); last_ = folders_[-1][-1]
-    least_[k] = "…/" if file_ else last_; twins_ += [(k, last_)] * (file_ and texts_.count(texts_[k + 1]) > 1)
-  counts_ = [k for k, said in enumerate(texts_) if re.match(r" [+−]\d", said)]
-  end_ = counts_[-1] + 1 if counts_ else max(least_, default=-2) + 2
-  names_, rest_ = ([p for k, p in enumerate(words_) if (k >= end_) == n and k not in least_ and k not in counts_] for n in (0, 1))
-  parts_ = [*least_.items(), ("name", names_)]
-  for more_ in [*twins_, *[(-k, words_[k:k + 1 + (k + 1 in counts_)]) for k in counts_ if k - 1 not in counts_], *[("rest", rest_)] * bool(rest_)], folders_:
-    if (shown := in_room(room, *parts_))["name"] and shown.get("rest", 1): parts_ += more_  # behind one that is cut nothing takes its room
-  shown = in_room(room, *parts_)
-  if twins_ and len({letters(shown[k]) for k, _ in twins_}) < len({said for _, said in twins_}): (k, last_), (end_, _) = twins_[:2]; return purposed([*words_[:k], (last_ + words_[k + 1][0], *words_[k + 1][1:]), *words_[k + 2:end_ - 1], (" …", "dim")], [], room)  # two that read the same name neither
-  words_ = [(letters(shown[k]) or least_[k], *p[1:]) if k in least_ else p for k, p in enumerate(words_) if k not in counts_ or shown.get(-k) or shown.get(1 - k)]
-  made_, at, whole_ = [], 0, measured(words_)
-  for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and said[1:2] not in "+−" and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * ((at + 2 <= room or k > end_) and not letters(made_).endswith("…")), "faint")]  # with no room for the mark the painter cuts a command, and no name
-    made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += measured(said)
-  return made_
+  groups, often, is_count = [], collections.Counter(p[0] for p in words_), re.compile(r" [+−]\d").match
+  for k, (said, look_, *on_) in enumerate(words_): groups += [[]] * (not k or said[:2] == ", "); groups[-1].append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_))
+  def made(group, cut=99, all_=True):
+    """These words with their folders cut so far, and with the lines or none. One that tells two files apart stands whole."""
+    got = []
+    for (said, *how), (after, *_) in zip(group, [*group[1:], ("",)]):
+      file_ = after[:1] not in ("", " ")
+      if said[-1:] == "/" and len(said) > 2 and often[after] < 2 and not re.search("://" if file_ else " |://", said):
+        ends_ = [said, *["…" + said[m.start():] for m in re.finditer("/(?=.)", said)]]; said = "…/" if cut == 99 and file_ else ends_[min(cut, len(ends_) - 1)]
+      got += [(said, *how)] * (all_ or not is_count(said))
+    return got
+  end_ = max((n for n, group in enumerate(groups, 1) if any(is_count(p[0]) for p in group)), default=0)
+  for n in range(len(groups), 0, -1):
+    for all_ in (True, False)[:1 + (n <= end_)]:  # what else ran takes no lines away
+      some, (first, *more_) = groups[:n], groups[n - 1]
+      shown = in_room(room, *[(k, made(group, 99, all_)) for k, group in enumerate(some)], *[(n - 1, fitting(*first, least=10))] * (not more_), ("more", (" …" * (n < len(groups)), "faint")), *[(k, *[made(group, cut, all_) for cut in range(9)]) for k, group in enumerate(some)])
+      if all(shown[k] for k in range(n)):
+        made_ = [p for k in range(n) for p in shown[k]]
+        return [*made_, *(shown["more"] or [(" …", "faint")] * (not more_)) * (made_[-1][0][-1:] != "…")]  # with no room for the mark the painter cuts a command, and no name
+  return made(groups[0], 99, False) if groups else []
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")
 FAILS = re.compile(r"(?i)(?<!\b0 )(?<!\bno )(?<!/)\b(?:failed|failures?|errors?)\b(?!/|[.-]\w|[:=] ?0\b)")
 def outcome(those):

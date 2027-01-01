@@ -193,20 +193,15 @@ class Projects(Sheet):
     near_ = "" if self.sought[:1] in "/~." else homed(rooted()).rpartition("/")[0] + "/"  # a name means a folder beside this one
     typed_ = [path[:-1].replace("~", me.home, 1) for path in self.sought and given("paths", word=near_ + self.sought, folders=True) or []]
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
-@draws("place")
-def _(below, room_):
-  """Where and with what a session with no word yet works. The folder gets the room that is left."""
+def works_where():
+  """For the row of the input, where and with what a session with no word yet works. The folder that he chose a machine for goes before the kits, and before these what a key brings."""
   if not fresh(): return []
   goes_ = view.id in moving; far_ = moving[view.id] if goes_ else in_view().get("at", "")
-  on_, machine_ = sum(bool(k["on"]) for k in me.kits.values()), far_ or own_machine()
-  own_, word_ = project_name(view.talk.state), lambda said, name, look_="": [("  ", ""), (said, look_, f"view {name}"), (" ▾", "faint", f"view {name}")]
-  lit_, name_ = "ember" + " glow" * setting("motion", True) if goes_ else "", view.talk.name.removesuffix(f"@{far_}")
-  parts_ = [("machine", max(4, min(16, room_ - 8 - min(6, measured(own_)))), machine_, "machines", lit_)] * bool(far_ or setting("machines")) + [("folder", 6, own_, "projects"), *[("session", 12, name_, "sessions")] * (me.width >= 84)]
-  least_ = [(part, word_(short(said, least), *more)) for part, least, said, *more in parts_]; spare_ = measured(quiet(99)) - measured(quiet(0)); at = 2 if parts_[0][0] == "machine" else bool(spare_)  # the folder that he chose a machine for goes before the kits, and before these what a key at the end of the row brings
-  shown = in_room(room_, *least_[:at], ("kits", lambda left: word_(many(on_, "kit"), "kits") * (measured(word_(many(on_, "kit"), "kits")) + spare_ <= left)), *least_[at:], *[(part, lambda left, said=said, least=least, more=more: word_(short(said, max(least, left - 4 - spare_)), *more)) for part, least, said, *more in parts_])
-  return [p for name in ("machine", "folder", "session", "kits") for p in shown.get(name, [])]
-
-
+  one_ = lambda name, said, least=1, most=999, look_="": (name, fitting(said, look_, f"view {name}", least=least, most=most, pre="  ", post=(" ▾", "faint", f"view {name}")))
+  machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember" + " glow" * setting("motion", True) if goes_ else "")] * bool(far_ or setting("machines"))
+  folder_, kits_ = lambda most=999: one_("projects", project_name(view.talk.state), 6, most), one_("kits", many(sum(bool(k["on"]) for k in me.kits.values()), "kit"), 999)
+  session_ = lambda most=999: [one_("sessions", view.talk.name.removesuffix(f"@{far_}"), 12, most)] * (me.width >= 84)
+  return [*[kits_] * (not (quiet() or machine_())), *machine_(4), folder_(6), *machine_(16), ("quiet", quiet()), kits_, *session_(12), *machine_(), folder_(), *session_()]
 class History(Sheet):
   title, empty, slash, hint, began = "Messages", "You haven't sent anything in this project yet", True, "Search what you sent in this project", ""  # began: what his draft held. It goes when nothing that he sent does
   def found(self):
@@ -316,13 +311,12 @@ class Model(Finds):
         made.append(item("", [(group, "dim"), (f"  {', '.join(f for f in facts_of(m) if f in shared)}", "faint")]))
       if me.parts: made.append(self.in_app(m)); continue
       lit, name = m["name"] == at, called(m)
-      bar_ = self.bar(m, lit, room_ - (0 if slim else measured(name)) - 4)
-      wide = room_ - 4 if slim else broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)  # a narrow window has the levels of each below its name, so none moves as they open
-      told_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared])
-      now_, left_ = "current  " * (m["name"] == now[0]), room_ - (2 if slim and m.get("why") else wide * (not slim) + measured(bar_) + 4)
-      beside = "  current" * bool(now_ and not slim and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else
-      name_ = lettered(tailed(name, wide - 2), self.sought.strip(), "", "")
-      made += item(m["name"], [*name_, (beside, "accent"), (" " * (wide - measured(name_) - len(beside)), "fills"), (now_ * (not slim and left_ > 8), "accent"), *bar_ * slim, ("  ", ""), *in_room((left_ - len(now_)) * (left_ > 15), ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[lambda left: (short(told_, max(1, left)), "dim")] * (not lit)))["facts"]], [(now_.strip(), "accent")] * bool(now_) if slim else bar_, self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),
+      told_, now_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared]), "current  " * (m["name"] == now[0])
+      bar_ = lambda left: self.bar(m, lit, left)
+      shown = in_room(room_ - 4, *[("bar", bar_(0)), ("name", fitting(name, post="  ", by=tailed))] * (not slim), ("now", (now_, "accent")), ("bar", bar_), *[("pad", cell("", broad - 2 - measured(name)))] * (not slim),
+        ("facts", *[(", ".join(facts_[:n]), "dim") for n in range(len(facts_), 0, -1)], *[fitting(told_, "dim", least=15)] * (not lit)))
+      name_ = lettered(tailed(name, room_ - 6) if slim else letters(shown["name"])[:-2], self.sought.strip(), "", "")
+      made += item(m["name"], [*name_, (" " * (room_ - 4 - measured(name_)) if slim else "  " + letters(shown["pad"]), "fills"), *(shown["bar"] if slim else shown["now"]), ("  ", ""), *shown["facts"]], [(now_.strip(), "accent")] * bool(now_) if slim else shown["bar"], self.does(m), said=told_ + " per million tokens at list price" * ("$" in told_)),  # a narrow window has the levels of each below its name, so none moves as they open
     return made + ways_ * (not self.sought.strip())
   def in_app(self, m):
     to, facts_ = READY.search(m.get("why") or ""), ", ".join(facts_of(m, self.sought.strip()))

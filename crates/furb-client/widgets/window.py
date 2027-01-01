@@ -897,13 +897,16 @@ def in_room(room, *parts):
 def way_out(*more):
   return [*more, ("   esc ", "faint", "key esc"), (icon("close")[0].strip(), icon("close")[1], "key esc")]
 
+def fitting(said, look="", *on, least=1, most=999, pre=None, post=None, by=short):
+  """A form for in_room(): a text cut to its room, and to most, between what stands before and behind it. With room for less than least of it, nothing."""
+  around = measured(pieces(pre)) + measured(pieces(post))
+  return lambda left: [*pieces(pre), [by(said, min(left - around, most)), look, *on], *pieces(post)] if said and left - around >= min(least, measured(said)) else []
 def headed(left, field, wide, *more):
   """The head of a list, so wide. What he types stands there first, and the way out, then the title, then each more that has room. A longer title is cut."""
   _, _, said, caret = field
-  left, room_ = pieces(left), wide - measured(way_out()) - 2 - measured(said) - (caret >= len(said))
-  shown = in_room(room_, ("title", [*left, ("  ", "")], lambda most: short(letters(left), max(1, most))), *enumerate(more)); told_ = [p for n in range(len(more)) for p in shown[n]]
-  right, w = pieces(way_out(*told_)), min(4 + measured(left), room_ - measured(told_) + 2)
-  return row(text(*left, left=2, right="  ", w=w, cut=True) if w > 7 else text("", w=2), field, text(*right, w=measured(right)))
+  shown = in_room(wide - measured(way_out()) - measured(said) - (caret >= len(said)), ("title", ["  ", *pieces(left), "  "], fitting(letters(pieces(left)), "bold", least=4, pre="  ", post="  "), "  "), *enumerate(more))
+  right = way_out(*[p for n in range(len(more)) for p in shown[n]])
+  return row(text(*shown["title"], w=measured(shown["title"])), field, text(*right, w=measured(right)))
 class Page(View):
   """A view in place of the talk that scrolls: body() gives its nodes from the top. show_view("Mine") opens it."""
   room, title, skip, last = True, "", 0, 1 << 30

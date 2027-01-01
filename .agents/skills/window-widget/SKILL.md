@@ -108,7 +108,7 @@ if key != cache.key: cache.key, cache.rows = key, sorted(...)
 - `below()` can be `None`, and another kit can have made it something else. Look at `below()[0]` before you go into it, and give it back untouched when it is not what you know.
 - An offer that matters is short: where the foot has no room, what a kit added goes first. A word about work stands in `top` or in `standing`.
 - To change a node inside, search it by its kind and its value, as the node `"e"` whose value is the draft, and never by its place: a new frame around the input hid the words of a kit that counted places.
-- What you add to a row takes room from it: give each part with its shorter forms to `in_room()`, what matters most first, and it says which form of each has room. Never count widths of your own.
+- What you add to a row takes room from it: give each part to `in_room()`, what matters most first, as its forms or as `fitting(said, least=, most=)`, which is cut to its room. Named again it gets more. Never count widths of your own.
 
 ## Its check
 

@@ -153,26 +153,23 @@ def says_of(s):
 def session_row(s, wide, names):
   """How it stands, its name, what it does and how long."""
   here, id, ago_ = is_here(s), s["id"], aged(s)
-  room_, pin = wide - max(3, len(ago_)) - 2, [(" ", ""), icon("rises", "faint")] if id in pinned() else []  # its time stands whole
-  name, look_ = short(told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), max(8, room_ - 2 - 2 * bool(pin))), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  first, says = min(max(names, measured([(name, look_), *pin]) + 2) + 2, room_), "" if here else says_of(s)  # the talk says that
-  if first + measured([(says, "")]) > room_: says = says.removeprefix("until ")  # a narrow list has the whole hour
-  more_ = [(says, "faint")] * bool(says) + pieces(show("session", s))
-  while more_ and measured(more_) > room_ - first < measured(more_[:-1]) + 8: more_.pop()  # a rest of three letters says nothing
+  pin, says = [(" ", ""), icon("rises", "faint")] if id in pinned() else [], "" if here else says_of(s)  # the talk says that
+  name, look_ = told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
+  room_ = wide - 4 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
+  more_ = in_room(room_ - first, ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)), *[(n, fitting(*p, least=8, by=cut_off)) for n, p in enumerate(pieces(show("session", s)))])  # a rest of three letters says nothing, and a narrow list has the whole hour
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
-  return row(text(*(shine(name, look_ or "ink") if busy(s) and begun(s) is s else [(name, look_)]), *pin, lead=sign(s), w=first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
+  return row(text(*(shine(name[0][0], look_ or "ink") if busy(s) and begun(s) is s else name[:1]), *name[1:], lead=sign(s), w=2 + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
 def heading(key_, those, shut, wide):
   """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
   title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
-  name_ = him and called(him).removesuffix(f"@{at}")
-  asks_, at = him and ("asks" if asks_now(him) else "stuck"), short(at, 16 if not shut else max(5, wide // 6))
-  taken_ = 3 + measured((asks_ or "") + at) + 2 * bool(at)
-  left_ = max(1, min(14, wide * 2 // 3 - taken_, max(5, wide - 2 - min(12, measured(title)) - taken_)))  # what ends a row gets two thirds of it at most, where the narrowest side has five signs of a name
-  says = (" ", "") if not shut else (f"  {short(name_, left_)} {asks_}", "warn", f"near {him['id']}") if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint")
-  right_ = [(f"  {at}" * bool(at), "faint"), *[says] * bool(shut or not at)]  # a long folder cuts no machine away
-  new_ = [(f"  {at}" * bool(at), "faint"), ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
-  return text((title, "" if any(map(is_here, those)) else "dim"), lead=mark_of(title, where(those[0]) if top else ""), right=right_,
+  asks_, on_ = him and (f" {'asks' if asks_now(him) else 'stuck'}"), him and ("warn", f"near {him['id']}")
+  title_, says = lambda most=999: ("title", fitting(title, "" if any(map(is_here, those)) else "dim", most=most)), lambda most=999: [("says", fitting(called(him).removesuffix(f"@{at}"), *on_, most=most, pre="  ", post=(asks_, *on_)) if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint"))] * shut
+  at_ = lambda most: ("at", fitting(at, "faint", most=most, pre="  "))
+  shown = in_room(wide - 2, *says(5), at_(5), title_(12), at_(16), *says(14), title_())
+  right_ = [*shown["at"], *shown.get("says", [(" ", "")])]
+  new_ = [*shown["at"], ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
+  return text(*shown["title"], lead=mark_of(title, where(those[0]) if top else ""), right=right_,
      cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [(" " * max(0, measured(right_) - measured(new_)), ""), *new_] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""

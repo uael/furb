@@ -839,29 +839,26 @@ def typed(below):
   mark = {"from": at[draft.start]} if picked() else {}
   if those := begins_with(): shown_, here_, mark = those[0], len(those[0]), {"from": 0}
   send_, own_ = submits(q) if q and does_ in ("answer", "words") else [], {"lead": [numbered(len(picks(q)), does_ == "words")]} if q and writes_own(q) else {}
-  way = lambda name, on_: (f"  {name}  ", "bold tab" if on_ else "dim", name.lower())
   if q and not draft.python:
     those, open_ = picks(q), does_ not in ("answer", "words")
     which = ", ".join(labelled(those[n]) for n in (those_marked(q) if is_many(q) else [stands_at(q)]) if 0 <= n < len(those)) if draft.text and does_ == "answer" else ""
-    under = text(*send_, *[] if send_ and not which and q.talk.id == view.id else (("  " * bool(send_), ""), ("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint")), right=quiet(20 * (me.width >= 60)), cut=True)
-  else: goes_ = goes_out(name, to); under = text(way("Prompt", not draft.python), way("Python", draft.python), (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), *goes_, right=quiet(beside_ways() - measured(pieces(goes_))) or pays() * (measured(pieces(goes_)) + measured(pieces(pays())) <= beside_ways()), cut=True)
+    under = text(*send_, *[] if send_ and not which and q.talk.id == view.id else (("  " * bool(send_), ""), ("runs " if does_ == "order" else "goes to " if open_ else "answers ", "dim"), (to["name"] if to else draft.text.split()[0] if does_ == "order" else name if open_ else q.talk.name or "furb", "warn"), ("  the question stays open" if open_ else f"  with “{short(which, 24)}”{' and your words' if goes_along(q).strip() else '' if named_by(q) else ', your message stays here'}" if which else "", "faint")), right=quiet(me.width >= 60), cut=True)
+  else: under = goes_out(name, to)
   return column(plate(column(edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
-  """Who gets what he types, and the `bar`. With no room for all a long name of a model is cut, then where he works goes, then what `goes` names, the first one first."""
-  (model, level), base, goes = model_now(), basename(model_now()[0]), show("frame")["goes"]
-  if view.talk.come and unsigned() and not any(is_a("reply", a) and a.code for a in view.talk.log): model = base = level = ""  # its name would say that it answers
-  base = base or "no model" * view.talk.come
+  """The row under the input: who gets what he types, with what, where he works, and what a key brings back. What matters most gets its room first, and the rest of a long name last. What `goes` names waits, the first one longest."""
+  (model, level), goes = model_now(), show("frame")["goes"]
+  if view.talk.come and unsigned() and not any(is_a("reply", a) and a.code for a in view.talk.log): model = level = ""  # its name would say that it answers
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(model and efforts())
-  name, more_, gap_ = to["name"] if to else name, show("model"), 4 if me.width >= 90 else 1  # each part begins with two more
-  answers = lambda said, more_=more_: [("  ", ""), (said or "no model yet" * view.talk.come, "" if model else "warn", "view model"), *more_]
-  who_ = lambda most: [("  to ", "dim", "others"), (short(name, max(3, most)), "bold accent" if to else "dim", "others"), (" ", "")]
-  aimed_, thinks = [("who", who_(99), who_(8), lambda left: who_(left - 6))] * bool(to), {"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ())), "effort": (level and [("  ", ""), (level, "dim", "key f3")],)}
-  thinks = [*[(name_, *thinks[name_]) for name_ in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], ("place", lambda left: show("place", left))]
-  named_ = [("who", who_(99), lambda left: who_(max(8, left - 6)))] * bool(to or name_here())
-  shown = in_room(beside_ways() - gap_ - measured(quiet(0)), *aimed_, *thinks * (not draft.python), *named_, *[("model", answers(model), answers(base), lambda left: answers(short(base, left - 2 - measured(more_))) * (left > 7))] * (not draft.python))
-  return [(" " * gap_, ""), *shown.get("who", []), *[p for part in show("frame")["bar"] for p in shown.get(part, [])], *shown.get("place", [])]
+  who_ = lambda most=999: [("who", fitting(to["name"] if to else name, "bold accent" if to else "dim", "others", least=3, most=most, pre=("  to ", "dim", "others"), post=" "))] * bool(to or name_here())
+  base, more_ = basename(model) or "no model" * view.talk.come, show("model")
+  by_ = lambda said, post="", **how: fitting(said, "" if model else "warn", "view model", pre="  ", post=post, **how)
+  thinks = {"model": [by_(base, more_, least=16, most=16), by_(base, least=4, most=16)], "effort": [level and [("  ", ""), (level, "dim", "key f3")]]}
+  shown = in_room(within() - 4, ("ways", [*[(f"  {each}  ", "bold tab" if draft.python == (each == "Python") else "dim", each.lower()) for each in ("Prompt", "Python")], (f" {keyed('ctrl+y')}", "faint", "key ctrl+y"), " " * (4 if me.width >= 90 else 1)]), ("quiet", quiet(False)), *who_(12) * bool(to),
+    *[*[(each, *thinks[each]) for each in sorted(thinks, key=lambda one: one in goes and len(goes) - goes.index(one))], *works_where()] * (not draft.python), *who_(),
+    *[("model", by_(model or "no model yet" * view.talk.come, more_, least=999), by_(base, more_, least=6))] * (not draft.python), ("quiet", quiet() or pays()))
+  return text(*[p for each in ("ways", "who", *show("frame")["bar"], "machines", "projects", "sessions", "kits") for p in shown.get(each, [])], right=shown["quiet"], cut=True)
 def name_here(): return view.talk.name if view.talk.name.removesuffix("@" + in_view().get("at", "")) != "main" or len(near()) > 1 or in_view().get("at") and not fresh() else ""  # one alone in a folder needs no name, but on another machine
-def beside_ways(): return within() - 27
 @press("others", tip="click to pick somebody else")
 def _(_):
   if not callable_(): return notice("There's no other session yet. /new starts one", "dim")
@@ -871,12 +868,12 @@ def _(_):
 def pays():
   name = known_now().get("by")
   return [(f"  account {name}", "faint", "orders /usage")] if name in [a["name"] for a in me.accounts] and me.width >= 70 and not breadth() and not draft.python else []
-def quiet(room_):
-  """What he can bring back, at the end of the row under the input: its key alone with no more room, so it takes none from who gets the message, the folder and the model."""
+def quiet(long=True):
+  """What he can bring back, at the end of the row under the input: with no room its key alone."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if before(hand.missed): return [("no match in what you sent" if draft.text else "you haven't sent anything yet", "faint")]
-  if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * (room_ >= 9)]
-  return [(" ", ""), *[("draft saved  ", "faint", "aside")] * (room_ >= 16), (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
+  if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * long]
+  return [(" ", ""), *[("draft saved  ", "faint", "aside")] * long, (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 
 @draws("standing")
 def standing(below):
@@ -911,15 +908,14 @@ def foot_words(stands_):
 def hints(keys_, stands_=(), room_=None):
   """The keys that do something now, as many as fit, and always the way out."""
   room_ = room_ or within()
-  says_ = lambda name, what, *_: [(keyed(name), ""), (f" {what}   ", "dim")]
+  says_ = lambda n, least=4, most=999: (n, fitting(keys_[n][1], "dim", least=least, most=most, pre=f"{keyed(keys_[n][0])} ", post="   "))
   parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)]
-  those = [(n, says_(*k)) for n, k in enumerate(keys_)]
   ends = [n for n, k in enumerate(keys_) if k[0] == "esc" and n == len(keys_) - 1 or k[0] == "esc esc"][::-1]
   enter_ = [n for n, k in enumerate(keys_) if k[0] == "enter"][:1] or [0] * bool(keys_)
-  shown = in_room(room_, *[(n, says_(keys_[n][0], short(keys_[n][1], 4))) for n in enter_], *[those[n] for n in ends], *[(n, those[n][1], lambda left, k=keys_[n]: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for n in enter_], ("left", left, *[[*parted[:n], ("   ", "")] for n in range(len(parted), 1, -1)], parted[:1]), *those)
-  many_ = next((n for n, _ in those if not shown[n]), len(those))  # none behind one that has no room, but what enter does, how to stop and the way out
+  shown = in_room(room_, *[says_(n, 4, 4) for n in enter_], *[says_(n, 999) for n in ends], *[says_(n) for n in enter_], ("left", left, *[[*parted[:n], "   "] for n in range(len(parted), 1, -1)], parted[:1]), *[says_(n, 999) for n in range(len(keys_))])
+  many_ = next((n for n in range(len(keys_)) if not shown[n]), len(keys_))  # none behind one that has no room, but what enter does, how to stop and the way out
   return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or n in enter_ + ends)], text(""))
 @draws("hints")
 def offered(below):
