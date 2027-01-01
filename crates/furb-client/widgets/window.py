@@ -105,8 +105,10 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   if me.parts: return framed(edge=edge, ink=style, title=pieces(title))
   side = lambda sign, on="": [[sign, style + on + " aside"]]  # ▕ touches the plate, where ┃ lets the page show between
   air = side(" " * pad)
-  if edge == "bar": return framed(before=side("▕", " on:none" * ("fill" in o)) + side(" "), after=air)
-  if edge == "level": return framed(before=[[" ", "on:none aside"], *side(" " * (pad - 1))], after=air if pad > 1 else side(""))
+  none_, in_ = [" ", "on:none aside"], side(" " * (pad - 1))
+  ends = [*in_, none_] if pad > 1 else in_  # where the bar of the feed stands
+  if edge == "bar": return framed(before=side("▕", " on:none" * ("fill" in o)) + side(" "), after=ends)
+  if edge == "level": return framed(before=[none_, *in_], after=ends)
   if edge == "none": return framed(before=air, after=air)
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)
@@ -114,7 +116,8 @@ def aired(x, fill, under=True, **o):
   """A box on its own paper, with half a row above and below, a whole one beside a bar, since no line is half as high."""
   if me.parts: return box(x, fill=fill, **o)
   ink = (fill[3:] if fill[:3] == "on:" else fill + "-air") + " aside"
-  air = lambda sign: row(*[text((" ", "on:none"), w=1)] * (o.get("edge") == "level"), text(rest=(sign, ink)))
+  in_ = int(o.get("edge") == "level")
+  air = lambda sign: text(rest=(sign, ink), left=in_, inset=in_)
   if o.get("edge") == "bar": return box(column("", x, ""), fill=fill, **o)
   return column(air("▄"), box(x, fill=fill, **o), *[air("▀")] * under, **{k: o[k] for k in ("w", "grow") if k in o})  # a row measures this one
 def edge(): return 0 if me.parts else 2  # where words with no plate begin
@@ -1007,8 +1010,7 @@ class Sheet(Page):
     if lit and left: left = [(left[0][0], f"{left[0][1]} bold", *left[0][2:]), *left[1:]]
     return text(*left, right=right, lead="  ", cut=True, fill=self.ground(i, lit), on=f"sheet {i.name}")
   def draw(self):
-    """In the place of the input, as wide as the page."""
-    return plate(self.lies(), me.theme["panel"], on="tell ground", edge="level")
+    return plate(self.lies(), me.theme["panel"], on="tell ground")
   def nothing(self): return f"no matches for “{self.sought}”" if self.sought else self.empty
   def names(self, i):
     """From where to where the name of a row stands in its pieces, of which a search lights some."""
