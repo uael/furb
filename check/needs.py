@@ -21,7 +21,7 @@ WALL = "uv run -q --with pyte python check/wall.py --since=$SINCE --part=$SHARE/
 PLAYER = re.compile(r"check/((play|door)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
 BESIDE = re.compile(r"(docs|\.agents|apps|release|check|\.github)/|kits/[\w-]+/(check\.py$|tests/)|(.*/)?(AGENTS|README|PROVIDER|needs|LICENSE)[\w.]*$|\.git")  # only a play that names its folder meets it
-SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -(?!STOP|CONT)|tests/")  # what each system does its own way. `packs` plays an install
+SYSTEM = re.compile(r"uname|pgrep|lsof|mkfifo|\b(ps|kill) -(?!STOP|CONT)")  # what each system does its own way
 
 def git(*words, stdin=None, **env):
   got = subprocess.run(["git", *words], cwd=ROOT, input=stdin, capture_output=True, text=True, env=os.environ | env)
@@ -55,9 +55,11 @@ def changed(since): return git("diff", "--name-only", "--no-renames", since, "HE
 
 def touched(since): return reached(changed(since), since=since)
 
+def on_mac(steps, paths): return bool(SYSTEM.search(steps)) or any(one.startswith(its) for its in re.findall(r"((?:kits/)?[\w-]+/)tests/", steps) for one in paths or [its])  # a browser is the same on both, so its long plays go there with their own kit
+
 def asks(paths, reach, night=False):
   """What `plan` says: each job that begins, with its machines or judges. paths(job) changed since it held, None when nobody knows, and the stories of reach(job) play."""
-  count = lambda job: sum(job == "linux" or night or bool(SYSTEM.search(steps)) for steps in reach(job).values())
+  count = lambda job: sum(job == "linux" or night or on_mac(steps, paths(job)) for steps in reach(job).values())
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
   linux = min(5, max(-(-count("linux") // 118), bool(judges)))  # the first one gives furb to a judge too

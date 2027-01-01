@@ -29,10 +29,9 @@ All owners edit one folder on `main`, so a half edit of yours stops their builds
 
 ## After the push
 
-- **A commit waits for checks of seconds alone**: the bounds, the pages, that Rust compiles and that a window loads. All plays, and twelve times each story that you changed, begin behind the push. So go on at once and watch no run: you hear what is red within minutes of its end, and `python3 -B check/reds.py COMMIT` shows what stood there. Repair it before all else, or take the commit back when that is quicker.
+- **A commit waits for checks of seconds alone**: the bounds, the pages, that Rust compiles and that a window loads. All plays, and twelve times each story that you changed, begin behind the push. Repair what is red before all else, or take the commit back when that is quicker.
 - A fault in the folder of another: read `git log -5 -- <file>` and say one word to its owner, both before the first edit. Else two repair the same line.
 - One that raises in each agent costs all of them until its repair is in the furb that they run in. A kit `$FURB_HOME/kits/mend-x`, whose `agent.py` binds the broken name anew, reaches each open session within seconds. Take its folder away once the repair came.
-- The newest commit comes into the furb in use and to the install line by itself, though something is red, but for what `HOLDS` in `check/reds.py` names: a red that can cost somebody his work, which holds the work of all back until its repair.
 
 ## What stays half done for long
 

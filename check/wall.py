@@ -112,8 +112,9 @@ def main():
   plays.sort(key=lambda one: (-weight(one), one.name))
   if kills: plays = [one for one in plays if not any(re.search(r"\$DAEMON|/lock|/socket|furb link|\"link\"", step) for step in one.steps)]  # these promise something of one daemon or one link, and a kill ends both
   if part := next(([*map(int, one[7:].split("/"))] for one in sys.argv if one[:7] == "--part="), None): plays = [one for one in plays if not any(re.search(r"check/(engine|year|test_bounds)\.py", step) for step in one.steps)]  # prove.yml plays the engine, the year and the bounds beside it, since they say the same on each machine
-  if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if needs.SYSTEM.search("\n".join(one.steps))]  # a Mac plays all each night
-  if since := next((one[8:] for one in sys.argv if one[:8] == "--since="), ""): its = needs.touched(since); plays = [one for one in plays if one.name in its]; print(f"{len(plays)} plays can have turned red since {since[:9]}")
+  since = next((one[8:] for one in sys.argv if one[:8] == "--since="), ""); paths = needs.changed(since)
+  if part and sys.platform == "darwin" and os.environ.get("GITHUB_EVENT_NAME") == "push": plays = [one for one in plays if needs.on_mac("\n".join(one.steps), paths)]
+  if since: its = needs.touched(since); plays = [one for one in plays if one.name in its]; print(f"{len(plays)} plays can have turned red since {since[:9]}")
   if idle := [word for word in asked if not any(fits(word, one) for one in plays) and word.partition(".")[0] not in ("kits" * bool(kits), *map(play.named, kits))]:
     sys.exit(f"RED: nothing plays for {', '.join(idle)}. It is no owner, no story and no kit whose folder stands beside this one, or none of its stories has a play here")
   while built := "FURB_PLAYED" not in os.environ and subprocess.run(["cargo", "build", "-q", "-p", "furb"], cwd=play.root, env={**os.environ, "CARGO_BUILD_WARNINGS": "warn"}, capture_output=True, text=True):
