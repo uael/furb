@@ -560,12 +560,15 @@ def login(service, name=""):
     if who: return say(done="", says="%s is signed in already, as %s. /login %s NAME adds another account" % (name, who, service))
     given = {"name": name, "of": service, "off": True} if out else maker(service).login(name, his, settings)
     found = out or maker(service) not in (openai, anthropic) or openai.proves(Account(service, given), settings)
-  except (Fault, OSError) as no: return say(done=": ".join(filter(None, (str(no := far(service, no)), no.said))))
+  except Exception as no:  # kept with the account, since he may not read it in time
+    no = far(service, no) if isinstance(no, (Fault, OSError)) else Fault("refused", f"furb failed: {type(no).__name__} {no}")
+    his.learns(failed=(why := ": ".join(filter(None, (str(no), no.said)))))
+    return say(done=why)
   own = [given if one is known else one for one in own] if known in own else own + [given]
   if own + others != stood.get("accounts"): say(set={"accounts": own + others})
   for place in known.values() if out else ():
     if isinstance(place, dict) and place.get("file", "").startswith(HOME + "/keys/"): tidy(lambda: os.remove(place["file"]))
-  (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="")
+  (mine := Account(service, given)).learns(signed=time.time(), full={}, shut=0, why="", no="", failed="")
   if not out and mine.known().get("looked") == was:  # nobody asked yet whose subscription this is
     mine.learns(looked=0, told=0, whose="", limits={})
     with contextlib.suppress(Fault, OSError, ValueError, KeyError): maker(service).models(mine, settings)

@@ -102,13 +102,16 @@ class Accounts(Sheet):
   def signs_out(self, a): send("login", "", then=lambda value, why: self.came(None, value, why), service=a["of"], name="-" + a["name"])
   def came(self, d, value, why):
     if self.doing is not d: return
-    self.doing = self.field = None
+    self.field = None
     seen.clear()
-    its = d and d.at in [f"{a['of']} {a['name']}" for a in his()]  # the row of that account, where it has one
-    self.at, self.new = "" if not d else (d.at if its else "at " + d.at.split()[0]) if why else "go", self.new or bool(d and value)  # enter retries, or goes on
+    if d and why:  # it stays till he tries again or closes it
+      d.key, d.page, d.other, d.offer, d.says = "", "", "", "Try again", f"not signed in: {why}"
+      return
+    self.doing, self.at, self.new = None, "go" if d else "", self.new or bool(value)
     notice(value or f"not signed in: {why}", "good" if value else "bad", 30, "signed in" * bool(value))
   def types(self, said):
     if not said.strip(): raise ValueError("nothing is typed, and esc gives the sign-in up")
+    if not self.doing.key: return self.begins(*self.doing.at.split(" ", 1))
     self.doing.says, self.doing.offer = "One moment" if self.doing.offer else "Trying what you sent", ""
     send("types", "", of=self.doing.key, text=said)
   def leaves(self):
