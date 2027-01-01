@@ -1438,12 +1438,13 @@ def asked_there(h):
   h.lies(3); assert not above(); h.lays(40)
   for _ in "abc": h.lies(); assert above() and "<pasted" not in h.line("Which * is __init__? 2**8+2**9") != "" and "`" not in h.page and '"pasted 0' not in json.dumps(h.tree)
 
-@law((Work, " and not not_going(those[0])"), (Work, "len(those) == 1 and going_of"), (Work, '" glow" * bool(runs_ and commands_', '" glow" * bool(runs_'), (Side, ' + " glow" * lit_'))
+@law((Work, '"dim" + " glow" * (not', '"dim" + "" * (not'), (Work, "faint glow", "faint"), (Work, " and not not_going(those[0])"), (Work, "len(those) == 1 and going_of"), (Work, '" glow" * bool(runs_ and commands_', '" glow" * bool(runs_'), (Side, ' + " glow" * lit_'))
 def times_glow(hand):
   """What goes on glows with its own time. The sum over several, and what is held, stand still."""
   glow = lambda: [those for row in drawn(h.tree) if (those := [p[0].strip() for p in row if "glow" in p[2]])]
   h = hand().stands("judge").stands("scout", does="paused").knows(); one = h.replies("1"); [h.begin("ask", name, "str", "Look", by=one) for name in ("judge", "scout")]; h.ends(one).rest(4); assert glow() == [["Waiting"], ["judge", "4s", "main", "5s"], ["Working"]], h.page
   h = hand(); one = h.replies("1"); h.bash("make", one); h.ends(one).rest(4).press("Running").rest(); assert glow() == [["Running", ""], ["5s"], ["Working"]], h.page
+  h = hand(); h.begin(); h.begin("run", "x()", "@ada"); h.state().rest(4); assert ["Thinking", "4s"] in glow() and ["Running", "4s"] in glow(), h.page
 
 @law((Input, r"([^\W_]+|", r"(\w+|"), (Input, ', "alt+f", "ctrl+right"', ","))
 def next_word(h):
