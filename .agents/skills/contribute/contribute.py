@@ -1,9 +1,13 @@
 """contribute: a change of this repository beside the open work of others."""
-import json, shlex
+import fnmatch, json, shlex
 
 async def land(title: str, *paths: str):
   """Commit these open paths and push them, within seconds: `docs/a.md`, or your part alone of a file where others have open lines, `check/play.py:120-140`, `check/play.py:page` or `check/stories.toml:never-lost.gone`. A reader and all plays begin behind the push, and you hear what they find, so go on. What refuses it raises, such as a bound: settle it and call this again."""
   top = 'cd "$(git rev-parse --show-toplevel)" && '
+  places = shlex.join(re.sub(r":[\w.-]+$", "", path) for path in paths)
+  rows, _, open_ = (await bash(f"{top}{{ cat .agents/skills/contribute/crafts.local.md 2>/dev/null; echo ==; git diff --name-only HEAD -- {places}; git ls-files -o --exclude-standard -- {places}; }} 2>/dev/null", ok=None)).partition("==\n")
+  lacks = {name: hit for name, _, globs in (row.partition(": ") for row in rows.splitlines()) if name not in me.skills and (hit := [one for one in open_.splitlines() if any(fnmatch.fnmatch(one, glob) for glob in globs.split())])}
+  if lacks: raise Refused(f"Not committed: {', '.join(sorted({one for hit in lacks.values() for one in hit}))} needs the skill of its craft, which is not on. In a reply of its own: {'; '.join(f'await skill({name!r})' for name in lacks)}. Then hold your change against what you read, and call land() again")
   said = await bash(f"{top}python3 -B .agents/skills/contribute/commit.py {shlex.join([title, *paths])} 2>&1", ok=None, timeout=1800)
   if said.code: raise Refused(shorten(said, 6000))
   await bash(f"{top}{{ git push -q 2>&1 || {{ sleep 2; git push -q 2>&1; }} || {{ sleep 5; git push -q 2>&1; }}; }}")
