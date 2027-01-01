@@ -281,7 +281,7 @@ see both
 press Ran 2 commands
 see began after you said
 see echo one
-size 60x40
+size 56x40
 see 日 d…+38
 size 40x40
 see echo t… exit 3
@@ -4063,14 +4063,14 @@ key enter
 see beside ▾
 see a draft
 # The folder goes before the kits, and both have room to the last column
-size 62x40
+size 58x40
 see model.py beside ▾
 gone 12 kits ▾
 key ctrl+u
 press beside?
 see Start in
 key esc
-size 63x40
+size 59x40
 see model.py beside ▾ 12 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $LINKED; mkdir -p ../away/app ../away/other ../u/app
@@ -4819,7 +4819,7 @@ key right
 send  again
 see heard: look at @here.md now again'''
 grey = '''client window 2 | A line that he wrote before, here or in the project, comes back in grey as he begins it, and one key takes it, also after a restart
-open 60x30
+open 56x30
 send A long line to keep, which is wider than the window in which he types
 see heard: A long line to keep
 send /clear
