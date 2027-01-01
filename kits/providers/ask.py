@@ -19,7 +19,7 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |# furb ended|</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-IDLE = re.compile(r"(?m)(^(pass|None|print\(\))\n+){4}\Z")  # a model that is done and finds no end writes up to 2,500 such rows
+IDLE = re.compile(r"(?m)(^(pass|None|True|False|__doc__|\.+|\d|print\(\))\n+){4}\Z")  # a model that is done finds no end
 # What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
 REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
