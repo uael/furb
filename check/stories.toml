@@ -1778,9 +1778,9 @@ see {"kept":{"key":"word"
 said Go on
 once a red door
 once the last door
-$ (echo '{"key": "build one", "in": "main", "do": "run", "code": "await bash(\\"sleep 4791\\")"}'; until $NAPPER 4791"; do sleep 0.1; done) | furb link
+$ (echo '{"key": "build one", "in": "main", "do": "run", "code": "await bash(\\"sleep 4791\\")"}'; until $ASLEEP 4791; do sleep 0.1; done) | furb link
 see bash
-holds ! $NAPPER 4791"'''
+holds ! $ASLEEP 4791'''
 newest = '''core 7 | A newer furb takes over while work runs, also by furb restart, in two seconds at most, and no program, command or reply is cut
 model pause 3\nawait bash("sleep 2; echo x >> ran")\nsay("crossed")
 say Go
@@ -2834,7 +2834,7 @@ see (pid
 kill link
 $ d=$DAEMON; touch go; until [ $DAEMON != $d ]; $WAITS; echo $DAEMON > one
 holds/40 furb log main | grep "left running.*GB of memory"
-holds ! $NAPPER.4344"
+holds ! $ASLEEP ".4344"
 holds test $DAEMON = $(cat one)'''
 left = '''core | What a command leaves running is told by its name, keeps the bound of memory past a restart too, with no process beside it, and its end is told once, also when a kill meets it halfway
 set memory 1
@@ -2844,10 +2844,10 @@ holds ! $KEEPS
 $ sleep 1; touch go
 # It dies before it wrote why
 $ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm $JOBS/bash*/ending; furb sessions
-holds ! $NAPPER.77.4.* $P"
+holds ! $ASLEEP ".77.4.* $P"
 run print(await bash("(sleep 3; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
 $ rm $JOBS/bash*/ending; until test -e $JOBS/bash*/ending; do :; done; $AGAIN
-holds ! $NAPPER.77.4.* $P"
+holds ! $ASLEEP ".77.4.* $P"
 holds furb log main | grep -c "left running: furb ended" | grep 2'''
 forks = '''core | A command that begins processes over and over ends before nothing else of its person can begin, and its agent reads why
 run await bash("for n in $(seq 1300); do sleep 4347 & done; wait")
@@ -6808,30 +6808,30 @@ holds/60 grep "late heard: Still there?" ../u/b
 holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "heard: .*Good morning"
 holds cd ../u/app; ! furb sessions | grep works
 model await bash("sleep 4771")
-$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until $NAPPER 4771"; do sleep 0.2; done; furb run lead 'stop(b)'
-holds ! $NAPPER 4771"
+$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until $ASLEEP 4771; do sleep 0.2; done; furb run lead 'stop(b)'
+holds ! $ASLEEP 4771
 model await bash("sleep 4775")
-$ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until $NAPPER 4775"; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
-holds/60 ! $NAPPER 4775"
+$ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until $ASLEEP 4775; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
+holds/60 ! $ASLEEP 4775
 holds/60 cd ../u/app; ! furb sessions --json | tr -d ' \n' | grep -q '"does":"works"'
 model bash("sleep 4776")
-$ cd ../u/app; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until $NAPPER 4776"; do sleep 0.2; done
+$ cd ../u/app; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until $ASLEEP 4776; do sleep 0.2; done
 model bash("sleep 4777")
-$ cd ../u/app; furb run lead 'two = ask(str, "Second?", "judge@box")'; until $NAPPER 4777"; do sleep 0.2; done; furb run lead 'stop(two)'
+$ cd ../u/app; furb run lead 'two = ask(str, "Second?", "judge@box")'; until $ASLEEP 4777; do sleep 0.2; done; furb run lead 'stop(two)'
 holds sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "select said from log where kind = 'run' and key like '% %'" | grep "stop(.*ask"
-holds/1 $NAPPER 4776"
+holds/1 $ASLEEP 4776
 $ cd ../u/app; furb run lead 'stop(one)'
-holds ! $NAPPER 4776"
-holds ! $NAPPER 4777"
+holds ! $ASLEEP 4776
+holds ! $ASLEEP 4777
 model bash("sleep 4785")
-$ cd ../u/app; furb run lead 'one = ask(str, "Third?", "judge@box")'; until $NAPPER 4785"; do sleep 0.2; done
+$ cd ../u/app; furb run lead 'one = ask(str, "Third?", "judge@box")'; until $ASLEEP 4785; do sleep 0.2; done
 model bash("sleep 4786")
-$ cd ../u/app; furb run lead 'two = ask(str, "Fourth?", "judge@box")'; until $NAPPER 4786"; do sleep 0.2; done; furb run lead 'stop(two); stop(one)'
-holds ! $NAPPER 4785|[s]leep 4786"
+$ cd ../u/app; furb run lead 'two = ask(str, "Fourth?", "judge@box")'; until $ASLEEP 4786; do sleep 0.2; done; furb run lead 'stop(two); stop(one)'
+holds ! $ASLEEP " 4785|[s]leep 4786"
 model await bash("sleep 4774")
-$ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until $NAPPER 4774"; do sleep 0.2; done; furb run lead 'stop(c)'
+$ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until $ASLEEP 4774; do sleep 0.2; done; furb run lead 'stop(c)'
 holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
-holds/1 $NAPPER 4772"
+holds/1 $ASLEEP 4772
 model print(await ask(str, "Below?", await start_agent("under")))
 model await ask(str, "Which color?", to="@people")
 $ cd ../u/app; furb run judge@box 'stop()'; (furb ask judge@box "Who knows?" > ../f 2>&1 &)
@@ -6904,31 +6904,31 @@ $ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep
 see /tree/app/sub
 see u/app/sub
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
-holds $NAPPER 4773"
+holds $ASLEEP 4773
 $ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
-holds ps -o state= -p $($NAPPER 4773" | tail -1) | grep T
+holds ps -o state= -p $($ASLEEP 4773 | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
-holds ! $NAPPER 4773"
+holds ! $ASLEEP 4773
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
-holds $NAPPER 4784"
+holds $ASLEEP 4784
 holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select busy from session where ended > 0")" = 0
 $ sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sleep 1
 holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
-holds/1 $NAPPER 4784"
+holds/1 $ASLEEP 4784
 $ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
-holds ! $NAPPER 4784"
+holds ! $ASLEEP 4784
 $ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge2@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
-holds ps -o state= -p $($NAPPER 4778" | tail -1) | grep T
-holds $NAPPER 4779"
+holds ps -o state= -p $($ASLEEP 4778 | tail -1) | grep T
+holds $ASLEEP 4779
 $ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; furb sessions > /dev/null; sleep 2; rm ../../bin/cut
-holds ps -o state= -p $($NAPPER 4779" | tail -1) | grep T
+holds ps -o state= -p $($ASLEEP 4779 | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'resume(far.id)'
-holds ps -o state= -p $($NAPPER 4779" | tail -1) | grep S
-holds/1 ps -o state= -p $($NAPPER 4778" | tail -1) | grep T
+holds ps -o state= -p $($ASLEEP 4779 | tail -1) | grep S
+holds/1 ps -o state= -p $($ASLEEP 4778 | tail -1) | grep T
 $ cd ../u/app/sub; furb run lead 'stop(far.program)'
-holds ! $NAPPER 4779"
+holds ! $ASLEEP 4779
 $ furb run judge2@box '[stop(k) for k in [*calls] if k[:4] == "bash"]'
-holds ! $NAPPER 4778"
+holds ! $ASLEEP 4778
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
