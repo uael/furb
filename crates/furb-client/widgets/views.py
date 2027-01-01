@@ -322,7 +322,7 @@ class Model(Finds):
       if me.parts: made.append(self.in_app(m)); continue
       lit, name = m["name"] == at, m.get("called") or (m["name"] if not group or m.get("why") else m["name"].partition("/")[2] or m["name"])
       bar_ = self.bar(m, lit, room_ - measured(name) - 4)
-      wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - measured(bar_) - 2)
+      wide = broad if measured(name) + 2 <= broad else min(measured(name) + 2, room_ - (4 if is_slim() else measured(bar_) + 2))  # in a narrow window the levels go below it
       told_ = ", ".join(facts_ := [f for f in facts_of(m, self.sought.strip()) if f not in shared])
       now_, left_ = "current  " * (m["name"] == now[0]), room_ - 2 if m.get("why") and is_slim() else room_ - wide - measured(bar_) - 4
       beside = "  current" * bool(now_ and left_ <= 8 and len(name) + 11 <= wide)  # the levels took the place where it stands else

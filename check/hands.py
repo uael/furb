@@ -1061,12 +1061,13 @@ def signs_in(hand):
     h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert under()["from"] == 2
     v.field, v.step = None, "1 of 5"; h.types("zz").rest().sees("1 of 5"); assert not v.sought
 
-@law((Providers, 'bool(ables())', '0'), (Providers, 'lambda: show_view("Model") if self.picks() else self.ends()', "self.ends"), (Providers, 'and not view.talk.state.get("model")', ""), (Providers, 'NAMES.get(name) or '), (Providers, 'NAMES.get(of, of)', 'of'), (Views, 'service_of(m) ', 'm["kit"] '), (Views, ', service_of(m)'), (Views, 'bool(alone and ', 'bool(0 and '), (Views, 'partition("/")[2] or m["name"]', 'removeprefix(f"{group.lower()}/")'), kits=["providers"])
+@law((Providers, 'bool(ables())', '0'), (Providers, 'lambda: show_view("Model") if self.picks() else self.ends()', "self.ends"), (Providers, 'and not view.talk.state.get("model")', ""), (Providers, 'NAMES.get(name) or '), (Providers, 'NAMES.get(of, of)', 'of'), (Views, 'service_of(m) ', 'm["kit"] '), (Views, ', service_of(m)'), (Views, 'bool(alone and ', 'bool(0 and '), (Views, 'partition("/")[2] or m["name"]', 'removeprefix(f"{group.lower()}/")'), (Views, "4 if is_slim() else "), kits=["providers"])
 def picks_a_model(hand):
   """A key that he pays by use leads from its sign-in to the models, and where one answers already back to the page. Each maker has the name that it gives itself."""
   h = hand(model="", high=44); v = h.one("Accounts"); h.gives["models"] = [h.gives["models"][0] | {"name": "openai/one", "by": "openai"}, h.gives["models"][0] | {"name": "zai/two", "by": "zai"}]; h.told(accounts=[{"name": "openai", "of": "openai", "limits": []}])
   h.show_view("Accounts"); v.new = True; h.seen.clear(); h.shows("Choose a model", "OpenAI ").key("home").enter().shows("Change the model", "OpenAI", "Z.ai", no=["zai/two"])
   h.gives["models"] += [h.gives["models"][0] | {"name": "small", "by": "openai", "kit": "providers"}, h.gives["models"][0] | {"name": "tall", "by": "work", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]).rest(61).shows("small", "account work", no=["Providers", "account openai"]).types("small").shows("small", "OpenAI", no=["tall"])
+  long = hand(wide=50); long.gives["models"].append(long.gives["models"][-1] | {"name": "quill-of-a-very-long-family-name-large-thinking-preview", "efforts": ["low", "medium", "high"]}); long.rest(70).key("f2").types("preview").rest(); long.shows("-family-name-large-thinking-preview", "effort"); assert "effort" not in long.line("-family-name-large"), long.page
   h.key("esc", "esc").state(model="openai/one").show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]).key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
 @law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), (Input, 'is_a("reply", a) and a.code', "0"), (Views, ' if m.get("kit") and not m.get("why")', ""), kits=["providers"])
 def lacks_an_account(h):
@@ -1079,7 +1080,7 @@ def lacks_an_account(h):
 @law((Imports, '"/.furb/furb.toml" in file', "0"), (Imports, "if not self.goes or ", "if 1 or "), (Imports, "if why: self.goes = None", "pass"), (Setup, 'f"import {here()}" in kept()', '"import" in kept()'), (Setup, '("imported", "in use here") if how', '("imported",) if how'), kits=["import", "setup"])
 def brings_over(h):
   """What he turns on for the servers of another tool is on for him alone where his project shares that it is off. What stands in use is not called imported. A second enter brings nothing over twice, and what he skipped in one folder is new in the next one."""
-  h.gives |= {"import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": []}; h.me.kits["mcp"] = h.kit("mcp", on=False)
+  h.gives |= {"import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": []}; h.seen.clear(); h.me.kits["mcp"] = h.kit("mcp", on=False)
   has = lambda value, file: [{"key": "kits.mcp.on", "type": "yes or no", "default": True, "value": value, "about": "", "file": [file, 1]}]
   for file, place in ("/home/ada/room/.furb/furb.toml", "private"), ("/home/ada/.furb/home/furb.toml", "person"):
     h.settings = has(False, file); h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.show_view("Import"); h.shows("MCP servers in .mcp.json", "off").enter(); assert h.of("set")[-1]["place"] == place, h.of("set"); h.key("esc")
@@ -1089,11 +1090,15 @@ def brings_over(h):
   hears = h.hears; h.refuses("run", "no room"); h.show_view("Import"); h.shows("Rules in .cursorrules").key("home").enter().shows(no=["importing"]); h.hears = hears
   h.enter().enter(); assert len(h.of("run")) == 1, h.of("run"); h.shows("importing"); h.gives["import found"] = rules(True); h.rest(70).shows("imported", no=["importing"])
 
-@law((Setup, "if not known(): return", "if 0: return"), (Setup, "not before(steps.since + 8) or "), kits=["import", "setup"])
+@law((Setup, "if not known(): return", "if 0: return"), (Setup, "not before(steps.since + 8) or "), (Setup, 'show("begins") is not False and '), (Setup, 'given("models", 60) is not None and '), (Setup, 'look("remote", "stands", every=2) is not None', "1"), (Imports, "me.settings and look", "look"), kits=["setup", "providers", "import", "remote"])
 def stands_still(hand):
   """The first page of /onboard comes once all that it tells is known, or after eight seconds, so no row of it moves."""
-  hand().sends("/onboard").shows("Looking at what this machine has", no=["Kits"]).rest(9).shows("Kits")
-  h = hand(); h.gives |= {"import found": {"those": [], "servers": "", "judge": ""}, "import sessions": []}; h.sends("/onboard").shows("Kits", no=["Looking"])
+  known = {"models": [], "providers here": {"claude": ""}, "import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": [], "remote stands": {"on": False, "devices": []}}
+  for late in (*known, "settings", ""):
+    h = hand(model=""); h.settings = [{"key": "sidebar", "type": "text", "default": "right", "value": "right", "about": "", "file": None}]; h.gives |= known | ({late: None} if late in known else {}); h.seen.clear()
+    h.told(settings={"in": "main", "keys": h.settings * (late != "settings"), "wrong": []}); h.sends("/onboard").rest(1)
+    if late: h.shows("Looking at what this machine has", no=["Sidebar on"]).rest(9)
+    h.shows("Sidebar on the right", no=["Looking at what"])
 
 @law((Views, '(beside, "accent"), '), (Views, '("effort ", "dim"), '), (Views, "len(those) > 1 and", "len(those) > 3 and"), (Views, "whole_[lo - 1][2]", '""'), (Views, ' * (not m.get("effort"))'), wide=70)
 def thinks(h):

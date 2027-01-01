@@ -8,9 +8,9 @@ def turns_on(key):
 class Import(Sheet):
   goes = None  # what he takes or takes back just now, and how it stands then
   def rows(self):
-    got = look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
+    got = me.settings and look("import", "found", here(), {k["key"]: k["value"] for k in me.settings if k["key"] in ("kits.rules.files", "kits.mcp.servers")})
     talks_ = look("import", "sessions", here(), every=60)
-    if got is None or talks_ is None: return [item("", shine("Looking for what other programs left here"))]
+    if not got or talks_ is None: return [item("", shine("Looking for what other programs left here"))]
     made = []
     for p in got["those"]:
       if self.goes == (p["id"], p["taken"]): self.goes = None

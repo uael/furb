@@ -72,7 +72,7 @@ steps = state("onboard", step="", none=False, more=False, since=0)  # the one in
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
-def elsewhere(): return [i for i in one("Import").rows() if i.name not in ("", "ready")] if me.settings and one("Import") else []
+def elsewhere(): return [i for i in one("Import").rows() if i.name not in ("", "ready")] if one("Import") else []
 def left_over(): return [i for i in elsewhere() if not any(p[0] in ("imported", "in use here") for p in i.right)]
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere()) and (step != "model" or not alone())]
 def lacking(): return [name for name in WORTH if name not in me.kits] if setting("kits.store.on") else []
@@ -93,7 +93,7 @@ def passes():
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
 def known():
   """Whether all that its first page tells is known, so no row moves once it stands. What never answers holds it up for eight seconds."""
-  return not before(steps.since + 8) or given("models", 60) is not None and (not one("Import") or one("Import").rows()[0].name) and (not one("Remote") or look("remote", "stands", every=2) is not None)
+  return not before(steps.since + 8) or given("models", 60) is not None and show("begins") is not False and (not one("Import") or one("Import").rows()[0].name) and (not one("Remote") or look("remote", "stands", every=2) is not None)
 def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else "Finish" + " without importing" * (steps.step == "import" and len(left_over()) == len(elsewhere()))
 
 def accounts_(v, by):
