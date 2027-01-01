@@ -158,7 +158,8 @@ def session_row(s, wide, names):
   room_ = wide - 4 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
   more_ = in_room(room_ - first, ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)), *[(n, fitting(*p, least=8, by=cut_off)) for n, p in enumerate(pieces(show("session", s)))])  # a rest of three letters says nothing, and a narrow list has the whole hour
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
-  return row(text(*(shine(name[0][0], look_ or "ink") if busy(s) and begun(s) is s else name[:1]), *name[1:], lead=sign(s), w=2 + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint")], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
+  lit_ = busy(s) and begun(s) is s
+  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=sign(s), w=2 + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_)], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
 def heading(key_, those, shut, wide):
   """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
   title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")

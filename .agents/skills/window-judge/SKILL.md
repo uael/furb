@@ -46,7 +46,7 @@ A second window on a session that goes on now shows a change as he will see it. 
 |---|---|
 | all screens at once, the loading, empty and failed ones too | one call with a `png` behind each state, and `size 74x40` between two of them |
 | light paper, a terminal that draws images | `open 120x40 light`, `open 120x40 kitty(0.41.1)` |
-| what moves | `film /tmp/f.png` in front of the steps: it names each row that jumps, each cell that flashes and each answer that is late, and draws the frames that tell it. `moves/3 TEXT`, `calm/3 TEXT` and `still/3 TEXT` for one text |
+| what moves | `film /tmp/f.png` behind `open`: it names each row that jumps, each cell that flashes and each answer that is late, and draws the frames that tell it. `moves/3 TEXT`, `calm/3 TEXT` and `still/3 TEXT` for one text |
 | what a step changed | `diff /tmp/d.png` behind it: the rows as text, and that part alone before and after |
 | whether each letter can be read | `reads TEXT` |
 | what breaks beside a goal | `walk 150 7`, `kill daemon`, `kill window`, `kill link` |

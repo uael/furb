@@ -473,7 +473,7 @@ def program(below, a):
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = [] if open_ or asks_ else (halted_by(those[-1]), "dim") if stops_ else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), red(a)) if odd else [] if runs_ or bad else outcome(those)
   if those and those[0].kind == "write" and not (those[1:] or bad) and measured(pieces(result)) + measured(basename(those[0].what)) > within() - 18: result = []  # the name goes before its lines
-  right = [("  ", ""), *pieces(result), *leads_on(a) * (not runs_), (f"  {seconds(int(took) if runs_ else took)}" * (took >= 1 and not (runs_ and open_)), "dim"), *controls(a.name, runs_) * bool(runs_), *[icon(" open")] * bool(open_)]
+  right = [("  ", ""), *pieces(result), *leads_on(a) * (not runs_), (f"  {seconds(int(took) if runs_ else took)}" * (took >= 1 and not (runs_ and open_)), "dim" + " glow" * bool(runs_ and commands_ and not is_held(a.name))), *controls(a.name, runs_) * bool(runs_), *[icon(" open")] * bool(open_)]
   sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", red(a)) if failed else icon("stopped") if stops_ else "  " if open_ else icon("folded")
   if failed and not runs_ and not open_ and not stops_ and red(a) == "bad" and (why_ := f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit and bad else bad[1] if bad else because_of(culprit or odd[-1])):  # it waits for him, with why below
     return column("", box(trouble(purpose([a], within()) or spelled(summed(those) or what, within() - 9), short(re.sub(r"\Aexit \d+: ", "", why_), 600), acts=[("open", f"open {a.key}|")], right=seconds(took) * (took >= 1), on=f"open {a.key}|"), edge="none", pad=2))
@@ -558,12 +558,16 @@ def lately(b):
   rows = [r for r in rows_of(b.out[-3000:]) if plain(r).strip()][-3:] if b.kind == "bash" and b.end is None else []
   return [came_of(column(*[text(*r, role="code", cut=True) for r in in_inks(rows, "dim")]))] * bool(rows)
 def came_of(it, lead="  └  ", w=5): return box(it, edge="quote", grow=True) if me.parts else row(text((lead, "faint aside"), w=w), box(it, edge="none", grow=True))
+def not_going(b): return stands_so(agent_of(b), asks="asks", halted="is stuck:", paused="is")
+def glowing(those):
+  """Only one alone glows, and nothing that asks him or is held."""
+  return " glow" * (len(those) == 1 and going_of(those)[0] == spin() and not not_going(those[0]))
 def going(those): return [b for b in those if b.end is None]
 def lasting(a, those):
   """How long these calls of a program took, and the press that ends the one that runs while others do too."""
   going_, time_ = going(those), max(b.lasted for b in those)
   ends_ = [] if len(going_) != 1 or me.may != "command" or len(going(a.acts)) < 2 or is_ending(a.name) else ENDS if is_ending(going_[0].name) else stopping(f"stop {going_[0].name}", thing_of(going_[0]), "")
-  return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" if going_ else "dim")]
+  return [*ends_, (f"  {seconds(int(time_) if going_ else time_)}" if time_ >= 1 else "", "accent" + glowing(going_) if going_ else "dim")]
 def row_of(a, b, wide, lead="  └ "):
   """An agent stands there by its name, with its work, then what it found."""
   name, who = f"{a.key}|{b.name}", agent_of(b)
@@ -571,7 +575,7 @@ def row_of(a, b, wide, lead="  └ "):
   lead_, time_, how = [(lead, "faint aside"), (f"{sign} ", f"{ink} aside")], lasting(a, [b]), {"cut": True, "on": f"open {name}"}
   if who:
     most = min(max(measured(name_of(agent_of(each))) for each in a.shown if agent_of(each)), wide * 2 // 5)
-    head = row(text((short(name_of(who), most), "keyword", f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((stands_so(who, asks="asks", halted="is stuck:", paused="is") or b.question(wide), "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
+    head = row(text((short(name_of(who), most), "keyword" + glowing(going([b])), f"goes {who}"), lead=lead_, cut=True, w=len(lead) + 4 + most), text((not_going(b) or b.question(wide), "dim") if b.end is None else gave(b, wide), right=time_, grow=True, **how), **how)
   else: head = text(*python(f"{b.kind}({short(str(b.words[0] if b.kind != 'ask' else b.words[2]), 200)!r})"), lead=[("  ", ""), (f"  {sign}  ", f"{ink} aside")] if me.parts else lead_, right=spaced(gave(b, wide // 3), *time_), role="code", **how)
   return column(head, came_of(detail(b), "", len(lead) + 3)) if folds.get(name) else head
 def usual(b):
@@ -721,7 +725,7 @@ def writes(below, a):
   code_, texts_ = spoken(a.code)
   shut_ = me.parts and not open_ and code_.strip()  # an app says in one row what goes on
   if stuck: head = held_up(a, stuck)
-  else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead=icon("folded") if shut_ else "  ", right=[(f"  {seconds(int(a.lasted))}", "dim"), *controls(a.name), *[icon(" open")] * bool(open_)] if a.lasted >= 1 else None, cut=True, on=f"open {a.key}|" if open_ or shut_ else "")
+  else: head = text(*[("Paused", "warn")] if is_held(a.name) else shine("Writing code" if code_.strip() else "Writing" if a.code.strip() else "Thinking"), lead=icon("folded") if shut_ else "  ", right=[(f"  {seconds(int(a.lasted))}", "dim" + " glow" * (not is_held(a.name))), *controls(a.name), *[icon(" open")] * bool(open_)] if a.lasted >= 1 else None, cut=True, on=f"open {a.key}|" if open_ or shut_ else "")
   if code_.strip() and not shut_: return column("", plate(column(head, *lines_of(a, a.shown, [], None, open_, code_))))
   if shut_ or not (a.acts or texts_) or a.lasted >= 1 or not all(for_people(a, t) for t in texts_): return column("", box(head, **BARE))
 
@@ -763,7 +767,7 @@ def commanded(below, a):
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]
-  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint"), *controls(a.name, going_in(a))] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
+  right = [(f"{halted_by(a)}  " * stopped(a), "dim"), (clock(a.at), "faint")] if a.end is not None else [*shine("Running"), (f" {seconds(int(a.lasted))}" if a.lasted >= 1 else "", "faint glow"), *controls(a.name, going_in(a))] if a.lasted >= 0.3 and not each_second() else again(0.3) or None
   head, edge = text((a.who or a.talk.name, "bold"), right=right, cut=True) if not mine else None, edged("you" if mine else "dim")
   if not head: (edge if me.parts else body[0][1])["right"] = pieces(right or [])
   if bad: body += ["", trouble(*whys(bad[1]), acts=[("send again", f"orders {line}")] * (line[:1] == "/") + [("edit", f"writes {'/run ' * (line[:1] != '/')}{line}")])] * (mine or not a.did)
