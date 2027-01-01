@@ -5,7 +5,7 @@ description: Use before you begin a change of the window of furb, and before you
 
 # The window: how you work and how you judge
 
-`window` and `window-feel` say what is right. Here is how you get there, and how you know. Only an image tells how it looks.
+`window` and `window-feel` say what is right. Here is how you get there, and how you know.
 
 ## The loop
 
@@ -56,7 +56,7 @@ At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault:
 
 - **Each detail that the change touches gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
 - **A smaller image only finds where to look**, and never ends in "good".
-- **An image that is too wide loses detail without a word.** One with a side of more than 1,568 pixels is made smaller before a model sees it, which is a screen of 104 columns by `png`.
+- **One with a side of more than 1,568 pixels**, a screen of 104 columns by `png`, is made smaller before a model sees it.
 
 An image costs its width times its height in pixels, divided by 784, in tokens. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 

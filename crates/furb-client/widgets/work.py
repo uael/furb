@@ -185,13 +185,15 @@ def loop_of(command):
   those = parts_of(command)
   if not (m := LOOP.match(command)) or any(program_of(said) not in PREPARES for said in those): return ""
   return "a loop" + (f" {m[1]}{m[2].rstrip()}" if m[1] != "for" else f" with {program_of(those[0])}" if those else "")
-def started(said):
-  """A part of a command from its program on, with no interpreter and no folder before it."""
+def split_of(said):
+  """The program of a part of a command, with the word that says its act and nothing before it, and all else of that part."""
   said = re.sub(r"""\A(['"]?)\S*/([^\s'"]*)\1""", r"\2", said[m.end() if (m := STARTS.match(said)) else 0:])
-  return "a script" if said.strip("'\"")[:1] in "-$" else re.sub(r"(?s)\A(curl|wget)\s.*?(https?://[^\s'\"]+).*", r"\1 \2", said)
-def program_of(said):
-  m = TWO_WORDS.match(said := started(said))
-  return f"{m[1]} {m[2]}" if m else said if said == "a script" else re.match(r"[^\s;|&<>]*", said)[0].strip("\"'(),:")
+  if said.strip("'\"")[:1] in "-$": return "a script", ""
+  said = re.sub(r"(?s)\A(curl|wget)\s.*?(https?://[^\s'\"]+).*", r"\1 \2", said)
+  if m := TWO_WORDS.match(said): return f"{m[1]} {m[2]}", said[m.end(1):m.start(2)].rstrip() + said[m.end():]
+  name = re.match(r"[^\s;|&<>]*", said)[0]
+  return name.strip("\"'(),:"), said[len(name):]
+def program_of(said): return split_of(said)[0]
 def ways_of(b):
   """The programs of a call and its first two words, kept at it: a loop of days has more calls than a cache."""
   if b.ways is None: b.ways = programs_of(b.what), " ".join(bared(plain(b.what)).split(None, 2)[:2])
@@ -211,7 +213,9 @@ def brief(said): return FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(said))
 def done_by(command, failed=False):
   those = parts_of(command)
   if those and (failed or program_of(those[0]) in PREPARES): those = [next((p for p in reversed(those) if not TELLS.match(p)), those[0])]  # what failed is the last one that is no look at what came
-  return loop_of(command) or (brief(started(those[0])) if len(those) == 1 else ", ".join(programs_of(command))) or bared(command)
+  if len(those) == 1 and not loop_of(command): name, more = split_of(those[0])
+  else: name, *rest = programs_of(command) or [""]; more = "".join(f", {each}" for each in rest)
+  return untemp(name or bared(command)), brief(more)
 def worded(b, most=90): return letters(spelled(lit_words(b), most))
 def altered_in(own, b, those):
   """The name of a file that a call changed as a press of its own, by which its change stands below the row `own`."""
@@ -243,9 +247,8 @@ def lit_words(b, own=""):
       (0, altered_in(own, b, [(path[at:], "bold" * (b.kind == "write" and not b.error))]))]]
   if b.kind == "bash":
     if by := by_command(b): return does(by)
-    said = untemp(done_by(plain(b.what), (b.exit or b.error) and not stopped(b))); name = next((n for n in ways_of(b)[0] if said.startswith(n.split(" ")[0])), said)
-    for each in name.split(): said = re.sub(rf"(^|\s+){re.escape(each)}(?![^\s,])", "", said, count=1)  # git -C DIR log
-    return does(short(name, 90), said.strip(), said[:1].strip(","))
+    name, more = done_by(plain(b.what), (b.exit or b.error) and not stopped(b))
+    return does(short(name, 90), more.strip(), more[:1].strip(","))
   if b.kind == "look" and b.words[1:]: return does(b.words[0], brief(next((w for w in (b.words[2:3] or [[]])[0] or [] if isinstance(w, str) and w), str(b.words[1]))), ": ")
   return does(tailed(inside(untemp(b.what if b.words else "")), 90))
 def lines_changed(those):
@@ -474,7 +477,7 @@ def program(below, a):
   if culprit and len(those) == 1: bad = None  # the row of the call says it
   result = [] if open_ or asks_ else (halted_by(those[-1]), "dim") if stops_ else gave(those[0], me.width // 3) if len(those) == 1 and not bad else (", ".join(dict.fromkeys(f"exit {b.exit}" for b in odd)), red(a)) if odd else [] if runs_ or bad else outcome(those)
   if those and those[0].kind == "write" and not (those[1:] or bad) and measured(pieces(result)) + measured(basename(those[0].what)) > within() - 18: result = []  # the name goes before its lines
-  right = [("  ", ""), *pieces(result), *leads_on(a) * (not runs_), (f"  {seconds(int(took) if runs_ else took)}" * (took >= 1 and not (runs_ and open_)), "dim" + " glow" * bool(runs_ and commands_ and not is_held(a.name))), *controls(a.name, runs_) * bool(runs_), *[icon(" open")] * bool(open_)]
+  right = [("  ", ""), *pieces(result), *leads_on(a) * (not runs_), (f"  {seconds(int(took) if runs_ else took)}" * (took >= 1 and not (runs_ and open_)), "dim" + (glowing(commands_) if runs_ else "")), *controls(a.name, runs_) * bool(runs_), *[icon(" open")] * bool(open_)]
   sign = icon("paused") if runs_ and is_held(a.name) else icon("failed", red(a)) if failed else icon("stopped") if stops_ else "  " if open_ else icon("folded")
   if failed and not runs_ and not open_ and not stops_ and red(a) == "bad" and (why_ := f"{worded(culprit, me.width // 2)}: {bad[1]}" if culprit and bad else bad[1] if bad else because_of(culprit or odd[-1])):  # it waits for him, with why below
     return column("", box(trouble(purpose([a], within()) or spelled(summed(those) or what, within() - 9), short(re.sub(r"\Aexit \d+: ", "", why_), 600), acts=[("open", f"open {a.key}|")], right=seconds(took) * (took >= 1), on=f"open {a.key}|"), edge="none", pad=2))

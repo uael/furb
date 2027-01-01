@@ -115,7 +115,7 @@ def doing(s):
   if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
   if waits_on(s): return f"waits for {waits_on(s)}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
-  if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", ""))), 60)
+  if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short("".join(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", "")))), 60)
   return how if how in ("paused", "ended") else short(bared(s.get("why", "")), 60) if how in ("halted", "waits") else ""
 QUIET = 1200  # seconds with no row, from which on what works has a mark
 def since(s):
