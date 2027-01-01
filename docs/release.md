@@ -43,7 +43,7 @@ Agents, and every command they run, write only to the project folder and a few c
 - rules for one model go into a file with its name, e.g. `AGENTS.opus.md` next to your `AGENTS.md`. Only that model reads it
 - agents with the same name in two worktrees of a repository no longer get mixed up
 - `/import` can have the agent read how you work in a project and write skills and kits (= extensions) for it
-- `/update` also updates furb itself, and running work keeps running
+- `/update` also updates furb itself, and running work keeps running. `furb update` does the same in a shell
 - big sessions open faster (a session of 1.2 GB took 2.3 s and takes 0.3 s now)
 - sessions survive when you rename or move the project folder
 - fixed: `furb ask` hung when no model could answer
