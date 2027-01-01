@@ -649,7 +649,7 @@ def sends(took=False):
     except ValueError as why: return untaken(why)
     if value: empties(said); return answers(q, value[0], said)
   empties(said)
-  away.rows = []
+  shuts_away()
   news.line = ""
   shuts_rows()
   shows_older(0)
@@ -709,7 +709,7 @@ def leaves_off():
   elif draft.back: lays(draft.held)
   elif held_ and not draft.text: fills(sent.pop(held_).line["text"]); notice("not sent: your message is back in the input")
   elif shut_ := to_shut(at_work(), breadth()): shut_()
-  elif away.rows: away.rows = []
+  elif away.rows: shuts_away()
   elif a := one("Answer").shut(): state("answer").read = a.key
   elif at_work(): twice_so("esc", "stop the work", 4) and run("stop()")
   elif place.key: to_new()

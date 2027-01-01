@@ -380,6 +380,9 @@ def comes_back():
   if not (had := me.notes.get("left")): return
   size_ = lambda s: (s.get("cost", 0) - had["cost"].get(s["id"], 0), s["last"] - max(s["born"], had["at"]))
   away.rows = sorted((s for s in stands.values() if s["does"] in ("rests", "ended") and unread(s) and s["since"] > had["at"]), key=size_, reverse=True)
+  opens("away", shuts_away if away.rows else None)
+def shuts_away():
+  away.rows = []; shuts[:] = [each for each in shuts if each[0] != "away"]
 on("focused")(lambda here_: comes_back() if here_ else leaves_it())
 @on("view")
 def _(id):

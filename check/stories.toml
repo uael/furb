@@ -8913,7 +8913,7 @@ see … now
 $ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
 window 1
 see two can't go on
-see 1 stuck 1 unread
+see 1 stuck
 see a not signed in /login
 send And you
 see quill-small doesn't answer
@@ -9037,9 +9037,9 @@ see furb main
 press ow  ▸
 point judge
 see you started it click to go there
-see judge ¶ ×
+see judge now ⋯
 point Message main
-gone ¶ ×
+gone now ⋯
 press judge
 see to judge
 send Hello judge
@@ -9063,7 +9063,7 @@ model say("The roof holds", "main")\nsay("The door too", "main")
 model say("I take it")
 send Tell main
 see ▸ Talked with main
-press main
+press I take
 see to main
 see I take it
 press Talked with judge
@@ -9085,6 +9085,7 @@ key enter
 gone Remove judge, with all
 gone judge Hello judge
 key esc esc
+press ow  ▸
 press scout
 see to scout
 type half a word

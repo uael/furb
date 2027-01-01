@@ -1779,7 +1779,7 @@ def sign_of_the_side(hand):
     h.press(sign).rest().sends("/config sidebar").rest().key(side).shows("◉ hidden", "← → choose", no=[f"to {side}"]).enter().shows("Sidebar", side).key("enter", "enter", side).shows("Sidebar", "hidden").key("esc", "esc").rest(); assert h.me.notes["side"] is False and "Context" not in h.page and h.settings[0]["value"] == side
     if wide > 100: h.brings(shows='at = "left"\n@draws("side at")\ndef _(below): return at\n').rest(); assert h.me.notes["side"] is False and "Your agents" in h.page and "'◧', 'faint" in str(h.tree); h.press("◧").rest().sees("stays open for this step"); assert h.me.notes["side"] is False
 
-@law((Window, '(not works if name[:4] == "row " else beside)', "1"), (Side, 'opens("side card", (lambda: turns_card(key_)) if key_ != was else None)', "None"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
+@law((Window, '{"row ": not works, "side": beside}.get(name[:4], True)', "1"), (Side, 'opens("side card", (lambda: turns_card(key_)) if key_ != was else None)', "None"), (Side, 'opens("row side", shows_side if shown else None)', "None"), (Side, ' or re.search(r"/projects/[0-9a-f]{12}/", path)'), wide=150, high=60)
 def esc_closes(h):
   """esc closes what he opened last by a key, a command or a press, and that alone: while work runs, only what stands beside the talk."""
   one = h.replies("await asyncio.gather(..)")
@@ -1794,6 +1794,16 @@ def esc_closes(h):
   opened = lambda: (h.is_open("context"), "near main'" in str(h.tree), any(h.folds.values()))
   one = h.begin(); h.key("esc"); assert opened() == (True, False, True)
   h.ends(one).key("esc", "esc"); assert opened() == (False, False, False)
+
+@law((Views, 'opens("away", shuts_away if away.rows else None)', "0"), (Views, 'shuts[:] = [each for each in shuts if each[0] != "away"]', "0"), wide=150)
+def note_closes_first(h):
+  """What ended while he was away came after the card that he opened, so esc closes that note first, also while work runs, and then the card."""
+  h.says("Go").rest(); h.stands("far", folder="/home/ada/other").knows(1).clicks("project /home/ada/other"); h.rest()
+  h.begin(); h.looks(""); h.rest(5)
+  h.state("far", since=h.now, last=h.now, said={"who": "far", "text": "The red door", "at": h.now}); h.looks("x"); h.rest().sees("While you were away", "The red door")
+  stood = lambda: [name for name, *_ in h.shuts]
+  h.key("esc").rest().sees(no=["While you were away"]); assert stood() == ["side card"], stood()
+  h.key("esc"); assert not stood(), stood()
 
 @law((Parts, "controls_of(key_, s) or "), (Input, "w[1] * of_rows", "''"), (Work, "all(is_held(b.name) for b in those)", "0"), (Work, " len(going_) !="), (Work, "ENDS if is_ending(going_[0].name) else"))
 def acts_at_once(h):

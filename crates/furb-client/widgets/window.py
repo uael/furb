@@ -855,7 +855,7 @@ def opens(name, shut=None):
   shuts[:] = [(name, shut, view.id)] * bool(shut) + [each for each in shuts if each[::2] != (name, view.id)]
 def to_shut(works, beside):
   """How esc closes what he opened last and sees, or None. While work runs esc stops that, and leaves the page."""
-  return next((shut for name, shut, id in shuts if (not works if name[:4] == "row " else beside) and id == view.id), None)
+  return next((shut for name, shut, id in shuts if {"row ": not works, "side": beside}.get(name[:4], True) and id == view.id), None)
 
 drawers = state("drawers", open=None)  # the parts of the side that he opened, the last one last
 def open_parts(): return drawers.open if drawers.open is not None else ["context"] * bool(kept.get("reads", {}).get("open"))  # as up to 0.5.1500
