@@ -51,6 +51,7 @@ def light(path, crop=()):
   """The bytes of an image and its kind, small enough for a model."""
   with open(path, "rb") as file: data = file.read()
   full, kind = size(path), next((KINDS[head] for head in KINDS if data.startswith(head)), "")
+  if kind == "png" and not (full and b"IEND" in data): raise ValueError("This PNG is damaged: write it again")
   if kind and not crop and len(data) <= HEAVY and max(full, default=0) <= EDGE: return data, kind
   edge = min(EDGE, max(crop[:2] or full, default=EDGE))
   with tempfile.TemporaryDirectory() as folder:
