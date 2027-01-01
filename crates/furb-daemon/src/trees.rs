@@ -103,7 +103,7 @@ fn lines(path: &Path) -> Option<u64> {
   let mut first = Vec::new();
   path.symlink_metadata().ok().filter(fs::Metadata::is_file)?;
   fs::File::open(path).ok()?.take(1 << 20).read_to_end(&mut first).ok()?;
-  Some(first.split(|one| *one == b'\n').skip(1).map(|_| 1).sum())
+  Some(first.split_inclusive(|one| *one == b'\n').map(|_| 1).sum())
 }
 
 /// Whether no link carried it, in the words of `furb carries`, and not git refused it.

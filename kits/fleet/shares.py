@@ -26,6 +26,7 @@ def files(name):
   if not NAME.fullmatch(name): return {}
   at = KITS / name
   return {str(rel): [(at / rel).stat().st_mode & 0o777, base64.b64encode((at / rel).read_bytes()).decode()] for rel in (one.relative_to(at) for one in at.rglob("*")) if (at / rel).is_file() and not any(part[0] == "." or part == "__pycache__" for part in rel.parts)}
+def kit(key): return key[:5] == "kits." and NAME.fullmatch(key[5:])
 def digest(its): return hashlib.sha256(json.dumps(its, sort_keys=True).encode()).hexdigest()
 
 def stays(key, alone): return OWN.fullmatch(key) or any(f"{key}.".startswith(f"{one}.") for one in alone)
@@ -42,7 +43,7 @@ def looks():
       key, made = f"kits.{at.name}", max(one.stat().st_mtime for one in [at, *at.rglob("*")] if one.exists())
       when[key] = made
       now[key] = digest(files(at.name)) if time.time() > made + 10 else all_.get(key, [0, None, None])[2]  # who writes it is at work
-  gone = [key for key, one in all_.items() if key.count(".") == 1 and key not in now and one[1] == one[2] != None]
+  gone = [key for key, one in all_.items() if kit(key) and key not in now and one[1] == one[2] != None]
   now = {key: value for key, value in {**now, **dict.fromkeys(gone if KITS.exists() else ())}.items() if not stays(key, alone)}
   all_ = {key: one for key, one in all_.items() if not stays(key, alone)}
   first = os.path.getmtime(at) if (at := KEPT.parent / "furb.toml").exists() else 0
@@ -81,11 +82,11 @@ def takes(site, door=None):
     waits = False
     for key, one in lacks.items():
       name = key[5:]
-      if key.count(".") != 1 or key[:5] != "kits." or not NAME.fullmatch(name) or (KITS / name).is_symlink(): continue  # a link leads to where he works on it
+      if not kit(key) or (KITS / name).is_symlink() or one[1] and (KITS / name / ".git").exists(): continue  # he works on it there, and a clone has its own way to what is newer
       its = one[1] and door and json.loads(door.asks(f"/kit?name={name}").read())
       if one[1] and (not its or digest(its) != one[1]): waits = True; continue
       brings(name, its); one[2] = one[1]; puts("shared", all_); news.set()  # and its settings count from then on
-    sets = [(key, one) for key, one in lacks.items() if key in now and one[1] != now[key] and key.count(".") != 1]
+    sets = [(key, one) for key, one in lacks.items() if key in now and one[1] != now[key] and not kit(key)]
     site.apart = {key: said["why"] for (key, _), said in zip(sets, says(*({"do": "set", "name": key, "value": one[1], "place": "person"} for key, one in sets)) if sets else ()) if "why" in said}
     for key, one in sets:
       if key not in site.apart: one[2] = one[1]

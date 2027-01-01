@@ -1,7 +1,5 @@
 # How to find a fault of a session
 
-What must hold here and what was decided stands in the `AGENTS.md` above.
-
 - **The socket is silent**: does the daemon compute? `ps -o time -p <pid>` twice, then `sample <pid> 2`. At GitHub: `sudo gdb -p <pid> -batch -ex 'thread apply all bt'`, which shows none in state D: `/proc/<pid>/task/*/wchan` says what that one waits for. One arm of the loop that is always ready stops all others. Rows still come: sample the window, and `furb link` when it is on another machine: `__sendto` of the relay in each look means that the daemon does not read.
 - **A window says `loading the session`**: put its processor beside the clock. One that computes is behind: a client that names its rows gets each later one of all agents. Else read the socket with a small client that writes the time of each line, and add up the bytes by the first word of each: one that grows with the number of agents holds the page back.
 - **Many agents begin at one moment**, as after a start: count the threads that a `sample` shows in `__psynch_mutexwait` below `folder::make`. When the loop itself stands in `__open`, too many write folders at once.

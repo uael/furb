@@ -177,7 +177,6 @@ struct Session {
   info: Info,
   top: PathBuf,
   stand: Stand,
-  git: Option<Git>,
   phase: Phase,
   again: f64,
   /// What came and is in no log yet.
@@ -245,8 +244,7 @@ pub(crate) struct Core {
   waits: BTreeMap<String, Waits>,
   /// When it looked last whether a setting or a kit changed.
   looked: f64,
-  /// When git is asked next about each folder, and whether an answer is still out, since one can hang.
-  gits: BTreeMap<PathBuf, (f64, bool)>,
+  gits: Gits,
   /// Until when no other look begins while the last one has no end, since one can hang.
   out: f64,
   offered: f64,
@@ -301,10 +299,13 @@ fn meant_in(text: &str) -> Option<(&str, &str)> {
   (one && is_id(id)).then_some((id, rest))
 }
 
+/// When git is asked next about each folder, whether an answer is still out, since one can hang, and what it said last.
+type Gits = BTreeMap<PathBuf, (f64, bool, Option<Git>)>;
+
 impl Session {
   fn works(&self, row: i64) -> bool { matches!(self.calls.get(&row), Some(Goes::Runs(_))) }
 
-  fn stands(&self) -> Stands {
+  fn stands(&self, gits: &Gits) -> Stands {
     let stand = &self.stand;
     let (mut does, mut why, mut on, mut until, mut since) = (stand.does(), String::new(), String::new(), None, stand.since);
     let asked = stand.open.values().find(|one| one.asks_people());
@@ -329,7 +330,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), git: self.git.clone(), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), git: gits.get(&self.info.folder).and_then(|one| one.2.clone()), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -339,12 +340,12 @@ impl Session {
   /// `$FURB_ROOT`, so nothing else joins a path to it.
   fn real(&self, roots: &Places, path: &str) -> PathBuf { self.info.places(roots).real(&self.stand.cwd, path).components().collect() }
 
-  fn state(&self, roots: &Places, unread: BTreeSet<i64>) -> State {
+  fn state(&self, roots: &Places, gits: &Gits, unread: BTreeSet<i64>) -> State {
     let mut runs = self.stand.runs();
     for one in &mut runs {
       one.stuck = row_of(&one.name).and_then(|row| self.calls.get(&row)?.stuck().cloned());
     }
-    State { stands: self.stands(), cwd: self.real(roots, "."), lies: PathBuf::new(), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
+    State { stands: self.stands(gits), cwd: self.real(roots, "."), lies: PathBuf::new(), runs, asks: self.stand.asks(), owes: self.stand.owes.iter().filter_map(|name| self.stand.asked.get(name).cloned()).collect(), held: self.stand.held.clone(), clock: self.stand.clock, commands: self.commands.clone(), row: self.stand.row, read: self.stand.read, unread, cuts: self.stand.cuts.clone() }
   }
 
   /// Whether a person waits for what it does next: he looks at it, or his word is the last that came.
@@ -463,8 +464,8 @@ impl Core {
       return None;
     }
     let due = |one: &Session| match self.gits.get(&one.info.folder) {
-      Some((_, true)) => None,
-      at => Some(at.map_or(0.0, |(at, _)| *at)),
+      Some((_, true, _)) => None,
+      at => Some(at.map_or(0.0, |one| one.0)),
     };
     self.sessions.values().filter(|one| !one.away()).filter_map(|one| Some((due(one)?, &one.info))).min_by(|one, other| one.0.total_cmp(&other.0))
   }
@@ -555,7 +556,7 @@ impl Core {
         }
         let Some(waits) = one.faces.get_mut(&face) else { return };
         let later = waits.take().unwrap_or_default();
-        let mut first = [Told::State(Box::new(one.state(&self.roots, unread))), Told::Rows(page)];
+        let mut first = [Told::State(Box::new(one.state(&self.roots, &self.gits, unread))), Told::Rows(page)];
         if again {
           first.reverse();
         }
@@ -574,9 +575,6 @@ impl Core {
           self.acts.push(Act::Put(info.clone(), Some(stand.clone().into())));
         }
         self.sessions.entry(id.clone()).or_insert_with(|| Session { info, stand, top: project, ..Session::default() });
-        if let Some(at) = self.sessions.get(&id).and_then(|one| self.gits.get_mut(&one.info.folder)) {
-          at.0 = 0.0;
-        }
         self.begun(&whom, key, &id);
         self.steps(&id, true);
         self.show(&id);
@@ -597,12 +595,12 @@ impl Core {
         // A large repository is asked less often, so this never takes more than a twentieth of a core for it.
         let (again, usual) = (now + 20.0 * took, now + GIT);
         let at = self.gits.entry(folder.clone()).or_default();
-        *at = (if at.0 > now { again.max(usual) } else { again }, false);
-        for id in self.those(|one| one.info.folder == folder && one.git != git) {
-          if let Some(one) = self.sessions.get_mut(&id) {
-            one.git.clone_from(&git);
+        (at.0, at.1) = (if at.0 > now { again.max(usual) } else { again }, false);
+        if at.2 != git {
+          at.2 = git;
+          for id in self.those(|one| one.info.folder == folder) {
+            self.show(&id);
           }
-          self.show(&id);
         }
       }
       Happened::Watched(None) => self.out = 0.0,
@@ -644,7 +642,8 @@ impl Core {
     }
     self.tidies(now);
     while let Some(info) = self.git(now).filter(|(at, _)| *at <= now).map(|(_, info)| info.clone()) {
-      self.gits.insert(info.folder.clone(), (f64::INFINITY, true));
+      let at = self.gits.entry(info.folder.clone()).or_default();
+      (at.0, at.1) = (f64::INFINITY, true);
       self.acts.push(Act::Git(info));
     }
     if now >= self.out && (self.looked == 0.0 || self.watches(now).is_some_and(|every| now >= self.looked + every)) {
@@ -977,7 +976,7 @@ impl Core {
   fn show(&mut self, id: &str) {
     let unread = self.unread(id);
     let Some(one) = self.sessions.get_mut(id) else { return };
-    let state = one.state(&self.roots, unread);
+    let state = one.state(&self.roots, &self.gits, unread);
     let text = serde_json::to_string(&state).unwrap_or_default();
     if text == one.shown {
       return;
@@ -1326,7 +1325,7 @@ impl Core {
 
   /// Says that a session stands. An agent gets the name by which it reaches that one from its own folder.
   fn begun(&mut self, whom: &Whom, key: String, id: &str) {
-    let Some(mut stands) = self.sessions.get(id).map(Session::stands) else { return };
+    let Some(mut stands) = self.sessions.get(id).map(|one| one.stands(&self.gits)) else { return };
     if let Whom::Call(by, _) = whom {
       stands.name = self.called(id, by);
     }
@@ -1713,7 +1712,7 @@ impl Core {
     // For a face it is the folder of a project already, or no project is there.
     let exact = |folder: &Path| self.projects.iter().find(|(_, top)| *top == folder).map(|(id, _)| id.as_str());
     let list = folder.map_or_default(|folder| if matches!(whom, Whom::Face(_)) { exact(folder) } else { self.place(folder).map(|(project, _)| project) }.unwrap_or("none").to_owned());
-    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(Session::stands).chain(self.elsewhere().filter(|one| who == self.hello.you && (list.is_empty() || one.project == list) && (ended || one.does != Does::Ended))).collect();
+    let all: Vec<Stands> = self.sessions.values().filter(|one| self.right(who, &one.info.project).is_some() && (list.is_empty() || one.info.project == list) && (ended || !one.away())).map(|one| one.stands(&self.gits)).chain(self.elsewhere().filter(|one| who == self.hello.you && (list.is_empty() || one.project == list) && (ended || one.does != Does::Ended))).collect();
     if let Whom::Face(face) = whom && let Some(face) = self.faces.get_mut(face) {
       face.list = Some(list);
     }

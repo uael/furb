@@ -3264,7 +3264,7 @@ gone step 1'''
 [sessions]
 folders = '''core | The list of sessions says of each folder its branch and how many files and lines changed since the last commit, soon after a command there and without one, and nothing of a folder with no repository
 $ git init -q -b main . && printf '1\n2\n3\n' > a && git add a && $GIT commit -qm one; mkdir ../plain; furb begin bare --in ../plain
-model await bash("(echo 1; echo 9; echo 8; echo 7) > a; echo x > n")\nsay("Both changed")
+model await bash("(echo 1; echo 9; echo 8; echo 7) > a; printf x > n")\nsay("Both changed")
 open
 holds furb sessions --json | tr -d ' ' | grep '"git":{"branch":"main","files":0,"added":0,"gone":0,"upstream":false}'
 send Change them
