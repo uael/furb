@@ -24,7 +24,7 @@ def gh(*words):
       opens = re.search(r"(?is)x-ratelimit-remaining: 0\b.*?x-ratelimit-reset: (\d+)", asked("?per_page=1"))
       rest = max(1, int(opens[1]) + 1 - time.time()) if opens else 60
       print(f"GitHub answers this account no more until {time.strftime('%H:%M:%S', time.localtime(time.time() + rest))}, and this waits for it", file=sys.stderr, flush=True)
-    elif b"--allow-escape-sequences" in got.stderr: words, rest = (*words, "--allow-escape-sequences"), 0  # for a log with colors, and a gh before 2.108 knows no such word
+    elif b"--allow-escape-sequences" in got.stderr and "--allow-escape-sequences" not in words: words, rest = (*words, "--allow-escape-sequences"), 0  # for a log with colors, and a gh before 2.108 knows no such word
     elif rests: rest = rests.pop(0)
     else: sys.exit(f"gh {' '.join(map(str, words))[:200]}: {got.stderr.decode(errors='replace').strip()[-600:]}")
     time.sleep(rest)
@@ -152,7 +152,7 @@ def comes():
     if run["conclusion"] == "success": return run["headSha"]
     if run["conclusion"] != "failure": continue
     bad = [job["name"] for job in jobs(run) if job["name"].startswith("packs") and job["conclusion"] not in ("success", "skipped")]
-    red = [row for rows in reds(gh("run", "view", run["databaseId"], "-R", REPO, "--log-failed"), "").values() for row in rows if row]
+    red = [row for rows in reds(fallen(run), "").values() for row in rows if row]
     holds = bad + [one for one in red if re.match(HOLDS, one)]
     print(f"{run['headSha'][:9]} {'stays away for ' + ', '.join(holds) if holds else 'may come, though red: ' + ', '.join(red)}"[:400], file=sys.stderr, flush=True)
     if not holds: return run["headSha"]

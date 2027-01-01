@@ -53,7 +53,7 @@ def new(rev):
   return apart([name for name, mark in marked(rev.rpartition("..")[2]).items() if mark not in was and mark not in held], steps)
 
 def fell(run):
-  return {row.partition(":")[0] for rows in reds.reds(reds.gh("run", "view", run, "-R", REPO, "--log-failed"), "").values() for row in rows if row}
+  return {row.partition(":")[0] for rows in reds.reds(reds.fallen({"databaseId": run}), "").values() for row in rows if row}
 
 def room(many, places=range(18)):
   """All trials of this Mac share 18 of the twenty machines, so two of all go at once beside a search. A lock ends with who holds it."""
