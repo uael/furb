@@ -1575,10 +1575,19 @@ def last_rows(): return rows_in(settled()[2], True)[0]
 def page(): return [*settled()[0], *last_rows()]
 def in_row(row_): return row_ if isinstance(row_, list) else [row_]
 def key_of(each): return in_row(each)[0].key
+@functools.lru_cache(4096)
+def verb_of(code_):
+  """What a program of one statement calls, as `install`, or the `me.model` that it sets. Any other program has none."""
+  try: one_, = ast.parse(code_.strip()).body
+  except (SyntaxError, ValueError): return ""
+  if isinstance(one_, ast.Assign): return to if (to := ast.unparse(one_.targets[0]))[:3] == "me." else ""
+  call = getattr(one_, "value", None); call = call.value if isinstance(call, ast.Await) else call
+  return ast.unparse(call.func).removeprefix("__builtins__['").removesuffix("']") if isinstance(call, ast.Call) else ""
 def only_sets(each):
-  """Whether it is a command or a press of a person, on its way too: it asks the agent nothing."""
-  name = re.match(r"(?:__builtins__\['(\w+)'\]|(\w+))\(", getattr(each, "code", ""))
-  return bool(getattr(each, "did", "") or re.fullmatch(r"me\.\w+ = .+", getattr(each, "code", "").strip()) or name and (not commands() or any(c["name"] in name.groups() for c in commands())))
+  """Whether it is a command or a press of a person, on its way too: it asks no agent anything."""
+  if is_a("reply", each) or any(b.kind == "ask" and not is_name(str(b.words[0])) for b in getattr(each, "acts", ())): return False
+  name = verb_of(getattr(each, "code", ""))
+  return bool(getattr(each, "did", "") or name[:3] == "me." or name and (not commands() or any(c["name"] == name for c in commands())))
 def talked(rows): return not all(only_sets(each) for row_ in rows for each in in_row(row_))  # before that the first page stays
 def on_page(key_): return next((row_ for row_ in page() if any(s.key == key_ for s in in_row(row_))), None)
 def page_keys(): return [*settled()[1], *map(key_of, last_rows())]

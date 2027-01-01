@@ -919,7 +919,7 @@ def find(step):
     if me.linked and any(isinstance(s, Said) and s.left for s in those): sight.none, sight.waits = "searching further back", step; return
     if not has: continue
     for a in those:  # what he seeks stands open
-      if those[1:]: folds[f"run {key_of(row_)}"] = True
+      if isinstance(row_, list): folds[f"run {key_of(row_)}"] = True
       if isinstance(a, Said): folds[f"more {a.key}"] = folds.get(f"more {a.key}") or isinstance(row_, list) and sought in words_of(a).lower(); continue
       if sought in words_of(a).lower(): folds[f"{a.key}|"] = True
       for b in a.acts:

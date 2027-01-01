@@ -1857,22 +1857,22 @@ def first_still(h):
   h.key("backspace"); was = at(); h.types("b"); assert at() == was
   for high in 18, 20: h.step(["size", 100, high]).key("ctrl+u").rest(); was = at(); h.types("c"); assert at() == was
 
-@law((Work, "a.printed.strip() or any", "any"), (Work, '][::-1]', ']'), (Work, " and takes.get(first, 2) > 1", ""), (Work, "takes.get(first, 2) > 1", "0"), (Work, 'first, 2', 'first, 0'), (Work, "a.lasted < 0.3)", "0)"), (Window, 'show("quiet", each)', '0'), (Parts, ' <= me.now - s.at < 0.3'), (Parts, '0 <= me', 'me'))
+@law((Work, "a.printed.strip() or any", "any"), (Work, '][::-1]', ']'), (Work, " and takes.get(first, 2) > 1", ""), (Work, "takes.get(first, 2) > 1", "0"), (Work, 'first, 2', 'first, 0'), (Work, "a.lasted < 0.3)", "0)"), (Work, ' and (keyed or verb_of(a.code)[:3] == "me.")'), (Window, 'show("quiet", each)', '0'), (Parts, ' <= me.now - s.at < 0.3'), (Parts, '0 <= me', 'me'))
 def sets_in_one_line(h):
   """What he only sets is one quiet line with the last value of each, from its first moment on, and opens to all. An answer or a fault keeps its card."""
-  def did(line, says="", **more):
-    one = h.begin("run", "me.x = 1", "@ada", line); assert "bold" not in h.finds(line, look=True)
+  def did(line, says="", code="me.x = 1", **more):
+    one = h.begin("run", code, "@ada", line); assert "bold" not in h.finds(line, look=True)
     if says or more: h.makes("told", name=one, text=says, **more)
     h.tells().ends(one).rest()
   h.says("Hi", "@ada"); did("/effort high"); did("/model opus"); did("/effort low"); h.sees("▸ /effort low   /model opus", no=["/effort high"])
   h.press("/model opus").rest().sees("/effort high", "/effort low", "▾").press("/effort high").state(commands=[*ALLOW("bob", "eve"), {"name": "name", "about": "", "words": [{"name": "to", "type": "str"}]}])
   for line in ("/name blue moon", "/name red sun", "/allow bob read", "/allow eve read", "/gone a 1", "/gone b 2"): did(line)
-  h.sees("▸ /gone b 2   /gone a 1   /allow eve read   /allow bob read   /name red sun", no=["blue"]); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
+  h.sees("▸ /gone b 2   /gone a 1   /allow eve read   /allow bob read   /name red sun", no=["blue"]); did("/add web", code="add('web')"); did("/add mcp", code="add('mcp')"); h.sees("▸ /add mcp   /add web"); did("/recap", "All is well"); h.sees("All is well"); assert "bold" in h.finds("/recap", look=True)
   did("/tone x", fault={"line": 1, "why": "No such tone"}); h.sees("No such tone"); did("/effort max"); h.begin("run", "me.x = 1", "@ada", "/sync"); assert "bold" not in h.finds("/sync", look=True)
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
   h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending").rest(9).sees("isn't responding", "/effort high")
 
-@law((Window, 'any(c["name"] in name.groups() for c in commands())', '1'), (Views, 'not a.fault and '), (Views, ' = a.key'), (Views, "a.fault or ", ""), (Views, 'a.key ', '0 '), (Views, 'a.end else None', '0'), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""), (Window, 're.fullmatch(r"me\\.', '0 and re.fullmatch(r"me\\.'), (Views, " or me.height < 16"), (Parts, "not talked(page()): older()", "0: older()"), (Work, "read_ or "), (Work, "a.row < first_said()", "1"), (Work, " and not only_sets(a))), said)", " and 0)), said)"), (Work, ' if first[0] == "/" else line', ""), (Work, " or to_read(those[0])"), (Work, ", *gave_him(a)) for n", ") for n"))
+@law((Window, 'any(c["name"] == name for c in commands())', '1'), (Window, "call.value if isinstance(call, ast.Await) else call", "call"), (Window, 'or any(b.kind == "ask" and not', 'or 0 and any(b.kind == "ask" and not'), (Window, "one_, = ast", "one_, *_ = ast"), (Input, "if isinstance(row_, list): folds", "if those[1:]: folds"), (Work, "min((a.row for", "max((a.row for"), (Views, 'not a.fault and '), (Views, ' = a.key'), (Views, "a.fault or ", ""), (Views, 'a.key ', '0 '), (Views, 'a.end else None', '0'), (Parts, 'did=s.line.get("did", ""), ', ""), (Parts, 'code=s.line.get("code", ""), ', ""), (Window, 'name[:3] == "me." or ', ""), (Views, " or me.height < 16"), (Parts, "not talked(page()): older()", "0: older()"), (Work, "read_ or "), (Work, "a.row < first_said()", "1"), (Work, " and not only_sets(a)), default", " and 0), default"), (Work, 'if first[0] == "/" and (', "if ("), (Work, " or to_read(those[0])"), (Work, ", *gave_him(a)) for n", ") for n"))
 def stays_first(hand):
   """The first page stays while he sets things up, and says over the input what went wrong. His first words open the talk, with all of it."""
   one_ = lambda: hand().state(commands=[{"name": "rename", "about": "", "kit": "furb", "words": []}]); h = one_(); first = lambda *said, no=(): h.rest().sees("What should we", *said, no=no)
@@ -1890,7 +1890,11 @@ def stays_first(hand):
   def adds(kit):
     one = h.begin("run", f"await adds('{kit}')", "@ada", f"Add the kit {kit}"); h.ends(h.begin("ask", "@people", {}, "Add it?", by=one), value="yes").tells(); h.makes("told", name=one, text=f"{kit} is on"); h.tells().ends(one)
   h = one_(); h.ends(h.begin("run", "make()", "@ada", "")); adds("dew"); h.shows("Add it?", "dew is on")
-  h = one_(); adds("dew"); h.says("Hi").shows("▸ Add the kit dew", no=["dew is on", "Add it?"]).press("Add the kit dew"); h.shows("Add it?", "dew is on")
+  h = one_(); adds("dew"); h.says("Hi").shows("▸ Add the kit dew", no=["dew is on", "Add it?"]).press("Add the kit dew"); h.shows("Add it?", "dew is on").press("Add the kit dew").shows(no=["dew is on"]).key("ctrl+f"); h.types("dew is").shows("1 of 1", "dew is on")
+  h = one_(); adds("dew"); h.ends(h.begin("run", "make()", "@ada", "")); adds("fog"); h.ends(h.begin("run", "make()", "@ada", "")); h.says("Hi").shows("fog is on", no=["dew is on"])
+  h = one_(); one = h.begin("run", "await rename('a')", "@ada", ""); h.makes("told", name=one, text="It has a name"); h.tells().ends(one); h.says("Hi").shows("▸ /rename a", no=["It has a name"])
+  for code, acts in ("rename('a'); print(1)", 0), ("rename('b')", 1):
+    h = one_(); one = h.begin("run", code, "@ada", ""); acts and h.ends(h.begin("ask", "reader", {}, "Why?", by=one), value="So"); h.makes("told", name=one, text="So it is"); h.tells().ends(one); h.says("Hi").shows("So it is")
   h = one_(); adds("dew"); adds("fog"); h.says("Hi").shows("Add the kit fog   Add the kit dew", no=["is on"]); adds("mist"); h.shows("mist is on")
   for fault in None, {"line": 1, "why": "No network"}:  # a press that asks him and says how it went
     h = one_(); one = h.begin("run", "await adds('dew')", "@ada", "Add the kit dew"); h.ends(h.begin("ask", "@people", {}, "Add Dew?", by=one), value="yes").tells()

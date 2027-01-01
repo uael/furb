@@ -205,6 +205,7 @@ def typed_as(code_, did=""):
   code_ = re.sub(r"\A\s*__builtins__\['(\w+)'\]\(", r"\1(", code_)
   try: node = ast.parse(code_.strip(), mode="eval").body
   except SyntaxError: return code_
+  if isinstance(node, ast.Await): node = node.value
   if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or node.func.id not in kit_words(): return code_
   as_word = lambda x: ("no", "yes")[value] if isinstance(value := ast.literal_eval(x), bool) else str(value)
   try: words_ = [as_word(x) for x in node.args] + [f"{k.arg}={as_word(k.value)}" for k in node.keywords]

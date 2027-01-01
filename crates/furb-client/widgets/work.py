@@ -718,7 +718,7 @@ def first_said():
   c = hides(); since = c.row if c else 0
   if not (view.talk.whole or c): return 0
   said = next((s.row for s in view.talk.log if is_a("talk", s) and s.by[:3] != "run" and s.row > since), END)
-  return min(said, next((a.row for a in view.talk.acts.values() if a.row > since and (a.row >= said or is_a("run", a) and is_name(a.who) and not only_sets(a))), said))
+  return min((a.row for a in view.talk.acts.values() if since < a.row < said and is_a("run", a) and is_name(a.who) and not only_sets(a)), default=said)  # acts of older pages come last
 @draws("quiet")
 def quiet_(below, a):
   """Whether it is a command of a person that only sets something: it went well, or began just now, and gives nothing to read, or he read it on the first page."""
@@ -728,12 +728,14 @@ def quiet_(below, a):
 def to_read(a): return bool(a.printed.strip() or any(b.kind == "ask" for b in a.acts))
 @draws("sets")
 def set_(below, those):
-  """Such commands in a row: one line with the last value of each, the newest first, since a narrow window cuts the end. It opens to all as he typed them."""
+  """Such commands in a row: one line with the last value of each that sets one, the newest first, since a narrow window cuts the end. It opens to all as he typed them."""
   takes = {f"/{c['name']}": len(c.get("words", [])) for c in commands()}
   key_, last, mine = f"run {those[0].key}", {}, those[0].who == me.who
   if those[-1].end is None: again(0.3)
   row_ = lambda said, at, **how: text(*[(f"{those[0].who}  ", "bold")] * (not mine), (said, "dim"), right=[("  ", ""), (clock(at), "faint"), *how.pop("more", [])], cut=True, **how, **INSET)
-  for line in (typed_as(a.code, a.did) for a in those): (first, *more) = line.split(); name = (first, *more[:len(more) > 1 and takes.get(first, 2) > 1]) if first[0] == "/" else line; last.pop(name, None); last[name] = line
+  for a in those:
+    line = typed_as(a.code, a.did); first, *more = line.split(); keyed = len(more) > 1 and takes.get(first, 2) > 1
+    name = (first, *more[:keyed]) if first[0] == "/" and (keyed or verb_of(a.code)[:3] == "me.") else line; last.pop(name, None); last[name] = line
   opens_ = bool(those[1:]) or to_read(those[0])
   if not opens_ or not folds.get(key_): return column("", row_("   ".join([*last.values()][::-1]), those[-1].at, lead=icon("folded") if opens_ else "  ", on=f"open {key_}" * opens_))
   return column("", *[column(row_(typed_as(a.code, a.did), a.at, lead="  ", on=f"open {key_}", more=[icon(" open")] * (not n)), *gave_him(a)) for n, a in enumerate(those)])
