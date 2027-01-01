@@ -66,7 +66,7 @@ def doctor():
   show_view("Doctor")
 
 WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
-  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Remote", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
+  "kits": ("Kits", "What furb can do, and what you can add."), "devices": ("Fleet", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
 WORTH = {"guard": "Asks before risky commands. Without it, furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps a list of what you ask for. A task stays there until it's done."}
 steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
@@ -93,7 +93,7 @@ def passes():
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
 def known():
   """Whether all that its first page tells is known, so no row moves once it stands. What never answers holds it up for eight seconds."""
-  return not before(steps.since + 8) or given("models", 60) is not None and show("begins") is not False and (not one("Import") or one("Import").rows()[0].name) and (not one("Remote") or look("remote", "stands", every=2) is not None)
+  return not before(steps.since + 8) or given("models", 60) is not None and show("begins") is not False and (not one("Import") or one("Import").rows()[0].name) and (not one("Fleet") or look("fleet", "stands", every=2) is not None)
 def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else "Finish" + " without importing" * (steps.step == "import" and len(left_over()) == len(elsewhere()))
 
 def accounts_(v, by):
@@ -132,8 +132,8 @@ def kits_(v, by):
   adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
   return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
 def devices_(v, by):
-  s = look("remote", "stands", every=2) or {"on": True}
-  return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /remote.")]
+  s = look("fleet", "stands", every=2) or {"on": True}
+  return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /fleet.")]
 def import_(v, by): return "Found on this machine, from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config
 @on("says")
@@ -177,7 +177,7 @@ def holds(step):
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
       return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
     case "devices":
-      s = look("remote", "stands", every=2) or {}
+      s = look("fleet", "stands", every=2) or {}
       return [((many(len(s["devices"]), "device") if s["devices"] else "on, none connected yet") if s.get("on") else "off", "dim")]
     case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
     case _:

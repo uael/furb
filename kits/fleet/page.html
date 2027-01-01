@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en" ondragover="return false">
+<meta charset="utf-8">
+<title>furb</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="referrer" content="same-origin"><link rel="manifest" href="manifest.json"><link rel="icon apple-touch-icon" href="icon.png">
+<style>
+  :root { color-scheme: light dark; --paper: light-dark(#f8f8f8, #101010); --ink: light-dark(#181818, #d4d4d4); font: 16px system-ui }
+  body { position: fixed; inset: 0; margin: 0; display: flex; flex-direction: column; background: var(--paper); color: var(--ink) }
+  #term { flex: 1; min-height: 0; overflow: hidden; isolation: isolate } nav { display: flex; overflow-x: auto; padding-bottom: env(safe-area-inset-bottom) }
+  nav button { flex: 1 0 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; font: 15px system-ui; touch-action: pan-x; user-select: none; -webkit-user-select: none }
+  nav .on, #lost, #link, #way { background: var(--ink); color: var(--paper) }
+  #lost, #link, #way { position: absolute; top: 0; right: 0; margin: 4px; padding: 2px 8px; font-size: 13px }
+  #lost { animation: late .5s; max-width: 320px } @keyframes late { 0%, 99% { opacity: 0 } }  /* a short cut shows none */
+  #lost.first { inset: 40% 0 auto; margin: auto; background: none; color: inherit; font-size: 16px; text-align: center }
+  #link { top: 40%; left: 0; padding: 16px; font-size: 16px; overflow-wrap: anywhere; text-decoration: none }
+  #way { top: 46px; white-space: pre-line } @media (pointer: fine) { nav { display: none } #link { left: auto } }
+  textarea { white-space: pre !important }  /* else Safari writes a space at an edge as another sign */
+  [hidden], #way:empty { display: none !important }
+</style>
+<div id="term" oncontextmenu="return false"></div><nav id="keys"></nav><input id="files" type="file" multiple hidden>
+<div id="lost" class="first" role="status">Waiting for cdn.jsdelivr.net<br><br>This page takes its terminal from there once, and goes on by itself. When it still waits after a moment, your network or a blocker of ads holds that address back: turn that off, or use another network. Your sessions go on meanwhile.</div>  <!-- with over 200 letters Safari shows them while scripts are on their way -->
+<div id="way" role="status" onclick="coming = coming.filter(one => !one.why); tells()"></div>
+<a id="link" target="_blank" rel="noopener" onmousedown="return false" hidden></a>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.1.0-beta.340/css/xterm.css" integrity="sha256-TZodUICJl/CXzMYECl2m9ssGsU5e4kAt9RlqIYu6g48=" crossorigin>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/xterm@6.1.0-beta.340/lib/xterm.js" integrity="sha256-vkUhEflj7AmV1zY920+Q3d+c8awjoe6MGoCAoay4TFg=" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-webgl@0.20.0-beta.333/lib/addon-webgl.js" integrity="sha256-hF3nqNccgGAU7Ixp6E45rLDAmXEVt9sYGssTpF7GjTU=" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@xterm/addon-unicode-graphemes@0.5.0-beta.334/lib/addon-unicode-graphemes.js" integrity="sha256-t/ZE53oJNKzlERgLQI/zQzQKN3UbeOTtqRWpvwYCNuM=" crossorigin></script>
+<script>
+const q = id => document.getElementById(id), wait = ms => new Promise(go => setTimeout(go, ms))
+try { Terminal; document.styleSheets[1].cssRules[0].type }
+catch (why) { setTimeout(() => location.reload(), 3000); throw why }
+const { backgroundColor: background, color: foreground } = getComputedStyle(document.body)
+const term = new Terminal({ fontSize: 10, fontFamily: "ui-monospace, Menlo, monospace", scrollback: 0, theme: { background, foreground, cursor: foreground, cursorAccent: background }, vtExtensions: { kittyKeyboard: true }, allowProposedApi: true })
+term.loadAddon(new UnicodeGraphemesAddon.UnicodeGraphemesAddon())
+term.open(q("term"))
+try { const draws = new WebglAddon.WebglAddon(); draws.onContextLoss(() => draws.dispose()); term.loadAddon(draws) } catch {}
+const screen_ = q("term").querySelector(".xterm-screen"), wide = screen_.getBoundingClientRect().width / term.cols / 10
+
+// What he types goes in pieces that this page numbers, one at a time, so none is lost or comes twice, however often the line is cut.
+const page = crypto.randomUUID(), asks = new URLSearchParams(location.search).get("s") || ""  // the session of a notice that he pressed
+let id = asks ? "" : sessionStorage.furb || "", at = 0, done = 0, flight = null, queue = "", want = "", sized = "", field = [], turn = 0, busy = false, ctrl = false, held = false, cut, touch, heard = 0, misses = 0
+function types(said) {
+  if (ctrl && said.length == 1) { said = String.fromCharCode(said.charCodeAt(0) & 31); holds(false) }
+  if (ear && (enters(said) || /^\x1b(\[27(;1(:1)?)?u)?$/.test(said))) return hushes(!enters(said))
+  if (/^(\0|\x1b\[32;5(:1)?u)$/.test(said) || hits(said, /(hold |ctrl\+|⌃)space +dictates/g)) return speaks()  // his machine has a microphone too, where nobody sits
+  if (enters(said)) { waits = !waits && coming.some(one => !one.why); tells() }  // at each key, Safari would drop a press there
+  if (!waits || !enters(said)) queue += said
+  typed = enters(said) ? 0 : said[0] == "\x1b" ? typed : Date.now()
+  sends()
+}
+async function sends() {
+  if (busy) return
+  busy = true
+  while (id && (flight !== null || queue || want != sized)) {
+    if (flight === null) { flight = queue; queue = "" }
+    const size = want, how = { method: "POST", body: flight, signal: AbortSignal.timeout(8000) }
+    try {
+      if (!(await fetch(`in?w=${id}&page=${page}&n=${done + 1}&size=${size}`, how)).ok) throw 0
+      done++; flight = null; sized = size
+    } catch { await wait(500) }
+  }
+  busy = false
+}
+
+const shows = (textContent, does, href = "#") => Object.assign(q("link"), { hidden: false, textContent, href, onclick() { this.hidden = true; does?.(); return href != "#" } })
+const copies = said => navigator.clipboard.writeText(said).catch(() => shows("Press to copy", () => copies(said)))  // Safari wants a press
+// A picture or a file lies on his machine first, and its path then stands in his words. The first enter meanwhile says so and does not go.
+let coming = [], waits = false, typed = 0  // the files on their way, or lost with a why until he presses there
+const hits = (said, words) => {  // a press on words that furb shows
+  const [, x, y] = /^\x1b\[<0;(\d+);(\d+)M/.exec(said) || [], row = y && term.buffer.active.getLine(y - 1).translateToString()
+  return row && [...row.matchAll(words)].some(one => x > one.index && x <= one.index + one[0].length)
+}
+const enters = said => said == "\r" || hits(said, /  (enter( ?\S)+|Submit) +/g)
+function tells() {
+  const again = waits && coming.some(one => !one.why) ? "\nEnter again goes on without it" : ""
+  const sound = !ear ? [] : [ear.at ? `🔴 ${new Date(Date.now() - ear.at).toISOString().slice(15, 19)}  🎤 ends it, esc drops it` : "Wait for 🔴, the microphone opens"]
+  q("🎤").className = ear ? "on" : ""
+  q("way").textContent = [...sound, ...coming.map(one => (one.says || one.name) + (one.why || " is on its way"))].join("\n") + again
+}
+async function brings(files) {
+  coming.push(...files); waits = false
+  tells()
+  for (const one of files) await puts(one)
+}
+async function puts(one) {
+  let got, n = one.size >> 24 ? 9 : 0, as = encodeURIComponent(one.name), how = { method: "POST", body: await (one.sound || one) }
+  while (how.body && !got && (one.says || n++ < 9)) got = await fetch(`put?w=${id}&name=${as}`, how).then(it => it.ok && it.text()).catch(() => 0) || await wait(1000)
+  while (got && Date.now() - typed < 1000) await wait(200)  // or it stands in the middle of a word
+  if (got) { coming = coming.filter(it => it != one); queue += `\x1b[200~${got}\x1b[201~` }
+  else one.why = one.says ? " did not come through. Press 🎤 again" : " did not arrive. Add it again, 16 MB at most"
+  tells(); sends()
+}
+// He speaks into this device. The sound lies on his machine as a file does, and the kit dictation there writes it.
+let ear = null
+const hushes = drops => { if (ear.stop) { ear.drops = drops; ear.stop() } else { ear = null; tells() } }
+const written = async data => Int16Array.from((await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await data.arrayBuffer())).getChannelData(0), one => 32767 * Math.max(-1, Math.min(1, one)))
+async function speaks() {
+  if (ear) return hushes()
+  const opening = ear = {}
+  tells()
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({ audio: true }), [track] = mic.getTracks()
+    if (ear != opening) return track.stop()
+    const now = ear = Object.assign(new MediaRecorder(mic), { at: Date.now() })
+    const clock = setInterval(() => Date.now() - now.at < 48e4 ? tells() : now.stop(), 500)  // eight minutes, since a file holds 16 MB
+    now.ondataavailable = ({ data }) => {
+      ear = null; clearInterval(clock); track.stop(); now.lock?.release()
+      now.drops ? tells() : brings([{ name: "voice.pcm", says: "What you said", sound: written(data).catch(() => null) }])  // at once, so no enter goes before it
+    }
+    now.start(); tells()
+    track.onended = track.onmute = () => ear == now && now.stop()  // a call takes the microphone
+    now.lock = await navigator.wakeLock?.request("screen").catch(() => null)
+  } catch (why) { ear = null; tells(); shows(why.name == "NotAllowedError" ? "Allow the microphone for this page in your browser, then press 🎤" : "No microphone here: " + why.message) }
+}
+q("files").onchange = e => { brings([...e.target.files]); e.target.value = "" }
+for (const what of ["paste", "drop"]) addEventListener(what, e => {
+  const all = e.clipboardData || e.dataTransfer, [one] = all.files
+  if (!one || one.name == "image.png" && !["", one.name].includes(all.getData("text/plain"))) return  // cells bring a picture of themselves
+  e.preventDefault(); e.stopPropagation(); brings([...all.files])
+}, true)
+
+// What furb draws comes as one stream, which goes on at the byte where it was cut.
+const none = "No connection to your machine. It has to be awake, and Tailscale on here and there"
+let why = none
+async function streams() {
+  for (let pause = 200; ; pause = Date.now() - began > 3000 ? 200 : Math.min(2 * pause, 4000)) {
+    if (document.hidden) await new Promise(go => document.addEventListener("visibilitychange", go, { once: true }))
+    Object.assign(lost, { hidden: false, className: at ? "" : "first", textContent: misses++ ? why + ". Trying again" : "Connecting" })
+    var began = heard = Date.now()
+    cut = new AbortController()
+    try {
+      const got = await fetch(`out?w=${id}&at=${at}&size=${want}&s=${asks}`, { signal: cut.signal })
+      if (!got.ok) throw got.status == 403 && await got.text()
+      const from = +got.headers.get("X-At"), now = got.headers.get("X-Window"), reader = got.body.getReader()
+      if (id && id != now) { flight = null; queue = "" }  // it was for a window that is gone
+      id = sessionStorage.furb = now
+      if (from != at) term.reset()
+      at = from; misses = 0; why = none
+      lost.hidden = true
+      sends()
+      for (let one; !(one = await reader.read()).done;) { at += one.value.length; heard = Date.now(); term.write(one.value) }
+    } catch (no) { if (no?.big) why = no }  // a word of his machine: this device was removed there
+    await wait(pause)
+  }
+}
+setInterval(() => { if (!document.hidden && Date.now() - heard > 12000) cut.abort() }, 1000)
+document.addEventListener("visibilitychange", () => { document.hidden && ear && hushes(); clears(); held = false; misses = 0; cut.abort() })  // so furb hears that nobody looks
+
+history.replaceState(0, "", "/")
+
+function fits() {  // the app of an iPhone can lack the room of a keyboard that went long ago (WebKit 323322)
+  const { height, offsetTop } = visualViewport, went = innerHeight - height > 100 && !document.activeElement.matches("textarea, input")
+  Object.assign(document.body.style, { height: (went ? innerHeight : height) + "px", top: offsetTop + "px", bottom: "auto" })
+  term.options.fontSize = Math.min(14, innerWidth / 70.1 / wide)  // a phone has 70 columns
+  const room = q("term"), all = screen_.getBoundingClientRect()
+  term.resize(Math.floor(room.clientWidth / all.width * term.cols), Math.floor(room.clientHeight / all.height * term.rows))
+  want = `${term.cols}x${term.rows}`
+  sends()
+}
+visualViewport.onresize = term.textarea.onfocus = term.textarea.onblur = fits  // a keyboard as high as the last one brings no resize
+const begins = () => { fits(); matchMedia("(pointer: fine)").matches && term.focus(); lets() && bell() }
+
+term.onData(types)
+// Dictation, suggestions and some keyboards change what they wrote in the field, so furb gets each change. xterm has the keys and pastes.
+const signs = () => term.textarea.value.match(/[^](?:\u200d[^]?|[\ufe0f\u20e3\u0300-\u036f\u{1f3fb}-\u{1f3ff}])*/gu) || []  // as `joined`
+for (const what of ["start", "update", "end"]) addEventListener("composition" + what, e => e.stopPropagation(), true)
+addEventListener("beforeinput", () => turn ||= (field = signs(), setTimeout(() => turn = 0)), true)  // two can come before one input
+addEventListener("input", e => {
+  const had = field, now = field = signs(), n = [...had, ""].findIndex((one, n) => one != now[n])
+  if (e.target != term.textarea || e.inputType == "insertFromPaste") return
+  e.stopPropagation(); types("\x7f".repeat(had.length - n) + now.slice(n).join(""))
+}, true)
+const pc = !/Mac|iP/.test(navigator.platform), up = () => pc ? innerHeight - visualViewport.height > 100 : term.textarea.matches(":focus")
+term.attachCustomKeyEventHandler(({ type, keyCode, key, code, metaKey, ctrlKey, shiftKey }) => {
+  if (type == "keypress" || keyCode == 229) return false  // that comes by the field
+  if (key > "~") key = code.slice(3)  // another alphabet
+  held = pc && ctrlKey && !/^(F5|R)$/.test(key)  // a load loses nothing
+  return metaKey ? /^([acxz]|Enter|Backspace|Arrow.+)$/i.test(key) : !(/^(F5|F11|F12|Insert)$/.test(key) || pc && ctrlKey && (/^[-=+0v]$/i.test(key) || shiftKey && /^[a-z]$/i.test(key)))  // what a person expects of his browser stays its own
+})
+onbeforeunload = e => { if (held) { held = false; e.preventDefault(); shows("A browser keeps ctrl+W. Installed as an app, furb gets it") } }
+const osc = (n, does) => term.parser.registerOscHandler(n, said => { does(said); return true })
+osc(8, () => 0)  // furb opens an address by a press itself, and xterm would ask him first and open it once more
+osc(52, said => copies(decodeURIComponent(escape(atob(said.split(";")[1])))))
+osc(22, said => screen_.style.cursor = said)
+term.onTitleChange(said => document.title = said || "furb")
+const opens = said => open(said) || shows("Open " + said, null, said)
+osc(7791, said => (/^https?:/.test(said) ? opens(said) : shows(said + " stands on your machine")).opener = null)
+
+// A question calls him here while this device is locked. What waits no more goes from its screen as he comes and as he leaves.
+const worker = navigator.serviceWorker?.register("worker.js"), lets = () => window.Notification?.permission == "granted"
+async function bell() {
+  if (!window.PushManager || !window.Notification) return shows("Press Share in Safari, then Add to Home Screen. Then press 🔔 there")
+  if (await Notification.requestPermission() != "granted") return shows("Allow notifications for furb in your settings, then press 🔔")
+  try {  // our key is refused while the browser holds a subscription by an older one, so that goes first
+    const { pushManager: at } = await navigator.serviceWorker.ready, how = { userVisibleOnly: true, applicationServerKey: "SERVER" }
+    const to = await at.subscribe(how).catch(async () => { await (await at.getSubscription())?.unsubscribe(); return at.subscribe(how) })
+    q("🔔").hidden = (await fetch("tells", { method: "POST", body: JSON.stringify(to) })).ok
+  } catch (why) { shows("This device cannot be called: " + why.message) }
+}
+async function clears() {
+  const asked = lets() && await fetch("asked").then(got => got.json()).catch(() => 0)
+  if (asked) for (const one of await (await worker).getNotifications()) asked.includes(one.tag) || one.close()
+}
+
+// A finger is a mouse: it presses, a long press is the right button, a move turns the wheel. The keyboard opens where the cursor stands.
+const over = one => { const box = screen_.getBoundingClientRect(); return [(one.clientX - box.left) / box.width * term.cols, (one.clientY - box.top) / box.height * term.rows].map(n => Math.floor(n) + 1) }
+const mouse = (button, [x, y], end = "M") => types(`\x1b[<${button};${x};${y}${end}`)
+const hears = (name, does) => q("term").addEventListener(name, e => { e.preventDefault(); e.stopPropagation(); does(e.changedTouches[0], e.timeStamp) }, { capture: true, passive: false })
+hears("touchstart", (one, at) => touch = { row: over(one)[1], at, moved: false })
+hears("touchmove", one => {
+  for (let by, to = over(one); by = Math.sign(to[1] - touch.row); touch.row += by, touch.moved = true) mouse(by > 0 ? 64 : 65, to)
+})
+hears("touchend", (one, at) => {
+  if (touch.moved) return
+  const button = at - touch.at > 500 ? 2 : 0, to = over(one)
+  mouse(button, to); mouse(button, to, "m")
+  if (Math.abs(to[1] - 1 - term.buffer.active.cursorY) < 2) { up() || term.blur(); term.focus() }
+})
+const holds = on => q("ctrl").className = (ctrl = on) ? "on" : ""  // the back key of Android closes a keyboard and keeps the focus
+const KEYS = { "🎤": speaks, "⌨️": () => { const was = up(); term.blur(); was || term.focus() }, esc: "\x1b", "↑": "\x1b[A", "↓": "\x1b[B", "+": () => q("files").click(), "🔔": bell, "←": "\x1b[D", "→": "\x1b[C", ctrl: () => holds(!ctrl), tab: "\t", "↵": "\n", paste: () => navigator.clipboard.readText().then(said => term.paste(said)) }  // nine have room on a phone, and he pulls the others in
+for (const [name, does] of Object.entries(KEYS)) q("keys").append(Object.assign(document.createElement("button"), { id: name, textContent: name, onmousedown: e => e.preventDefault(), onclick: () => does.call ? does() : types(does) }))
+begins(); streams(); clears()
+</script>

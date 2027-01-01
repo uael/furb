@@ -14,7 +14,7 @@ each one of over 1,000 bytes, stands once in the table `text`, by its digest. Ev
 
 | Option | Weight | Why |
 |---|---|---|
-| **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | No row, table or function of the log names an agent. An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
+| **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
 | One file for a session, with three doors in the core: begin, deliver, end | 75 | The core still knows several agents, under other names. |
 
 | Question | Taken | The strongest other |
@@ -35,7 +35,7 @@ furb writes over no file that it did not make, and deletes none that it cannot r
 | Something else than a file that furb can make again, such as a snapshot, or a part of one | It gets another name, `<name>.aside1`, and furb makes its own anew | 90. Refuse (55) |
 
 The log carries `furb` as the `application_id` of SQLite. Each other file that furb keeps for itself has a first line with its kind, version
-and length (90). A snapshot also carries a print of its text (`print` in `crates/furb-agent/src/host.rs`), since a wrong byte in the memory of an agent shows nowhere else (88). Without one (60), an open reads that memory once less.
+and length (90). A snapshot also carries a print of its text (`print` in `crates/furb-agent/src/host.rs`), since a wrong byte in the memory of an agent shows nowhere else (88; none 60).
 
 ## What stands beside the log
 
@@ -103,7 +103,7 @@ The collector of Python cleans up lost programs at any line, and that can start 
 To collect only while code of a program or a kit runs has 88, since the next loop forgets such a copy, and nothing holds it yet.
 
 A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
-Refused: `running` leaves out the program that reads it (55), since two that do so still wait for each other. A stop of a program ends what it awaits too. To end it alone had 90.
+Refused: `running` leaves out the program that reads it (55). A stop of a program ends what it awaits too. To end it alone had 90.
 
 ## A new memory
 
@@ -122,7 +122,7 @@ A class is made with nothing in it and filled then, so no `__init_subclass__` an
 
 The place of its row in the log of its agent (90). No counter exists, so two calls of one agent can never share a name. Outside its log a
 call is named with its agent, as the key of a word to another agent is.
-Refused: a counter in the sandbox (70), since a copy repeats it.
+Refused: a counter in the sandbox (70).
 
 A call that makes an agent stays open until the creation of that agent stands in its log, and the creation is the first event that the agent hears.
 A kill between the two says the call again at the next start, and its key finds the file that was made. So one call makes one agent.
@@ -147,4 +147,4 @@ Four rules follow:
   busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
   step by a number. The log still says that a step was cut.
 
-The price: time stands still inside a step. A program that times a loop of its own reads zero, and it measures with a command instead.
+The price: a program that times a loop of its own reads zero, and measures with a command instead.

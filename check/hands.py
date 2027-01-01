@@ -1170,10 +1170,10 @@ def brings_over(h):
   hears = h.hears; h.refuses("run", "no room"); h.show_view("Import"); h.shows("Rules in .cursorrules").key("home").enter().shows(no=["importing"]); h.hears = hears
   h.enter().enter(); assert len(h.of("run")) == 1, h.of("run"); h.shows("importing"); h.gives["import found"] = rules(True); h.rest(70).shows("imported", no=["importing"])
 
-@law((Setup, 'not known():', '0:'), (Setup, "not before(steps.since + 8) or "), (Setup, 'show("begins") is not False and '), (Setup, 'given("models", 60) is not None and '), (Setup, 'look("remote", "stands", every=2) is not None', "1"), (Imports, 'me.settings and '), kits=["setup", "providers", "import", "remote"])
+@law((Setup, 'not known():', '0:'), (Setup, "not before(steps.since + 8) or "), (Setup, 'show("begins") is not False and '), (Setup, 'given("models", 60) is not None and '), (Setup, 'look("fleet", "stands", every=2) is not None', "1"), (Imports, 'me.settings and '), kits=["setup", "providers", "import", "fleet"])
 def stands_still(hand):
   """The first page of /onboard comes once all that it tells is known, or after eight seconds, so no row of it moves."""
-  known = {"models": [], "providers here": {"claude": ""}, "import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": [], "remote stands": {"on": False, "devices": []}}
+  known = {"models": [], "providers here": {"claude": ""}, "import found": {"those": [], "servers": ".mcp.json", "judge": ""}, "import sessions": [], "fleet stands": {"on": False, "devices": []}}
   for late in (*known, "settings", ""):
     h = hand(model=""); h.settings = [setting("sidebar", "Sidebar", "text", "right")]; h.gives |= known | ({late: None} if late in known else {}); h.seen.clear()
     h.told(settings={"in": "main", "keys": h.settings * (late != "settings"), "wrong": []}); h.sends("/onboard").rest(1)
@@ -1288,7 +1288,7 @@ def far_asleep(h):
   h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); h.sessions["far"].update(does="halted", why=why); h.knows(1).rest(6).sees(no=["can't go on", "Errno"]).goes("far").rest(6)
   h.told(notice=why); h.rest(1)
   h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck"]).press("See what happened").sees("Errno 60")
-  h.sessions["far"]["why"] = lost("/remote is off there"); h.knows(1).sees("mini is out of reach", "/remote is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
+  h.sessions["far"]["why"] = lost("/fleet is off there"); h.knows(1).sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
   h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); cut = "the link to mini is lost: Timeout. furb tries again by itself"; h.sessions["far"].update(does="halted", why=cut); h.knows(1).told(notice=cut); h.rest(1).sees("the link to mini is lost"); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["is lost"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
   h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
 

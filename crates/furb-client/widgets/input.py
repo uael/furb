@@ -240,7 +240,7 @@ press("writes", tip="click to write it")(puts_here)
 
 
 OLDER = dict(discussions="threads", pin="sessions", group="sessions", later="help", begin="new", reset="clear", abort="stop", cancel="stop", halt="stop", hold="pause", models="model", thinking="effort", resume_session="sessions", settings="config", restart="update", reload="update", upgrade="update", keys="help", hotkeys="help",
-  exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="remote", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
+  exit="quit", install="kits", uninstall="kits", publish="kits", store="kits", plugins="kits", mcp="kits", task="tasks", wishes="tasks", cost="usage", spending="usage", agents="sessions", unsay="undo", autocompact="config", first_account="usage", diff="changes", members="invite", tailnet="fleet", remote="fleet", claude_login="login", codex_login="login", openrouter_login="login", add_provider="login", claude_accounts="usage", accounts="usage", search="find", tokens="context")
 @still
 def all_commands():
   own = {}

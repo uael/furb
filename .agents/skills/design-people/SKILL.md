@@ -20,11 +20,7 @@ The log holds a key with the name of the person, since two people can use the sa
 
 ## One action, two doors
 
-What a person can do, an agent can do, and the other way round.
-
-| Option | Weight | Why |
-|---|---|---|
-| **An action is one Python function, and a command is another way to call it** | 92 | `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help. |
+What a person can do, an agent can do, and the other way round. **An action is one Python function, and a command is another way to call it** (92): `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help.
 
 - `/stop reply12` calls `stop("reply12")`, and `/fork reader model=opus` calls `fork("reader", model="opus")`. A word takes the type that the
   signature gives, and the last text takes the rest of the line, so `/bash cargo test` needs no quotes. `/run` takes any Python.
@@ -32,7 +28,7 @@ What a person can do, an agent can do, and the other way round.
   woken by it.
 - A kit adds one by naming it in `COMMANDS`. A key, a button and an entry of a menu name that function too, so the window can do nothing
   that has no name.
-- Nobody speaks in the name of another: what an agent does to a window is signed by the agent.
+- What an agent does to a window is signed by the agent.
 - What a command left to run belongs to its person to the end: he is told each end under the name of the command, and it wakes no model, which reads it in its next turn. 93, against the room as its owner (10).
 
 A function with no first line is a fault, since a person could not be offered it. A word with no type takes the type of its default, else a text.
@@ -44,10 +40,10 @@ A function with no first line is a fault, since a person could not be offered it
 
 | Decision | Weight | Why, and what lost |
 |---|---|---|
-| **The rights of people stand in the index of the home beside the sessions, and who is here in the daemon** | 90 | They act with no sandbox and no model, for each line of each face, and each agent has a log of its own that knows no other. A log of the people (45) is a second reader and writer |
+| **The rights of people stand in the index of the home beside the sessions, and who is here in the daemon** | 90 | They act with no sandbox and no model, for each line of each face. A log of the people (45) is a second reader and writer |
 | **Each face reaches the daemon by `join` of `furb-protocol`: at home by the socket, on another machine by `furb link` behind ssh, with the same lines** | 88 | One way to a session, so the start of a daemon, a login and a lost link are written once. Two ways that differ (55) are each mended alone |
-| **ssh lets a person in, and his key runs `furb link` alone, with his name in `FURB_AS`** | 80 | The line in `authorized_keys` has `restrict,command=`, so the machine proves who he is and furb holds no secret. A phone has no ssh, so the next row stands beside it. A login of furb (10) is one more thing to keep safe |
-| **For a phone and with no ssh a page at the Tailscale address of the machine draws the window** | 90 | Tailscale says which device began each line, so nobody types a code. The `AGENTS.md` of the kit `remote` has the rest. The page is for the owner alone: its inside runs on the machine at home with all that he may do there, so a guest gets none |
+| **ssh lets a person in, and his key runs `furb link` alone, with his name in `FURB_AS`** | 80 | The line in `authorized_keys` has `restrict,command=`, so the machine proves who he is and furb holds no secret. A login of furb (10) is one more thing to keep safe |
+| **For a phone and with no ssh a page at the Tailscale address of the machine draws the window** | 90 | Tailscale says which device began each line, so nobody types a code. The `AGENTS.md` of the kit `fleet` has the rest. The page is for the owner alone: its inside runs on the machine at home with all that he may do there, so a guest gets none |
 | **Four rights in one order: nothing, read, speak, command** | 86 | Each holds those before it, so a person can say what a guest may do in one word. A right for each call (40) is a table that nobody reads |
 | **An agent takes rights and gives none** | 90 | It does what each speaker asks, so a guest would get more than he has by asking for it. Only a command that a person typed gives a right, so the verb of the kit `invite` stands below the line of what a model reads. The daemon tells them apart by the line: one of an agent is refused, and a program that a person ran in it counts as his (`his` in `crates/furb-daemon/src/core.rs`) |
 | **First programs and a type that calls something need the right to command** | 93 | Both run as they stand, with no model between. To refuse them to everybody (35) takes a power from the owner |
@@ -56,13 +52,13 @@ A function with no first line is a fault, since a person could not be offered it
 | **The row of an ask names who asked, and the host writes him into the text that the agent hears** | 88 | An engine of any build takes it, and the model reads no code for it. A sixth word for the engine (0) stopped each agent that an older build began |
 | **The kit `invite` writes the key, and the core knows no `authorized_keys`** | 88 | It gives the right by `allow()` before it writes the line, so a key never opens before its right stands. One of somebody who is out stays there and opens nothing, since the daemon asks for his right at each line |
 | **The daemon itself takes `/allow <name> <may>`** | 90 | It acts also while an agent computes for a minute. Through the sandbox of an agent (40) a lost right waits for the end of its step |
-| **A draft is kept by the daemon for each person, for all his faces, and a line that has no answer by the face that said it** | 88 | One file for each person (40): two windows of one person write over each other, and after a restart the host refuses what he did send. A line that is said again after a cut bears its key, so it counts once |
+| **A draft is kept by the daemon for each person, for all his faces, and a line that has no answer by the face that said it** | 88 | One file for each person (40): two windows of one person write over each other. A line that is said again after a cut bears its key, so it counts once |
 | **Whose face says nothing for 35 seconds counts as gone (`HERE`)** | 85 | A machine that sleeps closes no link, so the others would read that its person is here. The keepalive of ssh (50) is a setting of the machine of the owner |
 | **An answer stands in the turn of the agent under the name of who gave it** | 88 | Several people can answer the same question, and what a person said stays through a compaction. A note with his name alone (70) loses his words |
 
 ## An agent that speaks to another session
 
-Each agent is a session. It reaches another one by its name, as `ask(str, "..", "kits")` or `say("..", "kits")`, or by `furb ask NAME` in a command, and both belong to one person. When several bear the name, that of its own worktree is meant, then one that it began itself, then that of its project. The one that hears it has to read who spoke.
+An agent reaches another session by its name, as `ask(str, "..", "kits")` or `say("..", "kits")`, or by `furb ask NAME` in a command, and both belong to one person. When several bear the name, that of its own worktree is meant, then one that it began itself, then that of its project.
 
 | Question | Taken | Weight, and the strongest other |
 |---|---|---|
@@ -80,9 +76,9 @@ The daemon alone decides it, where each line of a person comes in (90). A readin
 
 | A message begins with | It goes | Weight, and the strongest other |
 |---|---|---|
-| `@` and the name of an agent of this project | To him, with the name | 90. Only when the line names no agent (74): the window then needs a rule of its own |
+| `@` and the name of an agent of this project | To him, with the name | 90. Only when the line names no agent (74) |
 | A name of an agent and a person | To the person | 78. To the person (50): the words wake nobody |
-| The name of an agent that ended | Whole to where he stands, as a name that nobody has | 85. Whole to main (40): who wrote them believes that the other one read them |
+| The name of an agent that ended | Whole to where he stands, as a name that nobody has | 85. Whole to main (40) |
 | No name | To the session that the line names, in which he stands | 90. The client keeps it and sends it with each word (60): two windows of one person then differ |
 | Two readers, as `@kits @window` | To the first one | 80. To both (45): one key and two receipts. |
 | A file, a word such as `@media`, or a name that nobody has | Whole to where he stands, and the receipt says where | 88. Refused (30): people write such words |

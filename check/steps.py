@@ -16,7 +16,7 @@ LONG = {  # what several stories say in the same words
   "$LINKED": r'''$BOX; mkdir -p ../h/ways ../away; printf '#!/bin/sh\nHOME=%s/../away exec %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box''',
   "$MARKED": r'''for n in $(seq 40); do test -e ../h2/before/mark || sleep 0.5; done''',
   "$DOORS": r'''try:\n  say(f"It gives {doors()}")\nexcept NameError:\n  say("No such verb")''',
-  "$PHONES": 'uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/remote/tests/devices.py',
+  "$PHONES": 'uv run -q --no-project -p 3.14 --with pyte,playwright python -B $T/kits/fleet/tests/devices.py',
   "$LETS": '$ touch go\nwindow 1',
   "$HALT": '$ kill -STOP $DAEMON\nwindow 1',
   "$WAKE": '$ kill -CONT $DAEMON\nwindow 1',

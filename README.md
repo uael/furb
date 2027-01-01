@@ -31,7 +31,7 @@ The first start asks you to connect an account. To choose models and extensions 
 
 ## Features
 
-- `/remote` to follow a session from your phone, over Tailscale
+- `/fleet` to follow a session from your phone, over Tailscale
 - Tests and builds keep running if furb is closed, updated or crashes
 - [Skills written in Python](#skills-as-functions), next to the usual Markdown ones
 - 43% cheaper than Codex over the ten requests of [the benchmark](#benchmark), about level with Pi

@@ -1,6 +1,6 @@
-"""The stories of remote: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
+"""The stories of fleet: a real furb, the real door, and a browser with the size and the finger of a phone. Tailscale and launchd have stand-ins. With --faults each law also has to fail once its fault is planted.
 
-uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/remote/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
+uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/fleet/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
 import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
@@ -83,7 +83,7 @@ class Desk(World):
   def __init__(self, browser, phone, *plants):
     """With this kit as furb brings it, or with a fault in a copy of it."""
     plants = [one for one in plants if one]
-    self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "remote"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
+    self.kit = shutil.copytree(KIT, pathlib.Path(tempfile.mkdtemp(), "fleet"), ignore=shutil.ignore_patterns("tests", "__pycache__")) if plants else KIT
     for name, old, new in plants: (self.kit / name).write_text((self.kit / name).read_text().replace(old, new))
     super().__init__(kits=[self.kit] if plants else [])
     for name, text in ("launchctl", LAUNCHCTL), ("systemctl", SYSTEMCTL), ("loginctl", "#!/bin/sh\n"), ("tailscale", TAILSCALE): (self.at / name).write_text(text); (self.at / name).chmod(0o755)
@@ -92,7 +92,7 @@ class Desk(World):
     seal.write_text(seal.read_text() + key.read_text())
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
     with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
-    toml, own = self.home / "furb.toml", "[kits.remote]\n"
+    toml, own = self.home / "furb.toml", "[kits.fleet]\n"
     toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes his port
     self.site = f"https://box.ts.net:{self.port}"
     self.context = browser.new_context(**self.comes_by("npixel", "pixel"), **phone | {"device_scale_factor": 1})  # with no graphics card nine times the points took most of the time
@@ -115,7 +115,7 @@ class Desk(World):
     return out
   def opens(self):
     """Not as it is made: a play that falls here has to end what it began."""
-    self.steps("open 120x54", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /remote", "key enter", "see/20 .ts.net:")
+    self.steps("open 120x54", "model say('One.')", "type Begin", "key enter", "see/20 One.", "type /fleet", "key enter", "see/20 .ts.net:")
     if filecmp.cmpfiles(his := (self.home / "remote/kit").resolve(), self.kit, ("door.py", "page.html"), False)[1]: raise Red(f"another kit is played: {his}")
   def steps(self, *lines):
     for line in lines: self.step(line)
@@ -181,10 +181,12 @@ def law(old, new, name="page.html", here=True):  # not here: this machine, or th
 def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
-  on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/remote"
+  on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/fleet"
   held = w.kept("on")
   for name in "one", "two":
-    shutil.copytree(w.kit, w.at / name / "kits/remote")
+    shutil.copytree(w.kit, w.at / name / "kits" / (was := "remote" if name == "one" else "fleet"))
+    if name == "one": (old := w.at / "one/kits/remote/look.py").write_text(old.read_text().replace('("fleet", "remote")', '("remote",)'))  # one from before its new name knows no other
+    else: shutil.copytree(KIT.parent / "remote", w.at / "two/kits/remote", symlinks=True)
     (furb := w.at / name / "furb").write_text(f'#!/bin/sh\nexec "{held["furb"]}" "$@"\n')
     furb.chmod(0o755)
     link.unlink(missing_ok=True)
@@ -192,9 +194,10 @@ def follows(w):
     if name == "one":
       on.write_text(json.dumps({**held, "furb": str(link)}))
       shutil.rmtree(own, ignore_errors=True)
-    w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / name / "kits/remote").resolve(), 10, f"the door does not go over to {name}")
+    w.until(lambda: (w.home / "remote/kit/door.py").resolve() == (w.at / name / "kits" / was / "door.py").resolve(), 10, f"the door does not go over to {name}")
   shutil.rmtree(w.at / "one")
   w.falls()
+  w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / "two/kits/fleet").resolve(), 10, "the door stays at its older name")
   w.kill("window")
   shutil.rmtree(w.at / "two"); link.unlink()
   w.dies()  # so nothing of his furb is left to end the job
@@ -389,7 +392,7 @@ def ends(w):
   w.step("key enter")
   w.comes(lambda: w.page.locator("#lost").is_hidden(), "it does not come back")
   w.sees("One.")
-  w.steps("key esc", "type /remote off", "key enter", "see turn it on")
+  w.steps("key esc", "type /fleet off", "key enter", "see turn it on")
   w.ends_()
   w.page.get_by_text("Tailscale on here").wait_for()
 
@@ -459,7 +462,7 @@ def off(w):
   """After a restart of this machine furb runs again with no window open. Who turns this kit off ends the way in with it"""
   w.kill("window"); w.kill("link"); w.dies()
   w.until(w.serves, 20, "furb waits until somebody asks for it")
-  w.step("set kits.remote.on false")
+  w.step("set kits.fleet.on false")
   w.ends_()
 
 @law("(one.device, one.page) == (device, page)", "one.page == page", "door.py")
@@ -622,7 +625,7 @@ def app(w):
   brings = lambda: asks(f"/file?w={held['w']}&at={file}").read()
   assert not brings()
   subprocess.run(["curl", "-s", "--data-raw", file, f"http://127.0.0.1:{w.kept('open')['near']}/?w={held['w']}"])
-  assert until(lambda one: "opens" in one)["opens"] == file and b"kits.remote" in brings()
+  assert until(lambda one: "opens" in one)["opens"] == file and b"kits.fleet" in brings()
   was = parts["head"]["id"]
   w.step("$ furb begin newer && furb run newer 'say(2)'")
   w.strikes("-9")
@@ -774,7 +777,7 @@ def fleet(w):
   (home / "kits").mkdir()
   with socket.socket() as free: free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]
   (w.at / "usual").write_text(str(port))  # only mini has it
-  (home / "kits/remote").symlink_to(w.kit)
+  (home / "kits/fleet").symlink_to(w.kit)
   (home / "remote/on").write_text(json.dumps({"port": port, "furb": env["FURB"]}))
   runs = lambda said: subprocess.run([sys.executable, "-B", "-c", "import json, look; " + said], env=env, cwd=w.kit, capture_output=True, text=True, timeout=60)
   runs("look.puts('unit', look.unit())")  # so no systemd takes this door over
@@ -798,7 +801,7 @@ def fleet(w):
     if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
     w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
     there = lambda: [(one["name"], one["folder"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
-    w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
+    w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
     w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
     w.steps("send /remote", "see/20 mini ", "type old", "see asleep", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
@@ -806,7 +809,7 @@ def fleet(w):
     w.steps(*["key esc"] * 4)
     link = subprocess.Popen([home / "ways/box"], env=env, stdin=-1, stdout=-3, stderr=-3)
     last.callback(link.kill)
-    w.steps("send /remote", "see/20 Your computers", "type mini", "see 1 found", "key delete", "see/30 let it in again")
+    w.steps("send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key delete", "see/30 let it in again")
     w.until(lambda: link.poll() and "was removed on box" in sees().get("why", "") and not (w.home / "ways/mini").exists(), 20, sees)
     w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
     w.until(lambda: not sees().get("why", "x"), 20, sees)
@@ -859,5 +862,5 @@ if __name__ == "__main__":
     print(got.stdout, end="", flush=True)
     return got.returncode and f"{got.returncode}, {got.stdout[:400]}"
   with concurrent.futures.ThreadPoolExecutor(4) as pool: fell = {name: why for name, why in zip(those, pool.map(plays, those)) if why}
-  print("\n".join(f"RED remote, {name}: {why}" for name, why in fell.items()) or "holds: remote" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
+  print("\n".join(f"RED fleet, {name}: {why}" for name, why in fell.items()) or "holds: fleet" + ", each law with its fault" * FAULTS)  # last, since who reads a red sees its end alone
   sys.exit(bool(fell))

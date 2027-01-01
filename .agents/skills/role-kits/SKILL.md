@@ -8,7 +8,7 @@ metadata:
 ---
 # kits
 
-You own each kit of furb but those named below, all that asks a model, with its accounts, limits, waits and cache, the kits `remote`, `voice` and `machines` by which a person reaches furb, the kit `dictation` by which he speaks into it, the clients that he copies, the app for the iPhone, and what it shares with the one for the Mac.
+You own each kit of furb but those named below, all that asks a model, with its accounts, limits, waits and cache, the kits `fleet`, `voice` and `machines` by which a person reaches furb, the kit `dictation` by which he speaks into it, the clients that he copies, the app for the iPhone, and what it shares with the one for the Mac.
 
 | Before | Load |
 |---|---|
@@ -19,8 +19,8 @@ You own each kit of furb but those named below, all that asks a model, with its 
 ## Yours
 
 - You decide what these kits and the app do and say, what a kit is and may do (`kits/README.md`), and every rule on accounts and models.
-- What ships built in lies in the official repository alone, so `remote` stands in `kits/remote`.
-- Another machine is one more device: the door of `/remote` there carries `furb link` for it, by a program in `$FURB_HOME/ways/NAME`.
+- What ships built in lies in the official repository alone, so `fleet` stands in `kits/fleet`.
+- Another machine is one more device: the door of `/fleet` there carries `furb link` for it, by a program in `$FURB_HOME/ways/NAME`.
 
 ## Not yours
 

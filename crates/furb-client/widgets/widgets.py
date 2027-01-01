@@ -155,7 +155,7 @@ def opening(over_, told_, floats):
     list_ = show("list")  # over what stands below the input, with its keys still on the screen
     at = max(0, min(at, room_(list_)))
     begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
-    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /remote", "dim", "orders /remote"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "remote") in doors), lead="  ")])
+    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /fleet", "dim", "orders /fleet"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "fleet") in doors), lead="  ")])
     side = (wide - me.width) // 2
   finally: me.width = wide
   return column(topped(), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
