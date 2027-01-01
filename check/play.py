@@ -219,7 +219,7 @@ def clears(at):
   if os.path.exists(at): subprocess.run(f"hdiutil detach -force {at}/h2 || sudo -n umount {at}/h2; chmod -R u+w {at}; rm -rf {at}", shell=True, capture_output=True)  # a play had shut a folder or made a disk
 
 class World:
-  wary, failed = True, ""  # what a command wrote that failed
+  wary, failed = True, ""  # a command, and what it wrote
   def __init__(self, way="", kits=()):
     self.at = pathlib.Path(door.folder(tempfile.gettempdir() + "/"))
     self.home, self.folder, self.model = self.at / "h", self.at / "p", self.at / "m"
@@ -343,7 +343,7 @@ class World:
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
     verb, _, seconds = verb.partition("/")
-    if self.failed and verb not in ("see", "once", "gone", "state"): raise Red(f"the command above failed, and no step reads what it wrote: {self.failed[-900:]}")
+    if self.failed and verb not in ("see", "once", "gone", "state"): raise Red(f"this failed, and no step reads it: {self.failed}")
     self.failed = ""
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
     if self.windows and not isinstance(self.face, Window) and verb in ("type", "send", "paste", "key", "press", "menu", "drag", "point", "wheel", "size"): self.face = self.windows[-1]  # what he does he does in a window, also behind a step by another face
@@ -412,7 +412,7 @@ class World:
           raise
         if "parameter not set" in got.stderr: raise Red(f"a name that nothing sets: {got.stderr.strip()}")
         wrote = f"{got.stdout}{got.stderr}\nexit {got.returncode}"
-        self.failed = wrote if got.returncode else ""
+        self.failed = f"$ {rest}\n{wrote[-900:]}" if got.returncode else ""
         self.face = type("Shell", (), {"text": lambda _: wrote, "now": lambda _: wrote, "once": lambda _, text: wrote.count(text)})()
       case "try": self.step(f"$ python3 -B $R/kits/providers/check.py {rest}")
       case "holds":
@@ -532,7 +532,7 @@ def play(story, kills=0, tell=lambda line: None, kits=()):
       if HELD is not None: world.holds_back(n, line)
       world.step(line)
       world.raises()
-    world.step("wait 0")  # the last one can have failed
+    world.step("wait 0")  # the last may fail
   except (Red, SystemExit, OSError, subprocess.TimeoutExpired, AttributeError, IndexError) as fault:
     shown = getattr(world.face, "brief", getattr(world.face, "text", str))()  # few tokens
     shown = re.sub(r"(?m)^(.+)(\n\1$)+", r"\1 (again and again)", shown)
