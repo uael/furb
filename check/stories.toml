@@ -7428,7 +7428,7 @@ windows = '''dx window 5 | Two windows hold one draft and one question, and a wi
 open
 # One draft in two windows, and over in both once he sent it
 type one plan
-wait
+see main ▾
 open
 see one plan
 type , and more

@@ -72,7 +72,7 @@ A dict that `@on("row")` fills is empty after each save of the file, since no ro
 ## What it says for him
 
 A `send()` that speaks for him, and each `run()`, goes out only in the step of a key or a press of his, or in the `then=` of one. What he typed himself goes by `hands_on(python, words)`, which keeps its order while his session still opens.
-Before you change words, look for each old one in all of the repository, in any case, since a menu begins it with a capital: a play waits for it, `window.py` compares it with what the daemon or a program of its kit said, and a short word in quotes can also be a key of `state()` or an attribute. Such a one stays, or what it is compared with changes in the same commit.
+Before you change words, look for each old one in all of the repository, in any case, since a menu begins it with a capital: a play waits for it, `window.py` compares it with what the daemon or a program of its kit said, and a short word in quotes can also be a key of `state()` or an attribute.
 A command of `window.py` hides the one of `agent.py` with the same name, and its signature gives the words that complete. So give it the same words, `def schedule(what="", every="", off="")`: with some it runs the verb, and with none it opens the view.
 A view can open with no key of his. So one that asks the session for something shows then what stands already, and says which key looks. What a hook such as `@on("view")` has to send, keep in `state()` until the next `@on("strikes")`.
 
@@ -84,7 +84,6 @@ All widgets run again at each key, each move of the wheel, each second and each 
 - With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`.
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
 - Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
-- Slice a list to the rows that fit before you make nodes.
 - `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
 
 ## A wrap meets other kits

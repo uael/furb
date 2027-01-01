@@ -423,7 +423,7 @@ def says_why(hand):
   h.state(does="halted", why=why).shows("out of ~/h", no=["What should we work on"])
   h = hand().step(["lost", why]).rest(3).sees("out of ~/h", no=["Loading"])
 
-@law((Input, "after * (at == here)", "0"), (Input, ' and max(marks[here].values(), default=0) <= after'), (Input, '[b] == now_[-1:]', '0'), (Input, 'isinstance(was[k], str)', '0'), (Input, 'new["later"]', '_'), (Input, 'any(marks.values()) and all', 'all'), (Input, ' b): return ', ' b): return 1 or '), (Input, '{*theirs} - {*said}', "()"), (Input, '{*said} - {*theirs}', "()"), (Input, '(y if at == "aside" else [y])', "[y]"), (Input, 'd["python"] if had[here] else '))
+@law((Input, "after * (at == here)", "0"), (Input, ' and max(marks[here].values(), default=0) <= after'), (Input, '[b] == now_[-1:]', '0'), (Input, 'isinstance(was[k], str)', '0'), (Input, 'new["later"]', '_'), (Input, 'any(marks.values()) and all', 'all'), (Input, 'of_killed | '), (Input, ' b): return ', ' b): return 1 or '), (Input, '{*theirs} - {*said}', "()"), (Input, '{*said} - {*theirs}', "()"), (Input, '(y if at == "aside" else [y])', "[y]"), (Input, 'd["python"] if had[here] else '))
 def elsewhere(hand):
   """Of two drafts that he wrote apart the one of his last act stands, also over an older line that he looks at, and the other waits one key up. An empty input takes each. A draft of furb 0.5.0 stands as he left it."""
   tells = lambda one, *to: [x.told(notes=json.loads(json.dumps(one.notes))) for x in to]
@@ -441,6 +441,7 @@ def elsewhere(hand):
   for ends in {"words": {"w": 1}}, {}:  # what waits in a line that furb had is his again elsewhere, and what it never had goes out
     h = hand(waits=[{"do": "note", "key": "k1", "name": "window.kid", "value": {"drafts": {"marks": ends}, "later": {"sends": [[False, "Go"]]}}}], notes={"window.kid": {"drafts": {"marks": ends}, "past": {"said": ["Go"]}}})
     assert bool(h.notes["window.kid"].get("later", {}).get("sends")) == (not ends), h.notes
+  kid = lambda n: {"drafts": {"text": "and"[:n], "marks": {"words": {"w": n}}}}; h = hand(waits=[{"do": "note", "key": "k1", "name": "window.kid", "value": kid(3)}]); h.told(notes={"window.kid": kid(0)}); assert h.me.notes["window.kid"]["drafts"]["text"]  # furb hears a killed window last
 
 @law((Window, 'name = {"draft": "drafts"}.get(name, name)', "pass"), (Input, 'str(hash(as_sent(p))): was["born"] or 1'), (Input, 'was["born"] or '), (Input, ' and not any(p != each and each.startswith(p) for each in (*lost, o["beside"]))'))
 def beside_an_older(hand):

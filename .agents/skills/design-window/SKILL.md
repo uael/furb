@@ -4,7 +4,7 @@ description: Use before you change or judge what the window is made of: its sand
 ---
 # Decisions: the window
 
-How the window has to be stands in `window`, which names the skills beside it. How a decision is taken stands in `design`.
+How the window has to be stands in `window`, which names the skills beside it.
 
 ## The window
 
@@ -24,7 +24,7 @@ A widget can start a program of its kit beside the window, where the person sits
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. While it says that it is busy, no newer furb cuts it. A kit that came with a folder starts one only once the person turned
 it on for that folder (86), since a folder that he only opened would else hear him.
 
-What a person sees of an agent. These are choices of the makers, and each may go. Only one that the owner accepted on images is settled, and says so with its day:
+What a person sees of an agent. Only one that the owner accepted on images is settled, and says so with its day:
 
 | Question | Taken | Weight, and what lost |
 |---|---|---|

@@ -67,14 +67,16 @@ def _(told):
   """His draft stands and ends in each open window. AGENTS.md says which of two goes on."""
   here_ = f"window.{view.id}"
   for name, value in told.items(): name[:7] == "window." and whole_draft(value)  # also those of an older furb
-  for line in on_way("note"):  # it goes out over what furb had by then
-    if (to := line["name"])[:7] != "window." or to == here_ or not told.get(to): continue
-    new = as_kept(line["value"]); marks = whole_draft(new)["marks"]
+  those = {line["name"]: line["value"] for line in on_way("note")}; of_killed.pop(here_, None)
+  for to, value in (of_killed | those).items():  # it goes out over what furb had by then
+    if to[:7] != "window." or to == here_ or not told.get(to): continue
+    new = as_kept(value); marks = whole_draft(new)["marks"]
     if any(marks.values()) and all(covers(told[to]["drafts"]["marks"].get(at, {}), by) for at, by in marks.items()): new["later"] = told[to].get("later") or {}  # furb had this line already, and what waited in it came back since
-    meets(new, told[to]); new == line["value"] or note(to, new)
+    lacks = meets(new, told[to])[1]; (new != value if to in those else lacks) and note(to, new)
   if not told.get(here_): return
   stamps(draft, me.had.get("drafts")); news = meets({"drafts": draft, "past": past_}, told[here_], me.touched); me.had["drafts"] = as_kept(draft)
   if news[me.notes[here_] is told[here_]]: keeps_state()  # or a kill leaves only what was told
+of_killed = {}  # notes that waited here: furb can hear an older one behind, over the link of the killed window
 def whole_draft(of):
   """The draft of a note, whole. What the note leaves out he never touched. One that an older furb wrote there joins it, as written apart."""
   first_ = as_kept(firsts["drafts"])
@@ -128,9 +130,8 @@ def meets(mine, other, after=0):
 @on("open")
 def _(_):
   """With no link the draft of each window waits as a line, of which the last alone stands, with the others in it."""
-  had = {}
   for line in on_way("note"):
-    if (to := line["name"])[:7] == "window.": meets(line["value"], had.get(to, {})); had[to] = line["value"]
+    if (to := line["name"])[:7] == "window.": meets(line["value"], of_killed.get(to, {})); of_killed[to] = line["value"]
 def picked(): return tuple(sorted((draft.start, draft.caret))) if draft.start is not None and draft.start != draft.caret else None
 def marks_to(to): draft.start, draft.caret = draft.caret if draft.start is None else draft.start, to
 def puts_here(said): change(*(picked() or (draft.caret, draft.caret)), said)

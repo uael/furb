@@ -126,7 +126,7 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself. For each name the program that solves it best, and what furb does beyond it.
 
 - **Who is in it.** The best apps of this month, sought anew before each round and never from memory.
-- No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
+- No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine.
 
 ## Before you say that it is right
 
