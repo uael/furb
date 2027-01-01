@@ -19,7 +19,7 @@
 <header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" aria-hidden="true"><g id="mark" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></g></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a class="go" href="./#install">Install</a></header>
 <section class="part first">
 <h1>An open-source coding agent for the terminal that does its work by writing Python.</h1>
-<p class="text what">Most agents run a command, then go back to the model to ask what’s next. In furb the model writes the job as one program, with the loop, the tests and the undo in it, and goes back only when it has to read a result. <span class="kept">Save a function that worked, and <code>furb run</code> does it again in your terminal or in CI, without a model.</span></p>
+<p class="text what">An agent often runs one command, then goes back to the model to ask what’s next. In furb the model writes the job as one program, with the loop, the tests and the undo in it. furb runs it, and calls the model again only when there is a result to read. <span class="kept">Save a function that worked, and the command <code>furb run</code> runs it again in your terminal or in CI, with no model unless the function calls one.</span></p>
 <div class="get" id="install">
 <div class="plate line"><pre class="install"><code>curl -fsSL https://uael.github.io/furb/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
 </div>
@@ -224,9 +224,9 @@
 </section>
 
 <section class="part notes">
-<div><p class="text">When an update breaks the tests, the program puts the old files back and tries the newest version with the same major number. So <code>express</code> and <code>js-yaml</code> still moved, and only <code>marked</code> stayed.</p>
+<div><p class="text">When an update breaks the tests, the program puts the old files back and tries the newest version with the same major number. So <code>express</code> and <code>js-yaml</code> still moved. <code>marked</code> stayed, since 4.3.0 was already the newest 4.x.</p>
 <p class="small">The same request was recorded six times. The updates were right each time, but one run ended without a summary and one summary miscounted.</p></div>
-<div><p class="text">Any agent with a shell can write such a loop as a script. In furb it’s how every answer works, and the variables stay: ask for an issue for each package that was held back, and <code>results</code> is still there. If a line fails, the program stops, the model gets the error, and what has already run stays done.</p></div>
+<div><p class="text">Any agent with a shell can write a loop like this as a script. In furb every answer is a program, and the variables it sets are still there for your next request. Ask for an issue for each package that was held back, and <code>results</code> still holds what failed. If a line fails, the program stops, the model gets the error, and what has already run stays done.</p></div>
 </section>
 
 <section class="part shots">
@@ -278,7 +278,7 @@
 
 <section class="part skill">
 <div class="head"><h2>Turn a skill into a function</h2>
-<p class="text">Most skills are a page of text, and the model decides whether step three happens. In furb a skill can hold a function too. This one asks the model for the test and for the fix, and runs the rest itself. <a href="functions.html">A guide</a> builds another one, from its first line to a weekly run.</p></div>
+<p class="text">Most skills are a page of text, and the model decides whether it follows each step. In furb a skill can hold a function too. The one below asks the model for the test and for the fix, and runs the rest itself. <a href="functions.html">A guide</a> builds another such skill, from its first line to a run every week.</p></div>
 <table>
 <thead><tr class="names"><th>The skill as text</th><td>The same skill as a function</td><td class="did"><button type="button" class="copy" data-line="async def tdd(want, test=&quot;&quot;, most=5):
     &quot;&quot;&quot;Test first: the test has to fail before the code is written,
@@ -321,7 +321,7 @@
 </span><span style="--i:0"><i class="c">---</i>
 </span><span style="--i:0">Call <i class="s">`await tdd(want)`</i>, with the change in one sentence.
 </span></code></pre><button type="button" class="copy">Copy</button></div></div>
-<div><p>When it has to happen, start it yourself:</p>
+<div><p>To be sure the skill is used, start it yourself:</p>
 <div><div class="panel line"><pre class="said"><code><span style="--i:0"><i class="c">$</i> <b>furb begin blog</b>
 </span><span style="--i:0">blog 94cf078c705f6015
 </span><span style="--i:0"><i class="c">$</i> <b>furb run blog 'await skill("tdd")'</b>
@@ -345,7 +345,7 @@ npm test 2&gt;&amp;1 | tail -9">Copy</button></div>
 <section class="part game">
 <div class="frame">
 <h2 class="plate ask">Put Snake above my message box, I want to play while you work.</h2>
-<div class="told"><span>95 seconds later it stood there. Claude Sonnet 5.6 wrote this file and tried it in a second window first. Here it is played while furb updates the dependencies.</span> <button type="button" class="again" hidden>Play it again</button></div>
+<div class="told"><span>95 seconds later it was there. Claude Sonnet 5.6 wrote this file and tried it in a second window first. Here it is beside a dependency update.</span> <button type="button" class="again" hidden>Play it again</button></div>
 <div class="both">
 <div class="window">
 <pre class="w mid dark">  <i class=x0>▕</i><i class=x1> </i><i class=x9>Update our dependencies one at a time. Run the tests aft…</i><i class=x7>  17:12</i><i class=x1>  </i>
@@ -486,8 +486,8 @@ npm test 2&gt;&amp;1 | tail -9">Copy</button></div>
 <div class="under"><button type="button" class="more" hidden>Show all 98 lines</button></div>
 </div>
 <div class="notes">
-<div><p class="text">The window is Python too, so you can ask furb to change it while you use it. The result is a <a href="kits.html">kit</a>: a folder with this file and a line that says what it does. It’s there in every session, and <code>/kits</code> turns it off.</p></div>
-<div><p class="small">A game of Snake was asked for twice, once in the sidebar and once here, and both runs made one. The replies you see are the recorded ones, and a script steers the snake.</p></div>
+<div><p class="text">The window is Python too, so you can ask furb to change it while you use it. furb calls an extension a <a href="kits.html">kit</a>. This one is a folder with the file above and a line that says what it does. It’s there in every session, and <code>/kits</code> turns it off.</p></div>
+<div><p class="small">furb was asked for Snake twice, once in the sidebar and once here, and made a game both times. The replies you see are from a recording, and a script steers the snake. The update beside it is from another recording, in which the model wrote the loop as a shell script and not in Python.</p></div>
 </div>
 </section>
 
@@ -520,7 +520,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 </section>
 
 <section class="part cost">
-<div class="head"><h2>43% cheaper than Codex with GPT-6.3 Astra</h2>
+<div class="head"><h2>43% cheaper than Codex over ten tasks with GPT-6.3 Astra</h2>
 <p class="text">Ten feature requests in open source projects. Each block is one of them, as wide as what it cost.</p></div>
 <table class="bars" aria-label="Cost and result of ten tasks">
 <thead><tr><td></td><td><i class="x"></i>failed</td><th>cost per task</th><th>solved</th></tr></thead>
@@ -530,7 +530,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 </table>
 <div class="notes">
 <div><p class="text">Each agent had one try at medium effort, and hidden tests decided. furb was debugged on these ten, and ten are too few to say who solves more. <a href="https://github.com/uael/furb-bench">Every run, and the script</a></p></div>
-<div><p class="text">For each solved task Pi cost slightly less than furb. Claude Code ran on a subscription, where it pays more to keep its cache for an hour. With an API key furb would cost about 13 to 19% less instead of 28 to 34%.</p></div>
+<div><p class="text">For each solved task Pi cost slightly less than furb. Against Claude Code furb was 28 to 34% cheaper, but Claude Code ran on a subscription, where the prompt cache is kept for an hour and costs more. With an API key the difference would be about 13 to 19%. How much of a plan’s limit each agent uses wasn’t measured.</p></div>
 </div>
 </section>
 
@@ -545,10 +545,10 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 <article id="claude"><h3>Claude Code</h3>
 <h4>You gain</h4><p><b>28 to 34%</b> lower cost on the ten tasks above. With an API key, about <b>13 to 19%</b>.</p>
 <h4>You lose</h4><p>Hooks, permission rules, the phone app, and Windows without WSL 2.</p>
-<h4>furb takes over</h4><p>CLAUDE.md, your rules, skills and commands. <code>/import</code> goes on with an old session.</p>
-<h4>You sign in</h4><p>Type <code>/login</code> and press Enter on <code>claude</code>. That adds the kit <a href="https://github.com/uael/furb-claude-cli">furb-claude-cli</a>, which starts your own <code>claude</code>. Anthropic hasn’t approved furb, and could restrict your account.</p></article>
+<h4>furb takes over</h4><p>CLAUDE.md, your rules, skills and commands. <code>/import</code> continues an old session.</p>
+<h4>You sign in</h4><p>Type <code>/login</code>, choose <code>claude</code> and press Enter. This adds a kit, <a href="https://github.com/uael/furb-claude-cli">furb-claude-cli</a>, that runs your own Claude Code, unmodified. Anthropic hasn’t approved furb, and could restrict your account.</p></article>
 <article><h3>Pi</h3>
-<h4>You gain</h4><p>A skill can hold a function, which takes an extension in Pi. A program that was killed goes on, where Pi reopens the conversation and waits for you.</p>
+<h4>You gain</h4><p>A skill can hold a function. <a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/extensions.md">In Pi</a> that takes an extension. When a program is killed, furb goes on with it, while Pi reopens the conversation and waits for you.</p>
 <h4>You lose</h4><p>Your extensions, which are TypeScript for Pi, and the MIT license.</p>
 <h4>furb takes over</h4><p>The AGENTS.md of a project, and skills in <code>.agents/skills</code>. It doesn’t read <code>~/.pi/agent</code>.</p>
 <h4>You sign in</h4><p>Again, with <code>/login</code>.</p></article>
@@ -559,7 +559,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 <h2>What to know before you install</h2>
 <ul class="bad-list">
 <li><b>It doesn’t ask for approval.</b><span>Every command runs as your user. <code>/install guard</code> adds a question before risky ones, such as <code>git push</code>, but it isn’t a sandbox.</span></li>
-<li><b>Your model sees what programs print.</b><span>furb itself has no telemetry.</span></li>
+<li><b>What programs print goes to your model.</b><span>The value of any variable under 300 characters can go there too. Keep secrets where furb can’t read them. furb itself has no telemetry.</span></li>
 <li><b>It is young and changes often.</b><span>The first commit is from September 2026.</span></li>
 <li><b>Small models are untested.</b><span>You can use a local one, but nobody has measured how well that goes.</span></li>
 <li><b>It is AGPL.</b><span>If you give others a changed furb, or let them use it over a network, you owe them its source. A kit can have any license.</span></li>
@@ -670,7 +670,7 @@ furb run one &#x27;print(kept, n)&#x27;">Copy</button></div>
 <li><div class="plate line"><pre><code>docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
   -v "$PWD":/work -w /work buildpack-deps:scm bash -l</code></pre><button type="button" class="copy">Copy</button></div><p>In a clone of your project.</p></li>
 <li><div class="plate line"><pre><code>curl -fsSL https://uael.github.io/furb/install.sh | sh
-. ~/.profile &amp;&amp; furb</code></pre><button type="button" class="copy">Copy</button></div><p>Your skills and sign-ins stay outside. <code>/login codex</code> shows a link to open on your own machine.</p></li>
+. ~/.profile &amp;&amp; furb</code></pre><button type="button" class="copy">Copy</button></div><p>Your skills and sign-ins stay outside, and furb still has the network. <code>/login codex</code> shows a link to open on your own machine.</p></li>
 <li><div class="plate line"><pre><code>docker start -ai furb-try</code></pre><button type="button" class="copy">Copy</button></div><p>The way back in. Type <code>furb</code>, and the session goes on.</p></li>
 </ol>
 </section>
