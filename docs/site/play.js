@@ -4,11 +4,13 @@ for (const part of document.querySelectorAll(".run, .game")) {
   const prog = part.querySelector(".prog")
   const inked = count => prog.querySelectorAll("code").forEach((one, n) => one.classList.toggle("yet", n >= count))  // what the model has not written yet stands there faint
   const seen = margin => new Promise(done => new IntersectionObserver((all, one) => { if (all.some(it => it.isIntersecting)) { one.disconnect(); done() } }, { rootMargin: margin }).observe(part.querySelector(".window")))
+  let turn = 0
   async function play(begins) {
-    const pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.innerHTML
+    const mine = ++turn, pre = [...part.querySelectorAll(".w")].find(one => one.offsetWidth), end = pre.innerHTML
     const rest = () => { pre.innerHTML = end; pre.style.height = prog.style.height = ""; if (!game) { inked(1e9); clock.hidden = true } again.hidden = false }
     try {
       const { rows, frames, speed, fast, over } = await (await fetch(`play/${game ? "game-" : ""}${pre.classList[1]}-${pre.classList[2]}.json`)).json(), loop = game || await (await fetch("play/loop.json")).json()
+      if (mine !== turn) return  // pressed again while the file was on its way
       const show = n => { pre.innerHTML = frames[n][1].map(row => rows[row]).join("\n") }
       pre.style.height = pre.offsetHeight + "px"; if (!game) { prog.style.height = prog.offsetHeight + "px"; inked(0) } again.hidden = true; show(0)
       await begins
@@ -17,7 +19,7 @@ for (const part of document.querySelectorAll(".run, .game")) {
       let next = 1, written = 0
       const draw = () => {
         const at = performance.now() - begun, before = next
-        if (at >= over) return rest()
+        if (at >= over || !pre.offsetWidth) return rest()  // closed by the way back, or another width shows another window
         while (next < frames.length && frames[next][0] <= at) next++
         if (next > before) show(next - 1)
         requestAnimationFrame(draw)
