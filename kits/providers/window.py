@@ -40,7 +40,7 @@ class Accounts(Sheet):
   title, empty, doing, new = "Accounts, in this order", "No account yet", None, False  # doing: the sign-in that runs, new: one came
   def rows(self):
     self.title = "Sign in to " + called(self.doing.at) if self.doing else Accounts.title
-    if d := self.doing: return [*[item("", "")] * bool(d.offer), item("yes", (d.offer, "bold"), does=[("enter", d.offer.partition(" ")[0].lower(), lambda: self.types("yes"))]) if d.offer else item("", "")]
+    if d := self.doing: return [*[item("", "")] * bool(d.offer), item("yes", (d.offer, "bold"), does=[("enter", d.offer.partition(" ")[0].lower(), lambda: self.types("yes"))]) if d.offer else item("", ""), *[item("above", "OpenAI refuses this way: sign in the usual way", does=[("enter", "sign in", lambda: (setattr(self, "doing", None), self.adds("codex")))])] * (d.at[:7] == "chatgpt" and "(40" in d.says)]
     given("models", 10)  # the daemon then tells how they stand
     made, own, able = [], serves(), ables()
     then_ = next((a["name"] for a in able if a["name"] != own and not a.get("why") and any(b["name"] == own and b["of"] == a["of"] for b in able)), "")
@@ -78,7 +78,7 @@ class Accounts(Sheet):
     if self.doing and self.field: self.field.hidden = not re.match(r"\s*([~/.$]|\w+://)", self.field.text) and "The address" not in self.field.said  # all that keyed() takes for a key, or a code
     return super().drawn_field(each)
   def moves(self, by, turns=False):
-    if not self.doing: return super().moves(by, turns)
+    if not self.doing or self.doing.offer: return super().moves(by, turns)
     self.past = read_on("under", self.past, by)
   def adds(self, service):
     if not serving(service) or service == "chatgpt": return self.begins(service)
