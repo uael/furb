@@ -1,6 +1,6 @@
 # kits: each power in a folder of its own
 
-Load the skill `kits` before the first edit, `kits-scenes` before you play or write a law, a story or a planted fault, and for a part of the window `window-widget`.
+Load the skill `kits` before the first edit. It names the one beside it for each kind of change.
 
 - `uv run -q check/bounds.py --kits DIR` counts a kit. Judge it by its exit code alone: the refusal goes to stderr, and a pipe hides both.
 - With `shown = true` each agent reads the docstring of `agent.py` and of each def that has one. A new head is paid for by shorter ones of your kits.
