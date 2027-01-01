@@ -823,7 +823,7 @@ def models(world):
   w.done()
   holds(w.of != "codex" or '"effort": "high"' in w.sent(), "it is asked with another effort than its list says")
   os.makedirs(w.at + "/codex")
-  w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n[profiles.x]\nmodel = "another"\n')
+  w.puts("codex/config.toml", "model = 'gpt-6-luna' # his\n\"model_reasoning_effort\" = 'low'\n" + '[profiles.x]\nmodel = "another"\n')
   w.env["CODEX_HOME"] = w.at + "/codex"
   if w.of in BROUGHT:
     path = "%s/home/providers/lists/%s.json" % (w.at, w.of)

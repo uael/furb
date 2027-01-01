@@ -9,7 +9,9 @@ FILES = {".git/HEAD": "", ".agents/skills/tone/SKILL.md": skill("tone", "How to 
   "home/.claude/skills/red/SKILL.local.md": "Red is far from here", "home/.pi/agent/prompts/tidy.md": "Tidy it", "home/.config/opencode/commands/team/look.md": "Look twice", ".opencode/skills/calm/SKILL.md": skill("calm", "How to rest", "Rest"),
   "home/.claude/commands/ship.md": "Ship it well", "home/.claude/commands/ship/beta.md": "Ship to some", "home/.claude/commands/ship.local.md": "Ship by sea", "home/.claude/skills/torn/SKILL.md": "---\nname: [\nText",
   "home/.claude/skills/duty/SKILL.md": skill("duty", "Whose duty", "Mine", "disable-model-invocation: true\n"),
-  "home/.claude/settings.json": '{"enabledPlugins": {"plug@shop": true, "off@shop": false}}', "home/.claude/plugins/installed_plugins.json": '{"plugins": {"plug@shop": [{"installPath": "home/plug"}]}}'}
+  "home/.claude/settings.json": '{"enabledPlugins": {"plug@shop": true, "off@shop": false}}', "home/.claude/plugins/installed_plugins.json": '{"plugins": {"plug@shop": [{"installPath": "home/plug"}]}}',
+  "home/.codex/config.toml": "[plugins]\n'tint@mart' = { enabled = true } # his\n[plugins.'dim@mart']\nenabled = false\n",
+  **{f"home/.codex/plugins/cache/mart/{one}/1/skills/{one}/SKILL.md": skill(one, f"The {one} of Codex", "Paint") for one in ("tint", "dim")}}
 
 def lists(w):
   """The list has the skills of the project, of the person and of his plugins, once each, and marks a broken one. One that its maker keeps out of it is found by a word"""
@@ -17,6 +19,8 @@ def lists(w):
   for one in "tone: How to speak and more\n", "red: About red", "ship: Ship it well\n", "ship:beta: Ship to some", "hail.v2: How to greet", "tidy: Tidy it\n", "team:look: Look twice", "calm: How to rest", "torn: --- (broken: its head has no end)": assert one in past, one
   assert "Another" not in past and ":prompts:" not in past
   assert "duty" not in past and "duty: Whose duty" in w.go("print(await skills('whose'))")
+  got = w.go("print(await skills('of codex'))")
+  assert "The tint of Codex" in got and "The dim" not in got, got
 
 def stands(w):
   """A skill that came behind a cut while a program ran, or by the first words of a session, stands there once when the new start comes, and its code runs. So does one of which a new memory hears with no cut"""
@@ -113,7 +117,7 @@ prove("kits/skills", {
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1")],
   broken: [("bool(wrong)}\\n{text}", "0}\\n{text}")],
-  lists: [(" and name not in hidden", ""), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
+  lists: [(" and name not in hidden", ""), ('its.get("enabled") is True', "1"), ("tomllib.loads(text)", "{}"), ('.replace("/", ":")', ""), (" .pi/agent", ""), ("(agent/|opencode/)?", "")],
   stands: ("tell(program.get() or", "print(program.get() or"),
   asks: [('hand.get()[:1] == "@"', "0"), ('("", "first")', '("",)'), ("_sign(code) in load(ALLOWED)", "load(ALLOWED)"), ("if was and _sign(was)", "if 0 and _sign(was)"), ('for that", ""', 'for that", code'), ("[old, text]", "[text, text]"), ('and "/skills/" in', 'and "/nowhere/" in')],
   says: [('("", "first")', '("first",)'), ('who[0] != "@" or not named', "not named")],

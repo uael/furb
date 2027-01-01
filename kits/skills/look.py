@@ -28,8 +28,16 @@ def plugins():
   for name in on:
     for one in held.get(name) or []:
       if on[name]: yield name.split("@")[0], one.get("installPath", "")
-  for name, shop in re.findall(r'(?m)^\[plugins\."([^"@]+)@([^"]+)"\] *\n(?:(?!\[).*\n)*?enabled *= *true', load("~/.codex/config.toml")):
-    if shop not in ("openai-bundled", "openai-primary-runtime"):
+  text = load("~/.codex/config.toml")
+  if "plugins" not in text: return
+  try:
+    try: import tomllib
+    except ImportError: __import__("site").main(); from pip._vendor import tomli as tomllib  # before 3.11, with no site
+    theirs = tomllib.loads(text).get("plugins")
+  except (ValueError, ImportError): return
+  for full, its in theirs.items() if isinstance(theirs, dict) else ():
+    name, _, shop = full.rpartition("@")
+    if name and isinstance(its, dict) and its.get("enabled") is True and shop not in ("openai-bundled", "openai-primary-runtime"):
       for one in sorted(glob.glob(os.path.expanduser("~/.codex/plugins/cache/%s/%s/*" % (shop, name))), key=os.path.getmtime)[-1:]: yield name, one
 
 def skills(cwd):

@@ -213,8 +213,10 @@ def login(name, account, settings):
 def first():
   """The model and the effort that a person had set in the program codex."""
   try:
-    with open(os.path.join(os.path.expanduser(os.environ.get("CODEX_HOME") or "~/.codex"), "config.toml")) as file: kept = dict(re.findall(r'(?m)^(model|model_reasoning_effort)\s*=\s*"([^"]+)"', file.read().split("\n[")[0]))
-  except OSError: return ""
+    try: import tomllib
+    except ImportError: __import__("site").main(); from pip._vendor import tomli as tomllib  # before 3.11, with no site
+    with open(os.path.join(os.path.expanduser(os.environ.get("CODEX_HOME") or "~/.codex"), "config.toml"), encoding="utf-8") as file: kept = tomllib.loads(file.read())  # the tomli of an older pip takes no bytes
+  except (OSError, ValueError, ImportError): return ""
   return "/".join(filter(None, ("codex", kept["model"], kept.get("model_reasoning_effort")))) if kept.get("model") in listed("codex") else ""
 
 
