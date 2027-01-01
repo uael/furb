@@ -612,7 +612,7 @@ class Program:
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
     if file and (me.at or in_view().get("at")): self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
     else: do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
-  def tells(self, key_, do_, **more): do("send", {"key": key_, "do": do_, "in": self.to, **more})  # no send(): it would say again what a lost link took
+  def tells(self, key_, do_, **more): do("send", {"key": key_, "do": do_, "in": self.to, **more})  # send() would say it again
   def say(self, **line):
     me.count += 1
     do("give", self.name, line or None) if self.to is None else self.tells(f"{me.id}.{me.count}", "types", of=self.name, text=line and json.dumps(line) or "")
@@ -1803,7 +1803,7 @@ def receive(kind, *x):
         id, _, at = line.get("in", "").partition("@")
         if at: ats[id], line = at, {**line, "in": id}
         waits_for_it(line)
-    case ["linked"]: ends_far(me.why); links()  # one begun meanwhile was never heard of there
+    case ["linked"]: ends_far(me.why); links()  # one begun meanwhile never came there
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why; ends_far(why)
     case ["told", said]: me.heard = me.now; me.seq += not {"grows", "line"} & said.keys(); guarded("furb", "a line of the session", hears, said)
     case ["size", wide, high]: me.wide, me.height = wide, high; me.laid.clear()
