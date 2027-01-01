@@ -126,7 +126,7 @@ def shown(run):
     stories = [one.partition("\n") for one in re.split(r"(?m)^### ", log)[1:]] or [(job["name"], "", around(log))]
     for name, _, page in stories:
       stood = page.partition("\n##[group]")[0].strip()[:2500]
-      if name not in seen: print(f"RED {who.get(name) or whose(name)} {name}, in {job['name']}\n{stood}\n")
+      if name not in seen: print(f"RED {who.get(name) or who.get('RED') or whose(name)} {name}, in {job['name']}\n{stood}\n")
       seen.add(name)
 
 def chances():
