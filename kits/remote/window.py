@@ -71,7 +71,7 @@ class Remote(Sheet):
     if me.at or not known().get("on") and not those: return []
     lets = lambda m, on: acts("lets", m["id"], m["machine"], on, then=lambda _, why: notice(why, "bad", 20) if why else [had.update(at=-99) for had in seen.values()])  # what was asked before it is asked again, and its rows stay until then
     gone = lambda m: (unnames(m["machine"]), m.get("ssh") or lets(m, False))
-    others = [m for m in all_ or [] if m["machine"] not in [one["machine"] for one in those] and (m["known"] or m["removed"] or m["why"][:12] not in ("asleep", "Fleet is off"))]  # where no furb ever was, as on the other system of a PC, says nothing
+    others = [m for m in all_ or [] if m["machine"] not in [one["machine"] for one in those]]
     return [item("", ("Your computers", "bold")),
       *[item(f"at {m['machine']}", m["machine"], free(m), [("enter", "open furb there", lambda m=m: goes_there(m["machine"])), ("ctrl+n", "new session there", lambda m=m: order(f"/new @{m['machine']}")), ("delete", "remove it", lambda m=m: gone(m))]) for m in those],
       *[item(f"near {m['machine']}", m["machine"], ("removed", "dim"), [("enter", "let it in again", lambda m=m: lets(m, True))]) if m["removed"] else item(f"near {m['machine']}", m["machine"], free(m)) for m in others],

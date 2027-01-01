@@ -781,7 +781,7 @@ def fleet(w):
     w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /remote", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
     w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
-    w.steps("send /remote", "see/20 mini ", "type old", "see no matches for", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
+    w.steps("send /remote", "see/20 mini ", "type old", "see asleep", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
     w.until(lambda: "Compiler" not in str(there()), 20, "the session there goes on")
     w.steps(*["key esc"] * 4)
     link = subprocess.Popen([home / "ways/box"], env=env, stdin=-1, stdout=-3, stderr=-3)

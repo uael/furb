@@ -167,7 +167,7 @@ def fleet():
   if now.get("BackendState") != "Running":
     why = "Tailscale is not connected on this computer" if kept("on") else "Fleet is off on this computer"
     return [{"machine": at.name, "id": one["id"], "known": True, "removed": False, "sessions": [], "why": why} for at in sorted((KEPT / "machines").glob("[!.]*")) if (one := kept(f"machines/{at.name}")).get("id") and (WAYS / at.name).exists()]
-  those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux", "windows") and not one.get("Tags")]
+  those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux") and not one.get("Tags")]
   with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those), key=lambda one: one["machine"])
 def tells(one):
   name, url, file = label(one), "https://" + one["DNSName"].rstrip("."), f"machines/{label(one)}"
