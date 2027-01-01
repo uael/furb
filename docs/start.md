@@ -56,7 +56,7 @@ passes. Click a step above to see what it did.
 
 You can write to it while it's working: type and press enter. It gets your message right away, and the commands that are running go on.
 
-To stop everything, press Esc twice. To stop a single command, click `■ stop` next to it. Files that were already changed stay changed. Use git or `/rewind` to get them back.
+To stop everything, press Esc twice. To stop a single command, click `■ stop` next to it. Files that were already changed stay changed. Use git to get them back, or the rewind extension if you installed it.
 
 ## Leave and come back
 
