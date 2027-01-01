@@ -111,7 +111,7 @@ At a cut an agent gets a new memory, with the engine of now, and every name come
 | How a def crosses | As its compiled code, with the lines of its text beside it: 90. A default keeps its value, and two that share a variable still do | Its text runs again: 60. It has no closure, and each decorator acts twice |
 | Another Python | Refused by its magic number, so the session stays in its memory with the interpreter that made it: 85 | From the lines beside each code: 70 once one comes, and nothing to do before |
 
-A class is made with nothing in it and filled then, so no `__init_subclass__` and no decorator hears of it. Its keys go in first, or their order is lost. What an agent holds of furb itself, such as `calls` or a verb, becomes that of the new memory. Each name goes in a row with its line and its own part, as since 0.5.0: the kits of an old session are as old as it, and read these rows.
+A class is made with nothing in it and filled then, so no `__init_subclass__` and no decorator hears of it. Its keys go in first, or their order is lost. What an agent holds of furb itself, such as `calls` or a verb, becomes that of the new memory. Each name goes in a row with its line and its own part, as since 0.5.0. The new memory takes the parts one by one from the host, which lends them for that step (90; all in the event 30: 110 MB of names left 700 MB, since a memory never shrinks).
 
 ## The name of a call
 

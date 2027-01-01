@@ -1,5 +1,4 @@
 """compact: me.used is the tokens of your past at your last reply."""
-import base64
 COMMANDS = {"compact": "Shorten the past, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, but you don't"}
 vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": (), "pinned": []} | vars(me))  # cut: where it began. tried: its size at the last ask, or as it began. forgets: when its maker does. unused: what nothing named. pinned: run at each start
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked
@@ -179,12 +178,15 @@ start(_due)
 @on("begin")
 def _large(state="", rows={}, *_):
   if not state or rows["me.anew"][0] == "me.anew = 1": return start(_due)  # the daemon brought its whole past
-  use = b"\n".join([f"{rows['me.history']}{me.pinned}".encode(), *(base64.b64decode(rows[k][1]) for k in rows if not isinstance(names.get(k, ""), str | bytes))])
   was, me.cut, me.used, me.unused = {*me.unused}, loop.row, 0, []
-  those = sorted([(len(rows[k][1]), k) for k in rows if not isinstance(names.get(k), Call | type | types.FunctionType | None)])[::-1]
-  all = sum(size for size, _ in those)
-  for size, k in those[:int(2e9 / len(use))]:  # the largest first: a step ends by force once it computed some twenty times that
-    if all > 2e6 and k.encode() not in use: me.unused.append(k)  # fewer letters cost nothing. The data of a def names all that it asks for
-    all -= size
+  size = {k: rows[k][1] for k in rows if k != "me.history"}
+  those = sorted([k for k in size if not isinstance(names.get(k), Call | type | types.FunctionType | None)], key=size.get)[::-1]
+  asks = [k for k in size if not isinstance(names.get(k, ""), str | bytes)]
+  all = sum(map(size.get, those))
+  for k in those[:int(2e9 / (1 + sum(map(size.get, asks))))]:  # the largest first: a step ends by force once it computed some twenty times that
+    if all > 2e6: me.unused.append(k)  # fewer letters cost nothing
+    all -= size[k]
+  for use in itertools.chain([f"{rows['me.history']}{me.pinned}".encode()], map(sys.modules["crosses"].part, asks)):  # one at a time, or the new memory grows by all. The data of a def names all that it asks for
+    me.unused = [k for k in me.unused if k.encode() not in use]
   for k in (old := [k for k in me.unused if k in was]): names.pop(k)
   if old: tell("past", f"Nothing named {len(old)} names at two cuts, so they are ended: {', '.join(old[:30])}{' ..' * (len(old) > 30)}")

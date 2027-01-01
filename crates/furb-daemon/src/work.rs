@@ -10,7 +10,7 @@ use furb_machine::{At as _, files::{Kind, digest, keep, kept, replace, there}, j
 use furb_protocol::{Row, Scope};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, path::{Path, PathBuf}, time::{Duration, Instant}};
+use std::{collections::{BTreeMap, BTreeSet, VecDeque}, fs, mem, path::{Path, PathBuf}, result, time::{Duration, Instant}};
 
 /// The saved memory of a session, beside its log. It is a cache: without it the past is played from its begin.
 const HEAP: Kind = Kind { name: "heap", version: 1 };
@@ -20,6 +20,8 @@ const WORTH: u64 = 1_500_000_000;
 const LARGE: usize = 1 << 28;
 /// How the text begins that brings its names from one memory into the next. Its digest follows.
 const CROSSES: &str = "define(\"crosses ";
+/// The mark of a `crosses.py` that asks for its parts one by one, before its digest.
+const LENT: &str = "crosses lent ";
 /// A past that plays for longer than this tells how far it is, and again after each: a window draws at every word.
 const MOMENT: Duration = Duration::from_millis(300);
 
@@ -194,7 +196,7 @@ fn hears(on: On<'_>, body: Option<Body>, gives: &mut Stepped, damage: Option<&st
       body.sandbox = fresh(site, &body.log, &came.said)?;
       (body.born, body.spent, body.opened) = (row, 0, 0);
     }
-    let heard = if came.kind() == "born" { Ok(Said::default()) } else { body.sandbox.step(body.now, row, heard(&came.said)) };
+    let heard = if came.kind() == "born" { Ok(Said::default()) } else { hear(&mut body.sandbox, body.now, row, &came.said) };
     let said = match heard {
       Ok(said) => said,
       Err(why) => {
@@ -311,8 +313,23 @@ fn used(used: &Value) -> Option<String> {
   (read > 0).then(|| format!("me.used, me.window = {read}, {}", tokens(Some(used), "reads")))
 }
 
-/// An event as the agent hears it. In an older log a `begin` has one word more.
-fn heard(said: &[Value]) -> &[Value] { said.get(..3).filter(|said| said.first().is_some_and(|kind| kind == "begin")).unwrap_or(said) }
+/// Lets an agent hear an event. What its names hold is lent to its new memory, unless its `crosses.py` is an older one.
+fn hear(sandbox: &mut Sandbox, at: f64, row: i64, said: &[Value]) -> result::Result<Said, Stopped> {
+  let [kind, state, Value::Object(names), mark, ..] = said else { return sandbox.step(at, row, said) };
+  if kind != "begin" {
+    return sandbox.step(at, row, said);
+  }
+  let (lends, mut names, mut lent) = (mark.as_str().is_some_and(|mark| mark.starts_with(LENT)), names.clone(), BTreeMap::new());
+  for (name, one) in &mut names {
+    if let Some(part) = one.get_mut(1).filter(|_| lends) && let Value::String(text) = part {
+      let size = text.len();
+      lent.insert(name.clone(), mem::take(text));
+      *part = size.into();
+    }
+  }
+  sandbox.lend(lent);
+  sandbox.step(at, row, &json!([kind, state, names]))
+}
 
 /// A call as the engine says it: its kind, the program with its line, and its words.
 fn entry(row: i64, cause: i64, at: f64, call: &[Value]) -> Entry {
@@ -379,7 +396,7 @@ fn follows(site: &Site, info: &Info, body: &Body, stand: &mut Stand, step: &Step
       // What ended in this step comes first: he could not take it along, and asks again behind it.
       "begin" if next.is_empty() => {
         let [_, _, text] = site.texts()?;
-        let mark = format!("crosses {}", digest(text.as_bytes()));
+        let mark = format!("{LENT}{}", digest(text.as_bytes()));
         let crosses = Came::set(format!("define({}, {}, vars(sys.modules.setdefault('crosses', types.ModuleType('crosses'))))", json!(mark), json!(text)));
         let begin = Came::new(call.said.clone().into());
         // Whatever its engine is, it says so again once it has the text of now.
@@ -711,7 +728,7 @@ fn plays(body: &mut Body, mut event: Entry) -> Result<(Step, Said)> {
   for one in [&mut event].into_iter().chain(&mut calls).filter(|one| one.kind() == "begin") {
     one.said = body.log.whole(mem::take(&mut one.said))?;
   }
-  let said = body.sandbox.step(event.at, row, heard(&event.said)).at(format!("row {row} of its past does not play"))?;
+  let said = hear(&mut body.sandbox, event.at, row, &event.said).at(format!("row {row} of its past does not play"))?;
   if !said.calls.iter().map(|call| word(call, 0)).eq(calls.iter().map(Entry::kind)) {
     return Err(Fault(format!("row {row} of its past plays otherwise than it was")));
   }

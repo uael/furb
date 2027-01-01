@@ -39,7 +39,6 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - Inside the daemon open the path of an open log only through SQLite: a `File` that closes takes its locks away.
 - Who writes into the log of a living daemon from outside holds its lock under a minute, or a commit of the daemon fails. Take a step back after 0.8 s by `set_progress_handler`, and make one checkpoint, at the end: the commit after it waits for a full sync.
 - A check opens it with `mode=ro`: a read-write link that closes last moves the WAL into the file. With `log-wal` and `log-shm` both gone the SQLite of macOS refuses that: use `immutable=1`. A second copy in `spares/` reads by `mode=ro`.
-- What people said: `kind = 'say' and by is null` with `substr(said, 1, 150)`. What they ran: the same with `kind = 'run'`.
 
 ## When the log itself is lost
 

@@ -1,7 +1,7 @@
 //! What the interpreter can ask of furb: the text of a module, the time and random numbers. It says who goes on, and has no other way out.
 
 use serde_json::value::RawValue;
-use std::{collections::HashMap, sync::{Arc, OnceLock}};
+use std::{collections::{BTreeMap, HashMap}, sync::{Arc, OnceLock}};
 use wasmtime::{Caller, Engine, Extern, Linker, ResourceLimiter, ensure, error::Context as _};
 
 /// The text of each module by its name, after p for a package or m, as JSON in the file where it stands.
@@ -32,6 +32,8 @@ pub(crate) struct Host {
   pub(crate) runs: String,
   /// Whether a program of this step heard that its memory is full.
   pub(crate) full: bool,
+  /// What [`crate::Sandbox::lend`] gave for this step.
+  pub(crate) lent: BTreeMap<String, String>,
 }
 
 /// A program has three quarters and hears `MemoryError` there. What furb needs behind it has the rest, and ends with its step where that is full.
@@ -90,12 +92,15 @@ fn draw(chance: &mut u64) -> u64 {
 async fn library(mut caller: Caller<'_, Host>, name: i32, size: i32) -> wasmtime::Result<i32> {
   let (name, host) = part(&mut caller, name, size)?;
   let name = str::from_utf8(name)?;
-  if let Some(runs) = name.strip_prefix(' ') {
+  let text = if let Some(part) = name.strip_prefix(" part ") {
+    host.lent.get(part).context("no such part")?.clone()
+  } else if let Some(runs) = name.strip_prefix(' ') {
     runs.clone_into(&mut host.runs);
     return Ok(0);
-  }
-  let Some(text) = host.library.get(name)? else { return Ok(0) };
-  let text: String = serde_json::from_str(text.get())?;
+  } else {
+    let Some(text) = host.library.get(name)? else { return Ok(0) };
+    serde_json::from_str(text.get())?
+  };
   let size = i32::try_from(text.len())?;
   let room = caller.get_export("room").and_then(Extern::into_func).context("no room")?;
   let at = room.typed::<i32, i32>(&caller)?.call_async(&mut caller, size).await?;

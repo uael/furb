@@ -23,7 +23,7 @@ pub fn print(memory: &[u8]) -> String { host::print(memory) }
 use furb_machine::files::Kept;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
-use std::path::Path;
+use std::{collections::BTreeMap, path::Path};
 
 mod exports;
 mod fault;
@@ -100,9 +100,14 @@ impl Sandbox {
     serde_json::from_str(self.hear(now, row, &event)?).map_err(|why| Stopped::Raised(why.to_string()))
   }
 
+  /// Lends texts for the next step alone, which the agent takes one by one: what comes in an event stands in its memory several times.
+  pub fn lend(&mut self, texts: BTreeMap<String, String>) { self.0.store.data_mut().lent = texts; }
+
   /// As [`Self::step`], for an event that is JSON already, with the answer as the text that the kernel gave.
   pub fn hear(&mut self, now: f64, row: i64, event: &[u8]) -> Result<&str, Stopped> {
-    sandbox::ready(self.0.hear(now, row, event))?;
+    let heard = sandbox::ready(self.0.hear(now, row, event));
+    self.lend(BTreeMap::new());
+    heard?;
     Ok(self.0.text())
   }
 

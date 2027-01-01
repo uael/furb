@@ -21,7 +21,8 @@ async def FIRST():
   yield "(known_rules := await rules())"
 """}
 KITS["watch"] = (HOME.parent.parent / "kits/README.md").read_text().split("kits/watch/agent.py`")[1].split("```python\n")[1].split("```")[0]  # as it stands there
-sys.modules["_furb"] = types.SimpleNamespace(library=lambda name: b"")
+LENT = {}  # the parts of a new memory, which the host lends for its first step
+sys.modules["_furb"] = types.SimpleNamespace(library=lambda name: LENT[name[6:]].encode() if name[:6] == " part " else b"")
 time.strftime = lambda form, at=None, real=time.strftime: real(form, at or time.localtime(sys.modules["kernel"].loop.now))  # as the box has it
 sys.unraisablehook = lambda what: None  # an old heap goes with its programs
 
@@ -37,6 +38,11 @@ def heap(kits=()):
   one.compile = compile
   one.begin(engine, kits)
   def step(data, real=one.step):
+    LENT.clear()
+    if '["begin", "' in data[:80]:  # the log holds all, and the agent hears the lines
+      now, row, (kind, state, names) = json.loads(data)
+      LENT.update({name: part for name, (_, part) in names.items() if isinstance(part, str)})
+      data = json.dumps([now, row, [kind, state, {name: [line, len(part) if name in LENT else part] for name, (line, part) in names.items()}]])
     with contextlib.redirect_stderr(None): return real(data)  # the box has none
   one.step = step
   return one
@@ -73,7 +79,7 @@ class World:
       if kind not in ("say", "answer", "stop", "pause", "resume", "told", "commands", "begin"): self.open[id] = [kind, *words]
       if kind == "say": self.said.append(words[2])
       if kind == "told": self.told.append(words)
-      assert self.loses or "is lost wherever" not in str(words), words
+      assert self.loses or "Lost, wherever" not in str(words), words
       if kind == "reply":
         same, rows = words[1:]
         assert same == len(self.sent) or not same and (rows[:len(self.sent)] != self.sent or "program past" in [name for name, _ in rows[len(self.sent):]] or rows == self.sent), "the past grows only at its end, and after a cut once anew"

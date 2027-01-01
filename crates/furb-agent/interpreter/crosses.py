@@ -236,22 +236,25 @@ def pack():
   lines = [tells(k, own[k]) for k in told if k in read]
   if n := len(told) - len(lines): lines[:0] = [f"# {n} more names are in globals()"]
   head, *parts = (base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
-  return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK  # kits read it
+  return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK
+
+def part(k): return base64.b64decode(_furb.library(f" part {k}"))  # lent for this step: a memory never shrinks
 
 def unpack(state, rows):
   share()
-  furb.transcript[:] = rows["me.history"][1]
-  _, *own = rows
-  all = pickle.Unpickler(io.BytesIO(b"".join(map(base64.b64decode, [state, *(rows[k][1] for k in own)]))))
-  _, (magic, crossed) = all.load(), all.load()
+  lines, furb.transcript[:] = rows["me.history"]
+  all = pickle.Unpickler(f := io.BytesIO(base64.b64decode(state)))
+  all.load()
+  magic, crossed = all.load()
   assert magic == importlib.util.MAGIC_NUMBER, "its defs are of another Python"
   for k, v in zip(PLACES[-4:], crossed): vars(furb)[k].update(v)
   less = {"calls": one for one in LOST}
-  for k in own:
+  for k in [*rows][1:]:
     LOST.clear()
+    f.__init__(part(k))
     (vars(furb.me) if k[:3] == "me." else names)[k.removeprefix("me.")] = all.load()
     if LOST: less[k] = LOST[0]
-  if less: furb.tell("furb", f"Your memory is new. What it can't take is lost wherever it stood: {less}", "reply" * ("Task" in str(less)))
-  return rows["me.history"][0]
+  if less: furb.tell("furb", f"Your memory is new. Lost, wherever it stood: {less}", "reply" * ("Task" in str(less)))
+  return lines
 
 vars(furb).update(pack=pack, unpack=unpack)

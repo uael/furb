@@ -5,7 +5,7 @@ use furb_machine::{At as _, Fault, Result, files::{FRONT, Kept, Kind, digest, ke
 use foldhash::quality::FixedState;
 use memmap2::Mmap;
 use rustix::mm::{MapFlags, ProtFlags, mmap};
-use std::{env::consts::ARCH, fs::{self, File}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, path::{Path, PathBuf}, sync::Arc};
+use std::{collections::BTreeMap, env::consts::ARCH, fs::{self, File}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, path::{Path, PathBuf}, sync::Arc};
 use wasmtime::{Config, Engine, InstancePre, Module, Store};
 
 /// A step that computes longer than this is cut. It is a count and no clock, so a cut comes at the same place each time.
@@ -98,7 +98,7 @@ impl Interpreter {
   }
 
   async fn fresh(&self) -> Result<Sandbox> {
-    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new(), full: false };
+    let host = Host { library: Arc::clone(&self.library), now: 0.0, own: 0, chance: 0, runs: String::new(), full: false, lent: BTreeMap::new() };
     let mut store = Store::new(&self.engine, host);
     store.limiter(|host| host);
     let made = self.pre.instantiate_async(&mut store).await.map_err(interpreter)?;
