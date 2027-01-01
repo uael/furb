@@ -182,7 +182,7 @@ struct Session {
   faces: BTreeMap<u64, Option<Vec<Told>>>,
   commands: Vec<Command>,
   prints: BTreeMap<String, (Whom, String)>,
-  leaves: Option<(Whom, String)>,
+  leaves: Option<(Whom, String, Option<i64>)>,
   /// When its second copy was made last, and up to which row.
   spared: (f64, i64),
   shown: String,
@@ -1103,7 +1103,12 @@ impl Core {
     if !self.sessions.get(id).is_some_and(|one| one.leaves.is_some() && !matches!(one.phase, Phase::Busy(_))) {
       return;
     }
-    let Some(Session { info, top, stand, faces, inbox, prints, leaves: Some((whom, key)), .. }) = self.sessions.remove(id) else { return };
+    if let Some(one) = self.sessions.get_mut(id) && let Some((whom, key, Some(row))) = &one.leaves && (one.stand.came > *row || one.inbox.iter().any(|came| matches!(came.kind(), "say" | "run"))) {
+      let (whom, told) = (whom.clone(), Told::refused(key.clone(), "somebody said or ran something there since, so it stays"));
+      one.leaves = None;
+      return self.tell(&whom, told);
+    }
+    let Some(Session { info, top, stand, faces, inbox, prints, leaves: Some((whom, key, _)), .. }) = self.sessions.remove(id) else { return };
     let why = "its session was removed";
     for came in &inbox {
       self.unheard(&info.name, came, why);
@@ -1416,7 +1421,7 @@ impl Core {
       return self.asks(&at, whom.clone(), line);
     }
     // Behind a kill it comes again, by an id of 16 letters, and its session is gone.
-    if matches!(line.what, What::Remove) && is_id(&line.session) && !self.sessions.contains_key(&line.session) {
+    if matches!(line.what, What::Remove { .. }) && is_id(&line.session) && !self.sessions.contains_key(&line.session) {
       self.took(whom, line.key);
       return Ok(());
     }
@@ -1616,10 +1621,10 @@ impl Core {
         self.took(whom, key);
       }
       What::Back { row } => self.speaks(&own()?, (whom, key, full), json!(["back", row, who]), false, false),
-      What::Remove => {
+      What::Remove { row } => {
         let id = own()?;
         if let Some(one) = self.sessions.get_mut(&id) {
-          one.leaves = Some((whom.clone(), key));
+          one.leaves = Some((whom.clone(), key, row));
         }
         self.leaves(&id);
       }

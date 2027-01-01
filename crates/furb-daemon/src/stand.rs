@@ -36,6 +36,8 @@ pub(crate) struct Stand {
   pub(crate) outbox: BTreeSet<i64>,
   /// Who spoke to it last, a person or the id of a session, and in which row.
   pub(crate) spoke: (String, i64),
+  /// The row of the last words or program that somebody brought.
+  pub(crate) came: i64,
   /// For whom alone it works: who spoke while it had nothing else to do, and nobody once it works for a second one too.
   pub(crate) alone: String,
   /// Who gave each program that a line brought, a person or a session, while it runs.
@@ -155,7 +157,7 @@ impl Stand {
     if matches!(event.kind(), "say" | "run") || self.last == 0.0 || event.kind() == "done" && !self.named(event.text(1)).is_some_and(own) {
       self.last = event.at;
     }
-    self.row = step.calls.last().unwrap_or(event).row;
+    (self.row, self.came) = (step.calls.last().unwrap_or(event).row, if matches!(event.kind(), "say" | "run") { event.row } else { self.came });
     let (from, row) = event.key.as_deref().map_or_default(|key| key.split_once(' ').unwrap_or((key, "")));
     if self.idle() {
       self.alone = if event.kind() == "say" { from.to_owned() } else { String::new() };

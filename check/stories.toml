@@ -3451,7 +3451,7 @@ do {"do": "remove"}
 do {"do": "sessions", "in": "", "ended": true}
 holds ! grep -rqs "heard: Hello" ../h
 holds grep -rqs Hello ~/.Trash ~/.local/share/Trash'''
-short = '''core | Agents that are removed while they begin leave no folder and no second copy, and no line of a fault comes
+short = '''core | Agents that are removed while they begin leave no folder and no second copy, and no line of a fault comes. One that a window takes away as empty stays when somebody spoke there meanwhile
 model async def one(n):\n  kid = $DOES "begin", "folder": me.cwd, "name": f"kid{n}"})\n  await asyncio.sleep(n / 40)\n  $DOES "remove", "in": kid["id"]})\nawait asyncio.gather(*map(one, range(40)))\nsay("all are gone")
 say Go
 see/60 all are gone
@@ -3459,7 +3459,9 @@ $ furb begin two; furb run two 'call("furb", {"do": "begin", "folder": me.cwd});
 wait 3
 holds for one in $(ls ../h/sessions ../h/spares | grep -E '^[0-9a-f]{16}$'); do test -n "$(sqlite3 ../h/index "select id from session where id = '$one'")" || exit 1; done
 holds test $(sqlite3 ../h/index "select count(*) from session") = 1
-gone/0 second copy'''
+gone/0 second copy
+$ furb begin three; furb run three 'print("three " + "speaks")'; for row in 1 999; do (echo '{"key": "k", "do": "remove", "in": "three", "row": '$row'}'; sleep 1) | furb link | grep -oE 'so it stays|"kept"'; furb sessions | grep -c three; done | xargs
+see so it stays 1 kept 0'''
 rename = '''engine window | A further session of a folder has a name by the first words that name some work, the first one stays main, and a name that he gives by /rename stays
 open
 see What

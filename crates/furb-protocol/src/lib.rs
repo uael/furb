@@ -159,8 +159,11 @@ pub enum What {
   },
   /// Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
   End,
-  /// Ends the session and puts its files into the trash of the system.
-  Remove,
+  /// Ends the session and puts its files into the trash of the system. With a `row`, only while nobody said or ran anything there behind it.
+  Remove {
+    #[serde(default)]
+    row: Option<i64>,
+  },
   /// Lists the [`Stands`] of a project, or of all without a folder. From here on each that changes comes by [`Told::Sessions`].
   Sessions {
     /// Any folder of that project.
@@ -819,7 +822,7 @@ impl What {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
-      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
+      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove { .. } | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
       Self::Allow { .. } | Self::Login { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }
