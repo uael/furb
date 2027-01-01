@@ -168,7 +168,7 @@ class Site(http.server.BaseHTTPRequestHandler):
   def link(self, _):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
     self.came(True)
-    if not text(): return self.says(404)
+    if not text(): return self.says(502)  # it goes, and is not too old
     with subprocess.Popen([ON["furb"], "link"], cwd=pathlib.Path.home(), stdin=-1, stdout=-1, start_new_session=True) as one:
       one.device, one.hand, one.took, row = self.node.id, threading.Lock(), 0, True
       links[self.said["w"]] = one

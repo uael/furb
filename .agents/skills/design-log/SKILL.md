@@ -8,14 +8,9 @@ One agent is one file, and all that it is comes from that file. The tables, a lo
 
 ## The one truth
 
-One SQLite file for each agent. Its log holds each event that the agent heard, and each call that this event caused. The memory of its
+One SQLite file for each agent (92; one for a session, with three doors in the core, 75: that still knows several agents). One daemon serves a person, and each session is one agent: one that nobody uses goes with its folder, and a fork is a copy that owes its source nothing. Its log holds each event that the agent heard, and each call that this event caused. The memory of its
 sandbox stands in the file `heap` beside it as a cache: it can be thrown away, and the events then make it again. A text of furb, and
 each one of over 1,000 bytes, stands once in the table `text`, by its digest. Everything else derives from the log.
-
-| Option | Weight | Why |
-|---|---|---|
-| **One file for each agent. One daemon serves a person, and each session is one agent** | 92 | An agent that nobody uses goes with its folder. A fork is a copy of a file and owes its source nothing. |
-| One file for a session, with three doors in the core: begin, deliver, end | 75 | The core still knows several agents, under other names. |
 
 | Question | Taken | The strongest other |
 |---|---|---|

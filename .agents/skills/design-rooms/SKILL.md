@@ -12,7 +12,7 @@ A row of a log is never written again. So what each row must say of its author i
 
 - **Who a person is.** An id that his first furb makes, 84. His next machine gets it by his yes on the first. A host binds it to his ssh key at the invitation, and never takes it from what a client says. A row holds the id beside the name of that day.
   The ssh key as the id (66): a new key makes him a stranger. The name (0) holds in one session.
-  Today each row knows him as `@bob`, and two owners can both be `@ubuntu`.
+  Today each row knows him as `@bob`, and two can be `@ubuntu`.
 - **Two ids turn out to be one human.** One entry beside the people says so once both ids proved it, and no old row changes, 82. A merge (45) cannot be undone.
 - **What kind of actor speaks.** The session says it, as person, agent of here, agent from elsewhere or furb, and one function reads it, 91. An unknown kind may do nothing.
   Today `Whom` and `by` say it where a line comes in. A row has only the `@` of the name.

@@ -762,6 +762,7 @@ def stands(*_): raise Red("it stands still")
 @law('status().get("TUN", True)', "1", "way.py")
 @law('if got.get("TUN", True) else "127.0.0.1"', 'if 1 else ""', "door.py")
 @law("may(one.device) or one.terminate()", "0", "door.py")
+@law("self.says(502)", "self.says(404)", "door.py")
 @law('"removed"]: return said', '"removed"]: pass', "look.py")
 @law("opens(to.", "0 and opens(to.", "door.py")
 @law('now.get("BackendState") != "Running":\n    why', '0:\n    why', "look.py")
@@ -794,7 +795,8 @@ def fleet(w):
     w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
     if not (home / "ways/box").is_symlink(): raise Red("who was asked by another computer has no way to it yet")
     w.until(lambda: sees().get("known"), 30, sees)
-    got = subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
+    asks = lambda: subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
+    got = asks()
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
     far = 'mkdir ../app; cd ../app; git init -q .; echo open > new.txt; $FURB begin lead; $FURB run lead "print(await bash_at(\'mini\', \'cat new.txt; pwd\'))"'
     got = subprocess.run(["sh", "-c", far], env={**w.env, "FURB": env["FURB"]}, cwd=w.folder, capture_output=True, text=True, timeout=120)
@@ -822,6 +824,9 @@ def fleet(w):
     w.step("see/60 does not answer")
     network("false")
     w.step("see/60 asleep since")
+    with open(home / "furb.toml", "a") as said: said.write("\n[kits.fleet]\non = false\n")
+    door.send_signal(signal.SIGCONT)
+    if b"Fleet is off there" not in (got := asks()).stdout: raise Red(got)
   network()
   w.step("see/60 Fleet is off there")
   (own := w.at / "tailscale.new").write_text("#!/bin/sh\necho '{\"BackendState\": \"Stopped\"}'\n"); own.chmod(0o755); own.replace(w.at / "tailscale")
