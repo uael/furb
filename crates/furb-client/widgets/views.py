@@ -208,8 +208,8 @@ def _(below, room_):
   own_, word_ = project_name(view.talk.state), lambda said, name, look_="": [("  ", ""), (said, look_, f"view {name}"), (" ▾", "faint", f"view {name}")]
   lit_, name_ = "ember" + " glow" * setting("motion", True) if goes_ else "", view.talk.name.removesuffix(f"@{far_}")
   parts_ = [("machine", max(4, min(16, room_ - 8 - min(6, measured(own_)))), machine_, "machines", lit_)] * bool(far_ or setting("machines")) + [("folder", 6, own_, "projects"), *[("session", 12, name_, "sessions")] * (me.width >= 84)]
-  least_ = [(part, word_(short(said, least), *more)) for part, least, said, *more in parts_]; at = 2 * (parts_[0][0] == "machine")  # the folder that he chose a machine for goes before the kits
-  shown = in_room(room_, *least_[:at], ("kits", word_(many(on_, "kit"), "kits")), *least_[at:], *[(part, lambda left, said=said, least=least, more=more: word_(short(said, max(least, left - 4)), *more)) for part, least, said, *more in parts_])
+  least_ = [(part, word_(short(said, least), *more)) for part, least, said, *more in parts_]; spare_ = measured(quiet(99)) - measured(quiet(0)); at = 2 if parts_[0][0] == "machine" else bool(spare_)  # the folder that he chose a machine for goes before the kits, and before these what a key at the end of the row brings
+  shown = in_room(room_, *least_[:at], ("kits", lambda left: word_(many(on_, "kit"), "kits") * (measured(word_(many(on_, "kit"), "kits")) + spare_ <= left)), *least_[at:], *[(part, lambda left, said=said, least=least, more=more: word_(short(said, max(least, left - 4 - spare_)), *more)) for part, least, said, *more in parts_])
   return [p for name in ("machine", "folder", "session", "kits") for p in shown.get(name, [])]
 
 

@@ -859,13 +859,13 @@ def hints(keys_, stands_=(), room_=None):
   says_ = lambda name, what, *_: [(keyed(name), ""), (f" {what}   ", "dim")]
   parted = foot_words(stands_)
   time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
-  left, ends = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)], [k for k in keys_[-1:] if k[0] == "esc"]
+  left = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)]
   those = [(n, says_(*k)) for n, k in enumerate(keys_)]
-  enter_ = next((n for n, k in enumerate(keys_) if k[0] == "enter"), 0)
-  first_ = [(enter_, says_(*k), lambda left, k=k: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for k in keys_[enter_:enter_ + 1]]  # what enter does always has room
-  shown = in_room(room_, *those[-1:] * bool(ends), *first_, ("left", left, *[[*parted[:n], ("   ", "")] for n in range(len(parted), 1, -1)], parted[:1]), *those)
-  many_ = next((n for n, _ in those if not shown[n]), len(those))  # none behind one that has no room, but the way out
-  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or n == enter_ or k in ends)], text(""))
+  ends = [n for n, k in enumerate(keys_) if k[0] == "esc" and n == len(keys_) - 1 or k[0] == "esc esc"][::-1]
+  enter_ = [n for n, k in enumerate(keys_) if k[0] == "enter"][:1] or [0] * bool(keys_)
+  shown = in_room(room_, *[(n, says_(keys_[n][0], short(keys_[n][1], 4))) for n in enter_], *[those[n] for n in ends], *[(n, those[n][1], lambda left, k=keys_[n]: says_(k[0], short(k[1], max(4, left - measured(says_(k[0], "")))))) for n in enter_], ("left", left, *[[*parted[:n], ("   ", "")] for n in range(len(parted), 1, -1)], parted[:1]), *those)
+  many_ = next((n for n, _ in those if not shown[n]), len(those))  # none behind one that has no room, but what enter does, how to stop and the way out
+  return row(text(*shown["left"], w=measured(shown["left"])), *[text(*shown[n], on=k[2] if k[2:] else f"key {k[0]}") for n, k in enumerate(keys_) if shown[n] and (n < many_ or n in enter_ + ends)], text(""))
 @draws("hints")
 def offered(below):
   """The foot while the input has the keys, as (key, what it does, press). What a kit adds goes first."""

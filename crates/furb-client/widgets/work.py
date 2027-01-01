@@ -294,19 +294,26 @@ def purpose(those, most=60):
   return made_
 def lowers(words_, before=""): return [(before + words_[0][0][:1].lower() + words_[0][0][1:], *words_[0][1:]), *words_[1:]]
 def purposed(words_, those, room):
-  """What the work was for, and in grey the words of its row, whose first name stays whole."""
+  """What the work was for, and in grey the words of its row. Room goes to the name of each file, the folder that tells two of one name apart, the lines that came and went, what else ran, then the other folders."""
   name_ = re.split(", | and ", letters(words_[:2]))[0]
   if for_ := purpose(those, max(room // 3, min(max(room * 3 // 5, room - 28), room - 5 - measured(name_)))): words_ = [(for_, "dim"), ("   ", ""), *lowers(words_)]
-  made_, at, whole_ = [], 0, measured(words_)
-  for k, (said, *how_) in enumerate(words_):  # the name of a file stays, and the folders before it get what is left
+  texts_, least_, twins_, folders_ = [p[0] for p in words_], {}, [], []
+  for k, said in enumerate(texts_):
     file_ = said[-1:] == "/" and letters(words_[k + 1:k + 2])[:1] not in ("", " ", ",")
-    if (over_ := whole_ - room) > 0 and said[-1:] == "/" and len(said) > 2 and not re.search("://" if file_ else " |://", said):
-      tails_ = ["…" + said[m.start():] for m in re.finditer("/(?=.)", said)] or [said]  # the last folder tells two files of one name apart, so what stands behind them goes before it
-      kept_ = letters(in_room(measured(said) - over_, ("folder", *tails_))["folder"]) or tails_[-1]
-      if file_ and measured([*words_[:k], (kept_, ""), words_[k + 1]]) > room and not any(p[0][:1] == "," for p in words_[:k]): kept_ = "…/"  # and only the name of the first file before that
-      words_[k] = (kept_, *how_); whole_ += measured(kept_) - measured(said)
+    if re.search("://" if file_ else " |://", said) or said[-1:] != "/" or len(said) < 3: continue
+    folders_.append((k, said, *["…" + said[m.start():] for m in re.finditer("/(?=.)", said)])); last_ = folders_[-1][-1]
+    least_[k] = "…/" if file_ else last_; twins_ += [(k, last_)] * (file_ and texts_.count(texts_[k + 1]) > 1)
+  counts_ = [k for k, said in enumerate(texts_) if re.match(r" [+−]\d", said)]
+  end_ = counts_[-1] + 1 if counts_ else max(least_, default=-2) + 2
+  names_, rest_ = ([p for k, p in enumerate(words_) if (k >= end_) == n and k not in least_ and k not in counts_] for n in (0, 1))
+  parts_ = [*least_.items(), ("name", names_)]
+  for more_ in [*twins_, *[(-k, words_[k:k + 1 + (k + 1 in counts_)]) for k in counts_ if k - 1 not in counts_], *[("rest", rest_)] * bool(rest_)], folders_:
+    if (shown := in_room(room, *parts_))["name"] and shown.get("rest", 1): parts_ += more_  # behind one that is cut nothing takes its room
+  shown = in_room(room, *parts_)
+  words_ = [(letters(shown[k]) or least_[k], *p[1:]) if k in least_ else p for k, p in enumerate(words_) if k not in counts_ or shown.get(-k) or shown.get(1 - k)]
+  made_, at, whole_ = [], 0, measured(words_)
   for k, (said, look_, *on_) in enumerate(words_):
-    if made_ and whole_ > room and said[:1] in ", " and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (not letters(made_).endswith("…")), "faint")]
+    if made_ and whole_ > room and said[:1] in ", " and said[1:2] not in "+−" and at + (10 if said[:2] == ", " else min(measured(said), 20) + 2) > room: return [*made_, (" …" * (at + 2 <= room and not letters(made_).endswith("…")), "faint")]
     made_.append((said, "faint" if for_ and k and look_ == "dim" else look_, *on_)); at += measured(said)
   return made_
 OUTCOME = re.compile(r"(?i)(?!\d[\d,.]* total\Z|\d+[:-]|[\w.~-]*/)(?=[a-z0-9][^{}<>=]*$).*\b(?:\d[\d,.]* [a-z]{3,}|ok|done|pass(?:ed|es)|holds?|failed|clean|up to date|nothing|success\w*|finished|no [a-z]{3,})(?=[.,:;!)]*(?:\s|\Z))")

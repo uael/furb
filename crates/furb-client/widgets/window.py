@@ -659,7 +659,7 @@ def whole_note():
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""
   those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
-  if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ())]  # kept
+  if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ()) or line["name"][:7] == "window." and "later" in (line["value"] or {})]  # kept, but what he sent and no session has yet
   if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # goes first
 def is_off(command=""):
   """What the screen says while kits of the window are off. With a command only when one of them has it."""
