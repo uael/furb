@@ -5,13 +5,7 @@ description: Use before you begin a change of the window of furb, and before you
 
 # The window: how you work and how you judge
 
-`window` and `window-feel` say what is right. Here is how you get there, and how you know.
-
 ## The loop
-
-One maker holds the whole screen, with one goal: each screen makes sense at first sight, and each detail is finished.
-
-- **Work in the window that was committed last.**
 
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
@@ -23,8 +17,6 @@ One maker holds the whole screen, with one goal: each screen makes sense at firs
 
 **Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it. An explanation on the screen is the last way.
-
-A fault that somebody tells you is one example of its kind. Look for the others yourself.
 
 ## Commands
 
@@ -58,7 +50,7 @@ At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault:
 - **A smaller image only finds where to look**, and never ends in "good".
 - **One with a side of more than 1,568 pixels**, a screen of 104 columns by `png`, is made smaller before a model sees it.
 
-An image costs its width times its height in pixels, divided by 784, in tokens. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
+A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 
 **Think before you capture.** Write the doubts, in a line each:
 1. What can be wrong in what I changed? What else is drawn by the same part, and could be worse now?
@@ -136,9 +128,9 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 ## Beside others
 
-Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself: the first screen, a long answer, six commands at once, a question, a failure, a change, the list of commands, a picker, the settings, an image that he pastes, one that an agent shows, the input, a view of a kit, the history, a completion, a session elsewhere. Of a fixed set of 30 such moments ours wins each aspect against the best image of any other program, and one that is lost or equal stays open work. For each name the program that solves it best, and what furb does beyond it.
+Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself. For each name the program that solves it best, and what furb does beyond it.
 
-- **Who is in it.** The best apps of this month, sought anew before each round by the installs of 30 days at formulae.brew.sh, the stars at GitHub, the ratings of the App Store and what people wrote who used several, and never from memory. Take the finish of their details, and never a layout or a number of views.
+- **Who is in it.** The best apps of this month, sought anew before each round and never from memory. Take the finish of their details, and never a layout or a number of views.
 - **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
 

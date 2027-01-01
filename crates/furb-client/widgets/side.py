@@ -72,7 +72,7 @@ def now_of(s):
     s = {**s, "does": how}
   if (dry := dry_in(t) if t else None) and is_here(s) or held_back(s):  # of the one in view the talk says why at once
     why_ = dry.runs["stuck"] if dry else s
-    return "waits" if why_.get("until") or why_.get("turn") else "halted", dry_since(dry) if dry else at if how == "halted" else began
+    return "waits" if why_.get("until") or why_.get("turn") or unreached(why_) else "halted", dry_since(dry) if dry else at if how == "halted" else began
   if how == "waits" and (b := awaited(t)): return how, me.now - b.lasted
   if how == "works" or how == "asks" and not asks_him(s): return "works", began
   mine_ = [p.at for p in sent.values() if p.line["do"] == "say" and (p.line.get("in") or view.id) == s.get("id")] + [x.at for x in (t.log[-1:] if t else ()) if is_his(x) and x.row > s["row"]] if how == "rests" and me.linked else ()  # its row comes before the state that knows it
@@ -91,7 +91,7 @@ def held_back(s):
   wait = 4 + held_since(s) - me.now
   if wait > 0: again(wait)
   return wait <= 0
-def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself at an hour needs nobody
+def cannot(s): return held_back(s) and not s.get("until") and not unreached(s)  # what goes on by itself needs nobody
 def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s)
 def waits_on(s):
@@ -113,7 +113,7 @@ def doing(s):
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
   if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
-  if waits_on(s): return f"waits for {waits_on(s)}"
+  if to := s["at"] if unreached(s) else waits_on(s): return f"waits for {to}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
   if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short("".join(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", "")))), 60)
   return how if how in ("paused", "ended") else short(bared(s.get("why", "")), 60) if how in ("halted", "waits") else ""

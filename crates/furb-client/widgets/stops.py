@@ -2,16 +2,19 @@ kept_back = state("stops", later="", raw="")  # the card that he put away, and t
 def stalled():
   """What stops all work here until he acts, as a question of the window itself, or None."""
   s, fault = stands.get(view.id) or {}, me.stopped
-  if not fault and not cannot(s): return None
-  why, at = (fault["says"], fault["at"]) if fault else (s.get("why") or "furb failed", held_since(s))
+  if not fault and not cannot(s) and not unreached(s): return None
+  why, at = (fault["says"], fault["at"]) if fault else (s.get("why") or "furb failed", s["since"] if unreached(s) else held_since(s))
   key_, parts_, halted = f"{view.id} stops {at:.0f}", reasons(why), s.get("does") == "halted"
   way = lambda label, value, said="": {"label": label, "value": value, "said": said}
   tries = [way("Try again", "again")] * (("press", "again") in doors and not halted)
   if fault or halted:
-    title = "No agent can go on" if fault else "This session can't go on"
-    raw_, all_ = fault and fault.get("why"), [way("Restart furb", "restart", "takes a few seconds"), *tries]
+    title, raw_, says = "No agent can go on" if fault else "This session can't go on", fault and fault.get("why"), f"{why}\nYour work is kept{' and goes on afterwards' * bool(fault)}."
+    if not fault and unreached(s):
+      if asleep_ := re.search("(?i)time|down|route|unreach", why): raw_ = why
+      title, says = f"{s['at']} {'is asleep or offline' if asleep_ else 'is out of reach'}", f"{why.rpartition('. ')[0]}.\n" * (not asleep_) + f"This session goes on by itself once {s['at']} is back. What you write here is kept and sent then."
+    all_ = [way("Show your sessions", "view sessions") if s.get("at") and not fault else way("Restart furb", "restart", "takes a few seconds"), *tries]
     if raw_: all_.append(way("Hide what happened" if kept_back.raw == key_ else "See what happened", "raw"))
-    about = f"{why}\nYour work is kept{' and goes on afterwards' * bool(fault)}." + f"\n{raw_}" * (kept_back.raw == key_)
+    about = says + f"\n{raw_}" * bool(raw_ and kept_back.raw == key_)
   else:
     those = [each for each in near() if cannot(each) and each.get("why") == why]
     others, ids = [called(each) for each in those if not is_here(each)], " ".join(each["id"] for each in those)
@@ -33,7 +36,7 @@ def causes():
   """Why no reply of a session comes, with those that it stops. What the card says stands there alone."""
   got, card = {}, stops_here()
   for s in near():
-    if held_back(s): got.setdefault(s.get("why") or "furb failed", []).append(s)
+    if held_back(s) and not unreached(s): got.setdefault(s.get("why") or "furb failed", []).append(s)
   return {why: those for why, those in got.items() if not card and any(not is_here(s) for s in those) or card and in_view() not in those and not me.stopped}
 
 class Stops(View):

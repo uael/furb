@@ -28,11 +28,8 @@ What a person sees of an agent. These are choices of the makers, and each may go
 
 | Question | Taken | Weight, and what lost |
 |---|---|---|
-| What a program shows | Its own lines, then one row for all its acts, as `window` says | 90. One row for each act (70): a long program pushed the answer away |
 | What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs`: a library would replace some 60 lines of it| 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours |
 | Where a notice stands | In the empty row under the room, also while work runs: the foot goes on saying what works, and no row of the talk moves. Several at once end on that row, and a page at its end moves up by the rows above it | 85. A row of its own (50): the room moved for `copied 1 line` |
-| What gets shorter at the end of the room | The page closes over the empty rows within 0.2 s, fast at first, also while work runs. Where he turns the wheel up meanwhile they stay until he goes down or words fill them, since what he reads would move | 90. They stay for a second or until something fills them (30): a third of the room stood empty, again and again while work ran |
-| What stands at the right | From 110 columns on the side, also with one session, until `ctrl+b` shuts it. Below that `ctrl+b` opens it over the room | 88. Only once a second one works (60): the page then changes its width in the middle of the work |
 | What comes to an agent from another one, a kit or a command | One folded row that says in plain words from whom it is and what it is about, and a press opens it | 86. Whole (30): on a real session most of the page was words that were for no person |
 | A word of an answer that streams | It shows once it is whole | 84. Letter by letter (60): the part stands on a row that the whole does not fit, then leaves it |
 
@@ -47,14 +44,12 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 
 | Question | Decision | Weight |
 |---|---|---|
-| Which sessions stand there, and in which order | As `window` says, and each keeps its place: `places` in `crates/furb-client/widgets/side.py` | 86. Who asks or works first (60): a row moved under the pointer with each reply |
 | Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more, 3 at a limit, 5 working`, which a press opens in place: `few` and `rest_row` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
 | Where the branch of a session stands | In its row, and only where it is not the first branch of the repository: the kit branch | 80. In each row (45): eight times the word `main` |
 | What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
 | When a session works | While its model answers or something runs for it, and one second more, so that its row does not flap between two replies. With an open request alone it says what it waits for, and no count of who works has it | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others |
 | What a press on a session does | The room shows its work alone, messages go to it, and `alt+left` or the arrow at the top goes back. `esc` does not: who pressed it to close a list sent his next command to another session | 84. The work of all in one room (62) |
 | Who waits for several others | Its row names each of them with since when, and a press on a name opens that session. A name whose wait is as long as the time at the right shows none of its own, and `for` stands in the place of `waiting for` where the names need the room | 80. A row below for each name (50): the list moves under the pointer |
-| How many lists of the sessions there are | One. Each way to it, by a press, a key or a sign in the input, opens the same list and goes to a session alike. | 80. One for each place (40): three orders and three ways to say who works |
 
 What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
 tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/context.py`. After a cut and before the first answer the number is an estimate, a third of the bytes.
@@ -73,13 +68,6 @@ The first page of another session waits for what that session itself answers, up
 | Where the border to another face goes | Below the layout for a terminal, which gets cells. Above it for an app: `parts.py` says what stands there, as a talk, a list, a card or the draft, each by its name and only what changed, and the app draws it with the parts of its system. What stands, what it says and what a press does is made once, in the widgets | 88. One page of cells for all (90 before an app was seen): it drew each row right, and was still a terminal, with no list, menu, trackpad or reader of the screen as the system has them |
 | What draws the one of macOS | SwiftUI from macOS 26 on, and AppKit where words are marked or written | 88. AppKit by Rust with objc2 (55): each list, menu and sheet by hand, and nothing of it for the iPhone. A blank page or a stall over 100 ms in `watch` of `apps/mac/tests/Try.swift` opens this again |
 | Where the loop of the Mac window runs | In a `furb` of its own, which the app starts as a terminal does. Both say lines of JSON on its stdin and stdout, and the first one has the number of their form | 84. A thread beside AppKit (70): a newer build, another session or a fault would each begin the window anew, and an iPhone, which runs no code made at run time, would need another way |
-| Whether a page keeps what lies over other parts apart | Yes, as rows over rows | 82. Laid in already (55), 46 lines less: a feed that scrolls by parts of a row under a list has nothing to show at the edge of that list |
-
-### Several windows of one person on one session
-
-| Question | Decision | Weight, and the strongest other |
-|---|---|---|
-| How a session gets one more window | `furb NAME`: a window whose first view is that session. In Rex `ctrl+o` opens one in a pane beside this one | 90. A view that follows the log alone (35): nobody can talk there |
 
 ### The settings
 

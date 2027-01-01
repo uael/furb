@@ -92,11 +92,9 @@ Motion tells that something works or changed for him, in one small language:
 
 | It says | It looks like | Its measure |
 |---|---|---|
-| this works now | one light goes over all words that say so, from the top to the bottom and back: through a word, over the gap, and into the one below at the side where it went out. It has six forms of one family: round, a breath, a glide with a tail, a tide, two that part and meet, a ripple. Its color wanders into the accent and back | 20 columns a second and slow at both ends, so one word alone has a round of 2.4 s. After 7.2 s the next form comes in over 1.2 s, on the same clock, with no pause and no jump |
+| this works now | one light goes over all words that say so, from the top to the bottom and back, in six forms of one family | 20 columns a second, and no pause or jump between two forms |
 | this line runs | its number turns into the spinner of its kind, and its ground is lit | one cell, 8 signs a second |
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
-| this takes time | the seconds count | from the first second on, in a column that does not move |
-| he thinks | his last words pass in one row | at most 10 times a second, no row more |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
 - Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one light. Where it is not, a word keeps a faint swell. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
@@ -136,10 +134,6 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 - What can be undone comes back whole and by the same act everywhere: a setting, a message, a change, an agent that was ended.
 - What was made once is kept: a second press on a finished act shows its result, and a new try repeats only what failed.
 - A session that is opened again shows what he left: the scroll, the folds, the draft. What he closed or threw away stays away.
-
-## One idea more than was asked
-
-With each piece of work try one idea of your own for how it answers, moves or connects, small and a little bold, within the view and the wish that the work is about: nothing else on the screen changes. Build it, film it, and keep it only when the window is worse without it. Say in one line what you tried and why it stayed or went, that it is an addition of yours, and how he takes it back.
 
 ## Sources
 - The light over a word has the form of the one in [opencode](https://github.com/anomalyco/opencode), `shimmer-text.tsx`, MIT.

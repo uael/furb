@@ -1261,6 +1261,16 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
+@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ' if not (x == in_view().get("why") and unreached(in_view()))'), (Side, ' or unreached(why_) else', ' else'), (Side, ' and not unreached(s)  # what', '  # what'), (Stops, ' if held_back(s) and not unreached(s)', ' if held_back(s)'), (Stops, 'raw_ = why', 'pass'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+def far_asleep(h):
+  """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
+  lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"; why = lost("it does not answer: [Errno 60] Operation timed out")
+  h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); h.sessions["far"].update(does="halted", why=why); h.knows(1).rest(6).sees(no=["can't go on", "Errno"]).goes("far").rest(6)
+  h.told(notice=why); h.rest(1)
+  h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck"]).press("See what happened").sees("Errno 60")
+  h.sessions["far"]["why"] = lost("/remote is off there"); h.knows(1).sees("mini is out of reach", "/remote is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
+  h.key("esc"); h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
+
 @law((Parts, ' if w["of"] != "setting"'), (Parts, "not those[1:] ", "1 "), (Parts, "*map(json.dumps, json.loads(x))", "x"))
 def many_wrong(h):
   """Several mistakes in his settings are one row: how many, in which file, and the way to all. What he put away stays away."""
@@ -1790,7 +1800,7 @@ def what_changed(h):
   h.key("esc"); h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; h.press("▸  #12").sees("≡ 29.py", "↓ 19 more", no=["≡ 0.py"]).wheels("down", "changed ~/room/29.py").sees("↓ 18 more", no=["≡ 29.py"]).press("↓ 18 more").press("↓ 5 more").sees("≡ 0.py").press("↑ 19 more").sees("≡ 29.py", "↓ 19 more")
   h.brings(git='@draws("altered")\ndef _(below): return {}\n@draws("change")\ndef _(below, room): return [("main", "")], [("  2 open here", "dim")], []').rest().sees("main  2 open here", no=["▾  2", "▸  2"])
 
-@law((f"{Widgets}/widgets.py", " * bool(turned and raw)", " * 0"), (Window, '] + had["took"'), (Window, "not known and "), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"'), (Window, 'own and to != view.id: why', '0: why'), (Window, 'own and to != view.id: why', 'to != view.id: why'), (Window, ' and had["every"] < 3600'))
+@law((f"{Widgets}/widgets.py", " * bool(turned and raw)", " * 0"), (Window, '] + had["took"'), (Window, "not known and "), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"'), (Window, 'own and to != view.id: why', '0: why'), (Window, 'own and to != view.id: why', 'to != view.id: why'), (Window, ' and had["every"] < 3600'), (Window, " and not (own and unreached(in_view()))"))
 def late_look(h):
   """What a late look left stands and is asked again soon. All that fail for one reason say so once. What holds for an hour waits."""
   asked, hears = {}, h.hears; h.hears = lambda line: asked.setdefault(line["kit"], []).append(line["key"]) or [] if line["do"] == "look" else hears(line)
@@ -1802,6 +1812,7 @@ def late_look(h):
   h.press("why").sees("no door")
   h.ends(h.begin("bash", "make")).rest(25); gives("old", "refused", why="no door"); h.sees(no=["may be old"]); assert len(asked["rare"]) == 1
   h.stands("new"); h.rest(30); was = asked["old"][-1]; h.goes("new"); asked["old"].append(was); gives("old", "refused", why="main is put away"); h.sees(no=["may be old"])
+  h.stands("off", at="mini", does="halted", why="furb tries again by itself").goes("off").rest(30); gives("old", "refused", why="no way"); h.sees(no=["may be old"])
   h.goes("main").rest(30); gives("old", "refused", why="main is put away"); h.sees("Old may be old")
   h.brings(far='@draws("foot")\ndef _(below): return column(below(), text(look("far", "says", to="kid") or "far still looks"))').rest(1); gives("far", "refused", why="no way there"); h.sees("Far may be old")
 

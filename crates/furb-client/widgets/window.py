@@ -1411,7 +1411,7 @@ def given(do_, every=10, to=None, **words_):
     if "came" not in had: me.near = me.now  # what was never known shows at once
     elif known and got in (None, had["got"]) and do_ != "context": me.next = me.was  # no page for an answer that is the same
     had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None and not why))  # one that had no end in its time says nothing
-    if do_ == "look" and not known and why: notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
+    if do_ == "look" and not known and why and not (own and unreached(in_view())): notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
   had["asks"] = lambda: send(do_, to, takes, **words_)
   asks_anew(had)
   if every < 3600: again(1e300)  # a row that shows it is never kept, since only a drawn one asks again
@@ -1444,6 +1444,7 @@ def stood(**more):
   v = one(keys.on)
   return types.SimpleNamespace(**{"id": view.id, "name": v.name if v else "", "how": dict(vars(v)) if v else {}, "seek": None, "at": None, "older": view.older, "since": me.now} | more)
 def in_view(): return stands.get(view.id, {})
+def unreached(s): return bool(s.get("at")) and s.get("does") == "halted" and s.get("why", "").endswith("furb tries again by itself")
 def knows(name, other=None): return view.talk.state.get(name, other)
 def is_here(s): return s["id"] == view.id
 def is_name(who): return who[:1] == "@"
@@ -1689,7 +1690,7 @@ def hears(said):
       if x == view.id and x in [w.get("in") for w in on_way("remove")]: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
       elif x == view.id: stands[x] = {**view.talk.state, "does": "ended", "gone": True, "since": me.now, "runs": [], "asks": [], "held": []}; view.talk.stand(stands[x])  # somebody else did it, so what he reads and writes here stays until he goes
     case "faults": me.faults, me.stopped = x, next((w | {"at": (me.stopped or {}).get("at", me.now)} for w in x if w["stops"] and w["why"]), None)
-    case "notice": notice(x, "warn", 30)
+    case "notice" if not (x == in_view().get("why") and unreached(in_view())): notice(x, "warn", 30)  # else its card says it
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # the row before it asks for his program, and no window gets it
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed

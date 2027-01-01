@@ -5304,6 +5304,7 @@ see/40 box/qwen:8b
 press box/qwen:8b
 send Hello
 see/40 It is over
+holds/40 furb begin nap@box
 $ touch half; furb say main More
 holds/40 furb log main | grep "say.*The first half"
 $ furb run main 'stop()'
@@ -5314,6 +5315,9 @@ $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; rm half
 window 1
 see box doesn't answer
 see The first half
+press nap
+see box is asleep or offline
+press main
 $ rm ../u/bin/cut
 holds/60 test $(furb log main | grep -c "began say.*It is over") = 2
 $ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml; python3 -c 'import glob, json, sys, time; at, = glob.glob(sys.argv[1]); known = json.load(open(at)); known.update(looked=time.time(), heard=time.time() - 60); json.dump(known, open(at, "w"))' "$FURB_HOME/providers/accounts/box*.json"

@@ -444,6 +444,7 @@ def marks(below, s):
     if waits_ := queued(s): again(1)  # a frame of its own, since the first letter of a draft takes the way back away
     return [(f"{keyed('up')} edit", "accent", "unsays"), ("  ", "")] * (waits_ and not draft.text and getattr(waits_still(), "row", 0) == s.row) + [("queued  ", "dim")] * waits_ + [(clock(s.at), "faint", f"tell when {s.at}")]
   if before(s.at + 0.3): return [("not delivered yet", "warn")] * (s.at > me.now)  # the clocks stand while nobody answers
+  if not s.got and unreached(far_ := stands.get(s.talk.id, {})): return [(f"waits for {far_['at']}", "dim")]
   return [icon("done"), ("received", "dim")] if s.got else shine("sending", "dim" if me.now - s.at < 5 else "warn")
 
 def beyond(said, key_):

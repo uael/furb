@@ -2,7 +2,7 @@ rested = types.SimpleNamespace(had=False, at=0.0, called=False, call={})  # had:
 def over():
   """That all work here ended or none can go on, once while he looks elsewhere."""
   if looks(): rested.called = False
-  still = lambda s: cannot(s) or held_back(s) and s["until"] - me.now > 600  # he wants to hear of an hour, and not of half a minute
+  still = lambda s: cannot(s) or held_back(s) and (s.get("until") or 0) - me.now > 600  # he wants to hear of an hour, not of half a minute
   if any(not still(s) for s in works_here()) or not held_now() and (unsent() or unheard()): rested.had, rested.at = True, 0.0; return []  # over a cut link he sees the end alone
   if not rested.had or rested.called: return []
   rested.at = rested.at or me.now
