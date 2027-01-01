@@ -101,21 +101,21 @@ def covers(a, b): return all(a.get(w, 0) >= n for w, n in b.items())
 def meets(mine, other, after=0):
   """Take another note of his into mine, place by place, and say whether mine gained by it, and whether the other lacks what stands then. after: his last act here."""
   d, o, his = whole_draft(mine), whole_draft(other), mine.setdefault("past", {})
-  said, theirs, line_ = his.get("said", []), (other.get("past") or {}).get("said", []), lambda at, p: p and "/run " * (at == "code") + as_sent(p)
+  said, theirs, line_ = his.get("said", []), (other.get("past") or {}).get("said", []), lambda at, p: p and "/run " * (at == "code") + as_sent(p).strip()
   had, new, made, marks, lost = in_places(d), in_places(o), {}, {}, []
   here = "code" if d["python"] else "words"
   for at, p in had.items():
     q, by, to = new[at], d["marks"].get(at, {}), o["marks"].get(at, {})
     newer, older, both = covers(to, by), covers(by, to), {w: max(by.get(w, 0), to.get(w, 0)) for w in {**by, **to}}
-    gone = [line_(at, p) in {*theirs} - {*said}, line_(at, q) in {*said} - {*theirs}]  # sent from one window, and only moved in the other
-    if any(gone): p, q, both = None if gone[0] else p, None if gone[1] else q, stamped(both)
+    left = [None if x and any(line_(at, x) in (y if at == "aside" else [y]) for y in went) else x for x, went in ((p, {*theirs} - {*said}), (q, {*said} - {*theirs}))]
+    if left != [p, q]: p, q, both = *left, stamped(both)  # sent from one window, and only moved or put by in the other
     if newer != older: p = q if newer else p
     elif p and q and not same(p, q):  # both went on apart
       holds = lambda p, q: as_sent(p).startswith(as_sent(q))
       (_, _, less), (_, _, p) = sorted([(holds(x, p) and holds(x, q), max([t, *of.values()]), x) for x, t, of in ((p, after * (at == here), by), (q, 0, to))], key=lambda x: (*x[:2], x[2]["text"])); both = stamped(both)
       lost += [line_(at, less)] * (not holds(p, less))
     made[at], marks[at] = p or q if newer == older else p, both
-  if o["put"] > max(d["put"], after * bool(made[here])): d.update(python=o["python"], put=o["put"])
+  if o["put"] > d["put"]: d.update(put=o["put"], python=d["python"] if had[here] else o["python"])  # no text leaves his sight
   own, other_ = (made[k] for k in ["words", "code"][::-1 if d["python"] else 1])
   if d["back"] and max(marks[here].values(), default=0) <= after: d.update(held=own)
   elif d["back"] or not same(own, d): d.update({**PIECE, **(own or {}), "start": None, "back": 0, "held": None})
