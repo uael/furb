@@ -61,11 +61,11 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 ## The colors of the window
 
-`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys and the plates have a tint of it. Code has soft inks of one strength, with orchid for its keywords, so that violet stays for what one can press. Orange is soft in the texts of code and strong in what waits for an answer. What was added is teal beside the red of what went.
+`inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, as on the website. The greys and the plates have a tint of it. Code, changes and links have the colors of GitHub, dark and light, out of `@primer/primitives`: texts light blue, calls violet, numbers blue, what was added green and what went red. Only its keywords take the pink of GitHub in place of its red, since red means here that something failed. Orange waits for an answer and stands in no code.
 
 New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
-- `22b6f0fe`: Lilac, the colors of the website. The person who works in it could try it in his own terminal and took it for the default on a card, beside Catppuccin, 1 January 2027
+- `6e96d94c`: Lilac with the code colors of GitHub. The person who works in it saw the strings of `22b6f0fe`, a pale orange, in his own terminal and asked for a variant of GitHub dark and light that fits Lilac, 1 January 2027
 
 ## A picture of the window
 

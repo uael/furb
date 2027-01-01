@@ -110,7 +110,7 @@ def changed_by(b):
 
 # The 16 named colors become inks of furb, readable on each paper. Any other is plain.
 
-HUES = "faint", "bad", "good", "warn", "call", "keyword", "string", ""  # from black to white
+HUES = "faint", "bad", "good", "warn", "number", "call", "string", ""  # from black to white
 def turned(hue, bold, codes):
   """The look after one sign of a program, None for that of the text around it. Grounds and lines are left out."""
   while codes:
