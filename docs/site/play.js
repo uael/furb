@@ -37,11 +37,10 @@ for (const part of document.querySelectorAll(".run, .game")) {
   }
   again.hidden = false
   again.onclick = () => play()
-  if (!game) {  // the card at the top opens into the whole session, at its end or from its start
-    const frame = part.closest(".frame"), brief = frame.querySelector(".brief"), [show, start] = brief.querySelectorAll("button")
-    show.onclick = () => { brief.hidden = true; part.hidden = false; frame.classList.add("open"); frame.scrollIntoView() }
-    start.onclick = () => { show.onclick(); play() }
-    show.hidden = start.hidden = false
+  if (!game) {  // the card at the top opens into the whole session by its address, so its end is there with no script
+    const frame = part.closest(".frame"), start = frame.querySelector(".brief button")
+    start.onclick = () => { location.hash = frame.id; play() }
+    start.hidden = false
     continue
   }
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) seen("100% 0px").then(() => play(seen("-35% 0px")))
