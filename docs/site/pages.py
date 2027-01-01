@@ -27,7 +27,7 @@ def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
   if raw := re.search("[^\n]*`[^\n]*", re.sub(r"<!--.*?-->|<(pre|code|button)\b.*?</\1>|<[^>]+>", "", inner, flags=re.S)): sys.exit(f"{name}.md: this stands on the page with its signs, and not as code: {raw[0][:200]}")
   here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
-  head = first[:first.index("<header>")]
+  head = first[:first.index("<section")]  # what the first page lays around its header is its own
   for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),
                    (r'(og:title" content=)".*?"', rf'\1"{html.escape(title)}"'), (r'(og:image" content=".*/)[^/"]+"', rf'\1{image}"')]: head = re.sub(old, new, head)
   top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
@@ -89,9 +89,3 @@ page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a pag
 for one in sorted(out.glob("*.html")):  # a window and what a program said are looked at, and all else that stands alone is there to take
   for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre)|<blockquote>', one.read_text(), re.S):
     if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")
-
-# Whose pages the pictures of the first page show, as their licenses ask
-linked = lambda title, to: f'<a href="{html.escape(to)}">{html.escape(title)}</a>'
-sources = json.loads(pathlib.Path(__file__).with_name("pictures.json").read_text())
-lay("pictures", "The screenshots on the first page", "The 32 public web pages that the screenshots on the first page show, with their licenses.", '<article><h1>The screenshots on the first page</h1>\n<p>They show 32 public web pages, as they stood on 31 December 2026. The run was recorded six times. An early one found no files and stopped, which is fixed since. The others took 23 to 78 seconds.</p>\n<ul class="kits">' + "\n".join(
-  f"<li><h3>{html.escape(whose)}</h3><p>{', '.join(linked(*one) for one in shown)}.{' ' + (linked(terms, at) if at else terms.capitalize()) + '.' if terms else ''}</p></li>" for whose, terms, at, shown in sources) + "</ul>\n<h2 id=\"game\">The game on the first page</h2>\n<p>furb was asked for Snake twice, once in the sidebar and once above the message box, and made a game both times. In the update beside the game the model wrote its loop as a shell script, not in Python.</p>\n</article>")
