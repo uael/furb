@@ -458,11 +458,11 @@ def apart(world):
   w = world(a="")
   w.settings["accounts"].append({"name": "slow", "of": "slow", "url": w.url + "/later/v1", "key": {"file": w.at + "/a.key"}})
   w.settings["makers"][-1]["path"] = w.at + "/quill.py"
-  for text, why in ("import time\ntime.sleep(99)\n", ""), ("def", "the kit maker does not begin (SyntaxError"):
+  for text, why in ("import time\naccounts = lambda *_: [{'name': 'quill'}]\nmodels = lambda *_: time.sleep(99)\n", '"who": null, "why": "no list'), ("def", "the kit maker does not begin (SyntaxError"):
     w.puts("quill.py", text)
     said = w.runs("models")[-1]
     holds(said["models"]["desk/m"]["by"] == "a" and why in json.dumps(said["accounts"]), said)
-    holds(why or [(one["who"], one["why"]) for one in said["accounts"] if one["of"] == "slow"] == [("no list of its models yet", None)], said["accounts"])
+    holds(text == "def" or [(one["who"], one["why"]) for one in said["accounts"] if one["of"] == "slow"] == [("no list of its models yet", None)], said["accounts"])
     w.settings["accounts"] = w.settings["accounts"][:1]
 
 
@@ -1053,7 +1053,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
       ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
-    "apart": [('  late = "no list', '  late = why = "no list')],
+    "apart": [('  late = "no list', '  late = why = "no list'), (' and not known.get("who"): why', " and 0: why")],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
       ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
