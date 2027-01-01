@@ -37,9 +37,10 @@ def load(path):
 
 
 def room(path):
-  """Makes the folder of a file, but never a home anew that he deleted while a program of it ran."""
-  os.stat(os.path.dirname(HOME))
-  os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+  """Makes the folder of a file, never a deleted home anew."""
+  if os.path.isdir(at := os.path.dirname(path)) or at == os.path.dirname(HOME): return
+  room(at)
+  with contextlib.suppress(FileExistsError): os.mkdir(at, 0o700)
 
 
 def private(path):
