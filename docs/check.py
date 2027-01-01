@@ -60,11 +60,13 @@ def doubles(texts):
 
 names = {other: word for word, others in re.findall(r"(?m)^\| [^|\n]+ \| ([^|\n]+) \| ([^|\n]+) \|$", (root / ".agents/skills/window/SKILL.md").read_text().split("Word | Not |")[1].split("\n\n")[0]) for other in others.split(", ")}
 def misnamed(page, text):
-  """A label calls each part of furb by its one word. A sentence may explain it by another."""
+  """A label calls each part of furb by its one word. A sentence may explain it by another, and none binds furb to the terminal."""
   shown = re.sub(r"(?ms)^ *```.*?^ *```|<(script|style|svg)\b.*?</\1>", lambda one: "\n" * one[0].count("\n"), text)
   for one in re.finditer(r'(?ms)<(a|h\d|button|summary|title)\b[^>]*>(.*?)</\1>|^#{1,6} ([^\n]+)|\[([^\]\n]+)\]\(|^title = "([^"\n]+)"', shown):
     for other in re.findall(rf"(?i)\b({'|'.join(names)})s?\b", re.sub(r"<[^>]*>", "", one[one.lastindex])):
       yield f"{page}:{shown.count(chr(10), 0, one.start()) + 1}: a label says {other}, and furb calls it {names[other.lower()]}"
+  for one in re.finditer(r"(?i)agent\s+for\s+(the|your)\s+terminal|terminal\s+(coding\s+)?agent", text):
+    yield f"{page}:{text.count(chr(10), 0, one.start()) + 1}: the terminal is only the first face of furb"
 
 def unlisted(page):
   """Each kit that comes with furb has its row, by the name that /kits gives it, which leads to its folder."""
@@ -79,7 +81,7 @@ if __name__ == "__main__":
   if len(seen := [*faults(root / ".agents/skills/AGENTS.md", planted)]) != len(KINDS): sys.exit(f"the check is blind: of {len(KINDS)} planted faults it sees {seen}")
   twin = "Each door that a kit can use stands in one page, and nowhere else in this repository"
   if len([*doubles({"one": twin, "other": "Remember: " + twin.lower()})]) != 1: sys.exit("the check is blind to a sentence that stands twice")
-  if len([*misnamed("one", '[Extensions](a) <a>Plugins</a>\n# Kits\nKits are extensions')]) != 2: sys.exit("the check is blind to a second name")
+  if len([*misnamed("one", '[Extensions](a) <a>Plugins</a>\n# Kits\nKits are extensions, an agent for\nyour terminal')]) != 3: sys.exit("the check is blind to a second name")
   if not [*unlisted("")]: sys.exit("the check is blind to a kit that no row names")
   pages = [root / path for path in held if (root / path).is_file() and re.search(r"^(README|docs/.*|.*AGENTS|kits/[A-Z]+|\.agents/.*)\.md$", path)]
   bad = [one for page in pages for one in faults(page, page.read_text())]
