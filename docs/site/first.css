@@ -252,68 +252,76 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: #
   pre.w.mid { display: none } pre.w.narrow { display: block }
   .own { gap: 44px; margin-top: 52px } .try .plate { width: 100%; justify-content: space-between }
 }
-.w .h0 { background:#111210 }
-.w .h1 { background:#131311 }
-.w .h2 { background:#141511 }
-.w .h3 { color:#111210 }
-.w .h4 { background:#161711 }
-.w .h5 { color:#131311;background:#111210 }
-.w .h6 { color:#101010;background:#111210 }
-.w .h7 { color:#141511;background:#161711 }
-.w .h8 { color:#131311;background:#141511 }
-.w .h9 { color:#111210;background:#131311 }
-.w .h10 { background:#1e2114 }
-.w .h11 { color:#141511;background:#131311 }
-.w .h12 { color:#161711;background:#171812 }
-.w .h13 { background:#1b1d13 }
-.w .h14 { color:#191a12;background:#171812 }
-.w .h15 { color:#171812;background:#161711 }
-.w .h16 { background:#202214 }
-.w .h17 { color:#161711;background:#141511 }
-.w .h18 { color:#1e2114;background:#202214 }
-.w .h19 { background:#1a1c13 }
-.w .h20 { background:#171812 }
-.w .h21 { background:#191a12 }
-.w .h22 { background:#1d1f13 }
-.w .h23 { color:#1a1c13;background:#191a12 }
-.w .h24 { color:#cfe46f }
-.w .h25 { color:#171812;background:#191a12 }
-.w .h26 { color:#1a1c13;background:#1b1d13 }
-.w .h27 { color:#1d1f13;background:#1e2114 }
-.w .h28 { color:#202214;background:#212414 }
-.w .h29 { color:#1d1f13;background:#1a1c13 }
-.w .h30 { color:#191a12;background:#1a1c13 }
-.w .h31 { color:#1e2114;background:#1d1f13 }
-.w .h32 { color:#1b1d13;background:#1a1c13 }
-.w .h33 { background:#222615 }
-.w .h34 { color:#1b1d13;background:#191a12 }
-.w .h35 { color:#717a75 }
-.w .h36 { background:#212414 }
-.w .x0 { color:#cfe46f }
-.w .x2 { background:#222423 }
-.w .x3 { color:#717a75 }
-.w .x4 { background:#86dfc3 }
-.w .x5 { background:#f3c672 }
-.w .x6 { color:#f58079 }
-.w .x15 { color:#8d9892 }
-.w .x8 { background:#404542 }
-.w .x446 { color:#cfe46f }
-.w .x447 { color:#717a75 }
-.w .x580 { color:#8d9892 }
-.w .x582 { color:#383c3a }
-.w .x620 { background: #222423; color: #cfe46f }
-.w .x621 { background: #222423; color: #717a75 }
-.w .x623 { color: #a9ba5c }
-.w .x628 { background: #222423; color: #8d9892 }
-.w .x632 { color: #e4eac0 }
-.w .x633 { color: #d2dba1 }
-.w .x634 { color: #bbc97b }
-.w .x635 { color: #adbd62 }
-.w .x636 { color: #adbd62 }
-.w .x637 { color: #a7b19b }
-.w .x638 { color: #a2ac99 }
-.w .x639 { color: #f58079 }
-.w .x640 { color: #f3c672 }
-.w .x641 { color: #86dfc3 }
-.w .x644 { color: #e0e7ba }
-.w .x645 { color: #a7b19b }
+.w .h0 { background:#111112 }
+.w .h1 { background:#121114 }
+.w .h2 { background:#131215 }
+.w .h3 { background:#131217 }
+.w .h4 { color:#111112 }
+.w .h5 { color:#121114;background:#111112 }
+.w .h6 { color:#111112;background:#121114 }
+.w .h7 { color:#121114;background:#131215 }
+.w .h8 { color:#131215;background:#131217 }
+.w .h9 { color:#131217;background:#141319 }
+.w .h10 { color:#131215;background:#121114 }
+.w .h11 { color:#101010;background:#111112 }
+.w .h12 { background:#141319 }
+.w .h13 { color:#141319;background:#15131b }
+.w .h14 { color:#141319;background:#131217 }
+.w .h15 { color:#131217;background:#131215 }
+.w .h16 { color:#15131b;background:#16141d }
+.w .h17 { background:#191624 }
+.w .h18 { background:#17141f }
+.w .h19 { color:#191522;background:#191624 }
+.w .h20 { color:#16141d;background:#17141f }
+.w .h21 { background:#16141d }
+.w .h22 { color:#15131b;background:#141319 }
+.w .h23 { color:#a78bfa }
+.w .h24 { background:#15131b }
+.w .h25 { color:#181520;background:#191522 }
+.w .h26 { background:#181520 }
+.w .h27 { color:#191522;background:#181520 }
+.w .h28 { color:#16141d;background:#15131b }
+.w .h29 { color:#17141f;background:#181520 }
+.w .h30 { background:#1c172a }
+.w .h31 { color:#1b1728;background:#1a1626 }
+.w .h32 { background:#1a1626 }
+.w .h33 { background:#191522 }
+.w .h34 { color:#131215;background:#141319 }
+.w .h35 { color:#17141f;background:#191522 }
+.w .h36 { color:#1e182d;background:#1d182b }
+.w .h37 { color:#181520;background:#17141f }
+.w .h38 { color:#8878ba;background:#1a1626 }
+.w .h39 { color:#17141f;background:#16141d }
+.w .h40 { background:#1b1728 }
+.w .h41 { color:#191624;background:#1a1626 }
+.w .h42 { color:#16141d;background:#141319 }
+.w .h43 { color:#78787e }
+.w .h44 { color:#9886d1;background:#1a1626 }
+.w .x0 { color:#a78bfa }
+.w .x2 { background:#232325 }
+.w .x3 { color:#717177 }
+.w .x4 { background:#6fd0bd }
+.w .x5 { background:#eab968 }
+.w .x6 { color:#f47c95 }
+.w .x15 { color:#96969d }
+.w .x8 { background:#444447 }
+.w .x446 { color:#a78bfa }
+.w .x447 { color:#717177 }
+.w .x580 { color:#96969d }
+.w .x582 { color:#3b3b3e }
+.w .x620 { background: #232325; color: #a78bfa }
+.w .x621 { background: #232325; color: #717177 }
+.w .x623 { color: #9985d2 }
+.w .x628 { background: #232325; color: #96969d }
+.w .x632 { color: #f4efff }
+.w .x633 { color: #e2daf6 }
+.w .x634 { color: #beb0e4 }
+.w .x635 { color: #a08cd5 }
+.w .x636 { color: #a693d8 }
+.w .x637 { color: #a5a5ac }
+.w .x638 { color: #a0a0a7 }
+.w .x639 { color: #f47c95 }
+.w .x640 { color: #eab968 }
+.w .x641 { color: #6fd0bd }
+.w .x644 { color: #eee8fc }
+.w .x645 { color: #ababb2 }
