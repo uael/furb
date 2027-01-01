@@ -52,7 +52,8 @@ def told_as(name, head):
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
   if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", None if name == "names" else "md"
   if first == "program": return "Messages", "Program", at(name[8:]), None
-  if re.match(r"[^/]*@", first) or re.sub(r"\.ask\d+$", "", first) in [s["name"] for s in stands.values()]: return "Messages", first, "", "md"  # somebody, one of another project as core@~/shop, or his question
+  whose_ = max((m[0] for s in stands.values() if name.startswith(s["name"]) and (m := re.match(re.escape(s["name"]) + r"(\.ask\d+)?(?= |$)", name))), key=len, default="")
+  if whose_ or re.match(r"[^/]*@", first): return "Messages", whose_ or first, "", "md"  # somebody, one of another project as core@~/shop, or his question
   if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None

@@ -1226,17 +1226,17 @@ def shows_python(hand):
   assert [p.title for p in parts][:8] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
   h.clicks("kind Everything").shows("for name in kits: 0", "Repair the total", "/home/ada/room", no=["history.append(['@"])
 
-@law((Context, '(), "", None', '(), "", "md"'), (Context, 'name == "names"', '1'), (Context, 'name, "", None', 'name, "", ""'), (Context, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (Context, 're.sub(r"\\.ask\\d+$", "", first)', "first"), (Context, '], "", "md"', '], "", None'), (Context, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?"), (Context, r"|forget\([\[(].*?[\])], "), (Context, '[\\[(]', '[\\['), (Context, 'ast.literal_eval(said[row_.start(2):].rstrip("])"))', "row_[4].rpartition(row_[3])[0]"), (Context, '(legible', '(str'), (Context, "not p.said.strip()", '0'))
+@law((Context, '(), "", None', '(), "", "md"'), (Context, 'name == "names"', '1'), (Context, 'name, "", None', 'name, "", ""'), (Context, 're.match(r"[^/]*@", first)', 'first[:1] == "@"'), (Context, r"(\.ask\d+)?", ""), (Context, "if whose_ or re.match", "if re.match"), (Context, '], "", "md"', '], "", None'), (Context, r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?"), (Context, r"|forget\([\[(].*?[\])], "), (Context, '[\\[(]', '[\\['), (Context, 'ast.literal_eval(said[row_.start(2):].rstrip("])"))', "row_[4].rpartition(row_[3])[0]"), (Context, '(legible', '(str'), (Context, "not p.said.strip()", '0'))
 def inks_what_it_binds(hand):
   """What furb binds has the ink of a Python string to its last line, what somebody said stands there as he said it, in the colors of its own language."""
-  h = filled(hand); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
+  h = filled(hand).stands("notes", name="Review notes").knows(1); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
   h.gives["context"] = [h.gives["context"][0], *[part_in("first-first", f"{name} = {said_}") for name in ("machine", "known_skills")], *[part_in("first-here", f"history.append(['first-here', {said_.replace('#', of + chr(10) + '#')}])") for of in ("/home/ada/room/AGENTS.md, 1 of 1 lines", "The skill tone, /a")],
-    *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "rules", "@ada", "main.ask7", "core@~/shop", "docs/a.md", "bash9")],
+    *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "rules", "@ada", "main.ask7", "Review notes.ask7", "core@~/shop", "docs/a.md", "bash9")],
     part_in("@bob", f"history.append(['@bob', said41 := {said_}])"), part_in("@cyd", f"history.append(['@cyd', (said52 := me.said52) and {said_}])"), part_in("program past", f"forget(('reply7',), {said_})"), part_in("bash8", "history.append(['bash8', '1%\\r2%\\x1b[1m Each'])"), part_in("@eve", "history.append(['@eve', 'It\\'s \"Each\" (a[0])'])")]
   h.state(used=21000); [own["said_of"](p) for p in own["parts_read"]()]; h.rest(); parts = own["parts_read"]()[2:]
   looks = {p.title: next(look for line in own["inked"]((own["said_of"](p),), p.lang) for word, look, *_ in line if "Each" in word) for p in parts}
   assert looks["docs/a.md"] not in ("", "string") and [title for title in looks if looks[title] == "string"] == ["Machine", "Known skills", "rules"] and parts[-1].said == 'It\'s "Each" (a[0])'
-  assert [title for title in looks if looks[title] == looks["docs/a.md"]] == ["~/room/AGENTS.md", "The skill tone", "Whose turn it is", "@ada", "main.ask7", "core@~/shop", "docs/a.md", "@bob", "@cyd", "Summary of the earlier past"]
+  assert [title for title in looks if looks[title] == looks["docs/a.md"]] == ["~/room/AGENTS.md", "The skill tone", "Whose turn it is", "@ada", "main.ask7", "Review notes.ask7", "core@~/shop", "docs/a.md", "@bob", "@cyd", "Summary of the earlier past"]
   assert next(p.said for p in parts if p.name == "bash8") == "1%\n2%\u241b[1m Each"  # what a terminal writes over or hides, the model reads
   h.gives["context"][1:] = [part_in("bash7", "history.append(['bash7', ''])")]; h.state(used=22000).rest(4); [own["said_of"](p) for p in own["parts_read"]()]; h.clicks("kind Results").rest().sees("no words in it")
 
