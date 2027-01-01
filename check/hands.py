@@ -804,6 +804,14 @@ def ends_so(hand):
   h.ends(h.replies("x"), stopped="@ada").done(h.begin("bash", "x")); assert "Stopped" in h.foot
   for by, word in ("@ada", "Stopped"), ("lead", "Stopped"), ("", "Done"): h = hand().says("Go"); one = h.replies("bash('make')"); two = h.begin("bash", "make", by=one); h.done(one).rest().ends(two, error="stopped", stopped=by or one).state(does="rests").rest(); assert word in h.foot, h.foot  # what ran on behind its reply
 
+@law((Window, 'mine.get(k) != me.had.get(k)', '1'), (Window, "me.had = as_kept(kept_now()); ", ""), (Window, "  me.had = {k: v for k, v in as_kept(kept_now()).items() if k not in early_}\n", ""), (Window, '{*mine, *me.had}', 'mine'))
+def opened_in_one(hand):
+  """A part of the side that he opened or folded in one window stands so in the next one, whatever an older window of his still shows as it closes."""
+  h = hand(wide=150).types("a").rest(); n = h.beside(); parts_, saves = lambda one: (one.notes["window.main"].get("drawers") or {}).get("open"), lambda one: (one.own["keeps_state"](), one.rest())
+  h.own["turns_drawer"]("accounts"); saves(h); assert parts_(h) == ["accounts"]; n.told(notes=h.notes); saves(n); assert parts_(n) == ["accounts"]
+  assert h.beside().own["drawers"].open == ["accounts"]; n.own["turns_drawer"]("context"); saves(n); assert parts_(n) == ["context"]; h.told(notes=n.notes); saves(h); assert parts_(h) == ["context"]
+  n = h.beside(); n.own["drawers"].open = None; saves(n); h.told(notes=n.notes); saves(h); assert not parts_(h)
+
 @law((Parts, "controls_of(key_, s) and ", "0 and "), (Window, "; self.open.add(name)"))
 def on_its_way(hand):
   """A pause counts until its program ends."""
@@ -1528,7 +1536,7 @@ def saved_form(hand):
   h.enter().types("na").key("esc").shows("add one", no=["“na”"]).key("enter", "ctrl+s").rest(25).step(*(["told", one] for one in hears(held[0]))).shows("Own. ▸ 1", "name", no=["not saved"])
   h.settings[0]["value"] = []; h.rest(25).key("esc").types("own").key("enter", "esc", "esc").shows("1 found")
 
-@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'end = max((', 'end = high or max(('), (Window, 'in_room(room_ - 7 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = n, next(", "group = 0, next("), (Window, "n >= self.first + end", "n >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"), (Window, "if lines[n] is None), high)", "if 0), high)"), (Window, "min(high * 4 // 5, high - 2)", "high - 2"), (Parts, " if lies_ and is_first() else 0", " * 0"), (Parts, "lies_ and is_first() else", "lies_ else"),
+@law((Settings, 'kit_(k) == "Advanced", '), (Settings, 'off" * (', '" * ('), (Settings, "short(name_(k), me.width - 20)", "name_(k)"), (Window, '= high else ', ' high else '), (Window, 'until = max((', 'until = until or max(('), (Window, 'in_room(room_ - 7 - len(cut_), ', 'in_room(999, '), (Window, 'for cut_ in "", " …":', 'for cut_ in "",:'), (Window, "group = lo, next(", "group = 0, next("), (Window, "in spots if lo >= until", "in spots if lo >= self.first + high"), (Window, '"bold" in p[1]', "1"), (Window, '[""] * (high - len(rows))', "[]"), (Window, "if lines[n] is None), high)", "if 0), high)"), (Window, "min(high * 4 // 5, high - 2)", "high - 2"), (Parts, " if lies_ and is_first() else 0", " * 0"), (Parts, "lies_ and is_first() else", "lies_ else"),
   (Parts, ' 6 +', ' 6 or'))
 def all_open(hand):
   """Each setting stands in one list with its value: first what changes most, last what is of no kit. The row below counts what follows and names its groups, that of the last row too. A group of which few rows fit begins below, and over the first page the list stands in its column."""
@@ -1956,7 +1964,7 @@ def app_rows(hand):
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"] and (one := rows()["lone"])["ways"] == [["/login acme", "", "sheet lone"]] and one["about"] == "No key"
   h.types("lon"); assert " found" in str(h.parts()["rows Model"])
 
-@law((Window, "not is_slim()", '1'), (Window, "last_ -", 'at -'), (Window, "all_ and ", "0 and "), (Settings, "(name_(k), me.width - 8) if is_slim() else "))
+@law((Window, "not is_slim()", '1'), (Window, "behind_ -", 'at + 1 -'), (Window, "all_ and ", "0 and "), (Settings, "(name_(k), me.width - 8) if is_slim() else "))
 def slim_rows(hand):
   """In a narrow window what a row of a list says stands below its name, whole, so in the last row too, and in each row of a table once one has no room."""
   settled(hand, setting("best", "Choose the best answer for me", "text", "if alone or 20 points ahead"), wide=50).sees("best answer for me\n", "if alone or 20 points ahead\n")

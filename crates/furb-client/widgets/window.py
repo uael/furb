@@ -1033,15 +1033,19 @@ class Sheet(Page):
   def lies(self):
     """Its rows. It keeps the height with which it opened, so no search moves what he types nor the talk above it."""
     self.arrives(those := self.all_())
-    each, lines, says_, air = self.here(those), [], self.leads(left=2), [""] * (me.height >= 36)
+    each, lines, spots, says_, air = self.here(those), [], [], self.leads(left=2), [""] * (me.height >= 36)  # spots: of each row its name, its first line, the one behind its last, and its group
     head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
-    whole = lambda i: measured(i.left) + measured(i.right) + 6 <= room_
+    group, whole = (0, ""), lambda i: measured(i.left) + measured(i.right) + 6 <= room_
     all_ = any(i.name and (end := self.names(i)[1]) < len(i.left) and i.left[end - 1][0][-1:] == " " and not whole(i) for i in those)
-    for i in those: lines += [None] * (not i.name and bool(lines)) + self.parts(i, room_, all_)
+    for i in those:
+      lines += [None] * (not i.name and bool(lines)); lo = len(lines); lines += self.parts(i, room_, all_)
+      if i.name: spots.append((i.name, lo, len(lines), group))
+      elif i.left: group = lo, next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()
     self.past *= bool(field)
     third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page
     needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
-    at, anew = next((n for n, i in enumerate(lines) if i and each and i.name == each.name), 0), self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
+    at, behind_ = next(((lo, hi) for name, lo, hi, _ in spots if each and name == each.name), (0, 1))
+    anew = self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
     if anew:
       self.sized, self.full, self.above, self.low, self.firm = now_, len(lines), me.above, needs_, each and not self.sought
       for i in those:
@@ -1062,19 +1066,15 @@ class Sheet(Page):
     high = max(3, min(self.high - below_, free))  # a field takes its rows from the list
     high = (full, high)[self.stays] if (full := max(self.full, len(lines))) <= high else high - more_
     if at <= self.first: self.first = at - (at > 0 and bool(lines[at - 1]) and not lines[at - 1].name)  # its heading too
-    last_ = max((n for n, i in enumerate(lines) if each and i and i.name == each.name), default=at)
-    self.first = max(0, min(max(self.first, last_ - high + 1), len(lines) - high))
-    while hasattr(lines[self.first] if lines else 0, "under") and self.first < at: self.first += 1  # no row begins without its name
-    seen_, end, group, more, ahead_ = lines[self.first:self.first + high], high, (0, ""), 0, {}
-    if any(i and i.name and not hasattr(i, "under") for i in lines[self.first + high:]): end = max((n for n, i in enumerate(seen_, 1) if i and i.name and not hasattr((lines[self.first + n:] or [0])[0], "under")), default=high)  # no heading stands last
-    for n, i in enumerate(lines):  # what stands below, with the group of each, also of one that began above
-      if i and not i.name and i.left: group = n, next((p[0] for p in i.left if "bold" in p[1]), i.left[0][0]).strip()
-      elif n >= self.first + end and i and i.name and not hasattr(i, "under"): more += 1; ahead_[group] = 1
-    names_ = [name for _, name in ahead_ if name]
+    self.first = max(0, min(max(self.first, behind_ - high), len(lines) - high))
+    self.first = next((hi for _, lo, hi, _ in spots if lo < self.first < hi <= at), self.first); until = self.first + high  # no row begins without its name
+    if spots and spots[-1][1] >= until: until = max((hi for _, _, hi, _ in spots if self.first < hi <= until), default=until)  # no heading stands last
+    ahead_ = [group for _, lo, _, group in spots if lo >= until]; more = len(ahead_)  # what stands below, with the group of each, also of one that began above
+    names_ = [name for _, name in dict.fromkeys(ahead_) if name]
     for cut_ in "", " …":  # one that is too long takes none of the others with it
       shown_ = in_room(room_ - 7 - len(cut_), ("more", many(more, "more row")), *enumerate(f", {name}" for name in names_)); named_ = letters(p for n in range(len(names_)) for p in shown_[n])[2:]
       if all(shown_.values()): break
-    rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in seen_[:end]] or [self.none_(lead="  ")]
+    rows = ["" if i is None else (Sheet if hasattr(i, "under") else type(self)).drawn_item(self, i, bool(each) and i.name == each.name) for i in lines[self.first:until]] or [self.none_(lead="  ")]
     says_more = [*air, text(icon("more"), (many(more, "more row") + f"   {named_}{cut_}" * bool(named_), "dim"), lead="  ") if more else ""] * (full > high)
     return column(head_, "", says_, *rows, *[""] * (high - len(rows)), *says_more, *foot)
   def keys(self):
