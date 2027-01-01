@@ -43,7 +43,8 @@ async def _busy(asked):
   """How many cores a machine works on, and how many it has."""
   said = await asked
   return float(re.search(r"\d+[.,]\d+", said)[0].replace(",", ".")), int(said.split()[-1])
-async def _lent(): return next((k["value"] for k in (await _furb("settings"))["keys"] if k["key"] == "machines"), None) or []
+
+async def _lent(): return (await _furb("settings"))["machines"]
 
 async def bash_at(machine, command, timeout=600):
   """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays."""

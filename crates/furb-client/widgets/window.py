@@ -3,7 +3,7 @@ import ast, base64, bisect, collections, difflib, functools, inspect, itertools,
 
 me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
-  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
+  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, bare=0.0, drawing="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -1688,7 +1688,7 @@ def hears(said):
     case "sessions": lists(x)
     case "notes": me.seq -= all(k.partition(".")[0] in ("window", "seen") for k in x); me.notes.update(x | {w["name"]: w["value"] for w in on_way("note")})  # what he wrote here since then is newer
     case "settings" if x.get("in", "") in ("", view.id):
-      me.settings, me.wrong, me.filed = x["keys"], x["wrong"], True
+      me.settings, me.machines, me.wrong, me.filed = x["keys"], x.get("machines", []), x["wrong"], True
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":

@@ -3,7 +3,7 @@ import os
 from kit import prove
 
 class Furb:
-  machines = None
+  machines = []
   def __init__(self): self.lines, self.stand, self.held = [], [], {"3"}
   def __call__(self, line):
     self.lines.append(line)
@@ -13,7 +13,7 @@ class Furb:
       self.stand.append(row | {"name": line["name"] + "2", "by": "7", "tree": line["folder"] if far else ""})
       return self.stand[-1] | {"name": line["name"] + "2" + "@wing" * far}
     if line["do"] == "run" and "1/0" in line["code"]: raise Exception("ZeroDivisionError")
-    if line["do"] == "settings": return {"keys": [{"key": "machines", "value": self.machines}]}
+    if line["do"] == "settings": return {"machines": self.machines}
     if line["do"] == "send": return "c0de"
     if line["do"] == "run" and "a.code" in line["code"]: return self.says
     if line["do"] == "run": (self.held.discard if "resume()" in line["code"] else self.held.add if "pause()" in line["code"] else id)(line["in"])

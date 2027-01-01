@@ -166,7 +166,7 @@ def begins_in(folder="", name="", other="", takes=False):
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_)); return True
   goes(folder or in_view().get("folder") or me.folder, other)
 def own_machine(): return me.at or "this machine"
-draws("machines")(lambda below: [(name, ("", ""), False) for name in next((k["value"] for k in (given("settings", 60, "") or {}).get("keys", []) if k["key"] == "machines"), [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
+draws("machines")(lambda below: [(name, ("", ""), False) for name in (given("settings", 60, "") or {}).get("machines", [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
 class Machines(Sheet):
   title, hint = "Start on", "Search machines"
   def rows(self):
@@ -199,7 +199,7 @@ def works_where():
   if not fresh(): return []
   goes_ = view.id in moving; far_ = moving[view.id].to if goes_ else in_view().get("at", "")
   one_ = lambda name, said, least=1, most=999, look_="": (name, fitting(said, look_, f"view {name}", least=least, most=most, pre="  ", post=(" ▾", "faint", f"view {name}")))
-  machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember" + " glow" * setting("motion", True) if goes_ else "")] * bool(far_ or setting("machines"))
+  machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember" + " glow" * setting("motion", True) if goes_ else "")] * bool(far_ or me.machines)
   folder_, kits_ = lambda most=999: one_("projects", project_name(view.talk.state), 6, most), one_("kits", many(sum(bool(k["on"]) for k in me.kits.values()), "kit"), 999)
   session_ = lambda most=999: [one_("sessions", view.talk.name.removesuffix(f"@{far_}"), 12, most)] * (me.width >= 84)
   return [*machine_(4), folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_, *session_(12), *machine_(), folder_(), *session_()]

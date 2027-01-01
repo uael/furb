@@ -545,15 +545,13 @@ impl Site {
     joined.renames(&was, &files);
     let known = settings::known(&kits);
     joined.judge(&known);
-    // A way that a kit laid leads to a machine of his, so no setting has to name it. One with a dot in front is half written.
-    let folder = self.home.0.join("ways");
-    let mut all = BTreeSet::from_iter(inside(&folder).iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned())).filter(|at| !at.starts_with('.')));
-    if !all.is_empty() {
-      all.extend(joined.machines().map(str::to_owned));
-      joined.keys.entry("machines".to_owned()).or_default().push((Value::from_iter(all), folder, 1));
-    }
+    // A way that a kit laid leads to a machine of his, which no setting has to name. One with a dot in front is half written. Of those that
+    // he names each counts that can stand in a path and behind an @.
+    let laid = inside(&self.home.0.join("ways")).into_iter().filter_map(|at| Some(at.file_name()?.to_str()?.to_owned())).filter(|at| !at.starts_with('.'));
+    let named = joined.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@']));
+    let machines = laid.chain(named.map(str::to_owned)).collect();
     joined.wrong.extend(waits);
-    let mut counts = Counts { joined, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
+    let mut counts = Counts { joined, machines, kits, was, known, broken: BTreeMap::new(), own: self.folder(&info.id).join("furb.toml"), info: info.clone() };
     for (name, (file, line, why)) in counts.clashes(&root) {
       let Some((folder, _)) = counts.kits.get(&name) else { continue };
       // Who makes a kit writes one file after the other.
@@ -627,11 +625,11 @@ impl Site {
   }
 
   pub(crate) fn limits(&self) -> Limits {
-    let joined = self.counts(&Info::default()).joined;
+    let Counts { joined, machines, .. } = self.counts(&Info::default());
     let models = joined.keys.iter().filter_map(|(key, said)| Some((key.strip_prefix("agents.limits.")?.to_owned(), said.last()?.0.as_u64()?))).collect();
     // What was offered last, without a wait: nothing when nobody asked yet.
     let offers = held(&self.offers).clone().map_or_default(|(.., offers)| offers);
-    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: joined.machines().map(|at| (at.to_owned(), held(&self.seen).get(&self.home.0.join("ways").join(at)).copied().flatten())).collect(), takes: joined.get("takes") != false, full: false }
+    Limits { most: joined.get("agents.most").as_u64().unwrap_or(0), models, names: offers.all(&joined), machines: machines.into_iter().map(|at| (at.clone(), held(&self.seen).get(&self.home.0.join("ways").join(at)).copied().flatten())).collect(), takes: joined.get("takes") != false, full: false }
   }
 
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
@@ -848,7 +846,7 @@ impl Site {
       let its = self.files(info);
       let all = same.entry(its.iter().filter(|one| one.exists()).cloned().collect::<Vec<_>>()).or_insert_with(|| self.counts(info));
       // A kit can lay a way to another machine while the link by ssh still waits.
-      files.extend(all.joined.machines().map(|at| self.home.0.join("ways").join(at)));
+      files.extend(all.machines.iter().map(|at| self.home.0.join("ways").join(at)));
       files.extend(its);
       // Which kits it has counts as a file, since nothing else shows one that a setting names and that went or did not come yet.
       prints.push(print(all.kits.values().map(|(folder, _)| folder.clone()).collect(), &info.id));
@@ -923,6 +921,8 @@ pub(crate) struct Asks {
 
 pub(crate) struct Counts {
   pub(crate) joined: Joined,
+  /// His other machines: those that the setting names, and each to which a kit laid a way.
+  pub(crate) machines: BTreeSet<String>,
   /// Each kit by its name, with its folder and what its `kit.toml` says.
   pub(crate) kits: BTreeMap<String, (PathBuf, Value)>,
   /// Each name that a kit had before, with the one that it has now.
@@ -998,10 +998,9 @@ impl Counts {
     let (makers, mut given) = (makers.collect::<Vec<_>>(), self.joined.kit(name, kit));
     if let Some(given) = given.as_object_mut() {
       given.extend((!makers.is_empty()).then(|| ("makers".to_owned(), makers.into())));
-      let machines: Vec<Value> = self.joined.machines().map(Value::from).collect();
-      if !machines.is_empty() && kit.pointer("/provider/program").is_some() {
+      if !self.machines.is_empty() && kit.pointer("/provider/program").is_some() {
         // A kit can have a setting of its own by this name.
-        given.entry("machines").or_insert(machines.into());
+        given.entry("machines").or_insert(json!(self.machines));
       }
     }
     given

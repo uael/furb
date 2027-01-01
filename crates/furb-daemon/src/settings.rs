@@ -179,9 +179,6 @@ pub(crate) fn table(text: &str) -> Value { Document::parse(text).map_or_else(|_|
 impl Joined {
   pub(crate) fn get(&self, key: &str) -> &Value { self.keys.get(key).and_then(|said| said.last()).map_or(&Value::Null, |one| &one.0) }
 
-  /// The other machines of the person, by the names that can stand in a path and behind an @.
-  pub(crate) fn machines(&self) -> impl Iterator<Item = &str> { self.get("machines").as_array().into_iter().flatten().filter_map(Value::as_str).filter(|at| !at.is_empty() && !at.contains(['/', '@'])) }
-
   /// What a file says of a kit by a name that it had before counts for the one that it has now, whose own line wins in the same file.
   pub(crate) fn renames(&mut self, was: &BTreeMap<String, String>, files: &[PathBuf]) {
     for (was, name) in was {

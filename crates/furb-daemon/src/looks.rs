@@ -130,8 +130,8 @@ pub(crate) fn hides(all: &mut Settings) {
 }
 
 pub(crate) fn settings(site: &Site, info: &Info) -> Settings {
-  let Counts { joined, known, .. } = site.counts(info);
-  Settings { session: info.id.clone(), keys: joined.fill(known), wrong: joined.wrong }
+  let Counts { joined, known, machines, .. } = site.counts(info);
+  Settings { session: info.id.clone(), keys: joined.fill(known), machines, wrong: joined.wrong }
 }
 
 pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Scope) -> Result<Value> {

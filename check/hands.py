@@ -41,7 +41,7 @@ class Hand:
   deaf, first = False, None  # first: its first page
   def __init__(self, change=(), kits=(), notes=None, waits=(), wide=120, high=40, opens={}, **stands):
     self.change, self.now, self.n, self.row, self.tree, self.said, self.did, self.faults, self.to = change, 1.8e9, 0, 0, None, [], [], [], []
-    self.notes, self.rows, self.sessions, self.gives, self.settings = {} if notes is None else notes, {}, {}, {}, []
+    self.notes, self.rows, self.sessions, self.gives, self.settings, self.others = {} if notes is None else notes, {}, {}, {}, [], []
     self.gives["models"] = [{"name": name, "kit": "furb", "efforts": levels, "window": 200000, "version": "", "by": "ada", "why": ""} for name, levels in (("opus", ["low", "medium", "high", "max"]), ("swift", ["low", "high"]), ("tiny", []))]
     self.stands("main", **stands)
     sys.modules["_furb"] = types.SimpleNamespace(library=lambda name: b"")
@@ -212,7 +212,7 @@ class Hand:
         few = rows if line["after"] else rows[-line["most"]:]
         return [{"state": self.sessions[name]}, {"rows": {"in": name, "rows": few, "first": len(few) == len(rows)}}, *given(None)]
       case "note": self.notes[line["name"]] = line["value"]; return [noted(0)]
-      case "settings": return given({"in": name, "keys": self.settings, "wrong": []})
+      case "settings": return given({"in": name, "keys": self.settings, "machines": self.others, "wrong": []})
       case "say":
         self.makes("said", name, key=key, who="@ada", about="", text=line["text"], ask=""); own = self.sessions[name]
         if own["does"] == "rests": own |= {"does": "works", "since": self.now, "began": self.now}
@@ -239,7 +239,7 @@ class Hand:
     hears, held = self.hears, []; self.hears = lambda line: held.append(line) or [] if line["do"] == do else hears(line); return held
   def refused(self, line, why="no"): self.told(refused={"key": line["key"], "why": why})
   def begun(self, line, name="new", at="box"): self.stands(name, name=f"main@{at}", at=at).told(given={"key": line["key"], "value": self.brief(name)}); self.rest()
-  def machines(self, *names): self.me.settings = self.settings = [*self.settings, setting("machines", "Machines", "list of text", names)]
+  def machines(self, *names): self.me.machines = self.others = [*names]
   def last(self, did="say"): return self.of(did)[-1]
   def of(self, do): return [line for line in self.said if line["do"] == do]
   def asked(self, what): return [one for kind, one, _ in self.did if kind == what]
@@ -522,7 +522,7 @@ def begins_beside(hand):
     h.rest(); n.told(notes=json.loads(json.dumps(h.notes))); assert (h.draft, n.draft) == ("typed", old) and bool(h.of("remove")) == (not old and not talk), (h.draft, n.draft)
     if old or talk: h.goes("main"); assert h.draft == old
 
-@law((Views, 'bool(far_ or setting("machines"))', '1'), (Views, "elif away:", "elif 0:"), (Views, "if else_ and re.search(", "if 0 and re.search("), (Views, "if at_of(s) == at: "), (Views, "else name + at_of(in_view())", "else name"), (Views, "* (not self.sought)"), (Views, '.removesuffix(f"@{far_}")'))
+@law((Views, 'bool(far_ or me.machines)', '1'), (Views, "elif away:", "elif 0:"), (Views, "if else_ and re.search(", "if 0 and re.search("), (Views, "if at_of(s) == at: "), (Views, "else name + at_of(in_view())", "else name"), (Views, "* (not self.sought)"), (Views, '.removesuffix(f"@{far_}")'))
 def picks_machine(hand):
   """He picks the machine in the row of the input, once he has a second one. His draft goes there with what he typed and sent meanwhile, one that is away says so, and one that can't have his folder begins in his home. A new session stays on the machine in view."""
   def with_two(**how):

@@ -6696,6 +6696,7 @@ $ (sleep 2; cat ../way > ../h/ways/lab.home) & $WITHIN 30 furb begin judge@lab.h
 see judge@lab.home
 $ furb say main "@judge@lab Check the build"
 holds/30 furb log judge@lab.home | grep "heard: .*Check the build"
+holds (echo '{"key": "k", "do": "settings"}'; sleep 1) | furb link | grep '"machines":\["lab.home"\]' | grep '"key":"machines"[^{}]*"value":\[\]'
 $ mkdir ../lab.home; (cd ../lab.home; furb begin judge); furb run lead 'say("Which of you?", "judge@lab.home")'
 holds furb log lead | grep 'Nobody heard your words: "judge@lab.home" is a session in the folder'
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links); kill -9 $DAEMON; furb sessions; ((sleep 60 | furb link) > ../said 2>&1 &)
