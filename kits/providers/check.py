@@ -838,9 +838,9 @@ def models(world):
   if w.of == "codex":
     for name in "tomllib", "pip": w.puts("codex/%s.py" % name, "raise ImportError")
     w.puts("codex/config.toml", 'model = "gpt-6-luna"\nmodel_reasoning_effort = "low"\n')
-    w.env["PYTHONPATH"] = w.at + "/codex"
+    had, w.env["PYTHONPATH"] = w.env.get("PYTHONPATH", ""), w.at + "/codex"
     holds(w.runs("models")[-1]["first"] == "codex/gpt-6-luna/low", "with no reader of TOML it is not either")
-    del w.env["PYTHONPATH"]
+    w.env["PYTHONPATH"] = had
   rows = {one["name"]: one for one in said["accounts"]}
   small = SMALL[w.of][0]
   holds(w.of != "desk" or [said["models"][one]["price"] for one in (small, "openrouter/m")] == [None, [2, 10, 2, 2]], "what a model costs:", said)
