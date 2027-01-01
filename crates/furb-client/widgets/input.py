@@ -529,7 +529,7 @@ class Question(View):
     if q := next(iter(on_card()), None): hasty(q)  # its time begins with its first frame
     return column(show("answered", faster()) if faster() else None, column(show("asks in a row", q), "") if q and held(q) else show("question", q, len(on_card())) if q else None)
 @draws("answered")
-def outpaced(below, a):
+def _(below, a):
   """What somebody else answered before him. His own words are a message then."""
   what = (" gave no answer", "dim") if a.error else (f" answered {told(a.value)}", "")
   return column(plate(text((a.who[1:], "bold"), what, (f"   {a.question()}", "dim"), lead="  ", right=[("  go on", "faint")], cut=True), "quiet", edge="bar", style="dim", on="goeson"), "")

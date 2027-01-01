@@ -1993,6 +1993,7 @@ drafts = '''client window | Two windows of one person keep both drafts, each for
 begin blue
 begin red
 open
+see work on in
 key ctrl+b
 see blue
 wait
@@ -3071,6 +3072,7 @@ open 150x45
 holds furb log main
 begin kid
 window 1
+see work on in
 key ctrl+b
 press kid
 see to kid
@@ -3096,6 +3098,7 @@ say Hello
 state heard: Hello
 begin kid
 open
+see work on in
 key ctrl+b
 press main
 see ← main
@@ -3250,6 +3253,7 @@ gone step 1'''
 folds = '''client window | Each project stands over its sessions, and a press on its name folds them and opens them again, in his next window too
 $ mkdir -p ../shop && cd ../shop && furb begin prices && furb begin checkout
 open 150x50
+see work on in
 key ctrl+b
 see prices
 see checkout
@@ -3862,6 +3866,7 @@ file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "conte
 $ $LINKED; mkdir -p ../away/app ../u/app; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
 holds cd ../u/app; furb begin yard@box
 open 140x40
+see work on in
 key ctrl+b
 press yard
 see box ▾ app ▾
@@ -6107,9 +6112,8 @@ see General
 type version
 see Version 0.
 key enter
-see copied
 gone Search settings
-see furb 0.'''
+clip furb 0.'''
 values = '''client window 5 | The settings stand in one column, and a list opens in a view of its own, where each value changes and goes alone
 open
 send /config

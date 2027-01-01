@@ -146,8 +146,7 @@ draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into
 
 
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a folder or a service here, in two columns
-def mark_of(title, top=""):
-  return show("logo", top) or ("▪ ", "faint")
+def mark_of(top): return [show("logo", top) or ("▪ ", "faint"), me.gap]
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
 def session_row(s, wide, names):
@@ -155,47 +154,46 @@ def session_row(s, wide, names):
   here, id, ago_ = is_here(s), s["id"], aged(s)
   pin, says = [(" ", ""), icon("rises", "faint")] if id in pinned() else [], "" if here else says_of(s)  # the talk says that
   name, look_ = told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
-  room_ = wide - 4 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
+  room_ = wide - 4 - len(me.gap) - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
   more_ = in_room(room_ - first, ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)), *[(n, fitting(*p, least=8, by=cut_off)) for n, p in enumerate(pieces(show("session", s)))])  # a rest of three letters says nothing, and a narrow list has the whole hour
   tools = [(" " * max(2, len(ago_) - 1), ""), ("¶", "dim", f"renames {id}"), (" ", ""), (icon("close")[0].strip(), "dim", f"archives {id}")]
   lit_ = busy(s) and begun(s) is s
-  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=sign(s), w=2 + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_)], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
+  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), me.gap], w=2 + len(me.gap) + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_)], cut=True, grow=True), on=f"near {id}", fill="quiet" if here else "", over=[[], tools])
 def heading(key_, those, shut, wide):
   """A press folds what stands in it, and the pointer anywhere on its line brings the way to begin a session there. Folded it says who needs him, else how many work."""
   title, top, at = (stands_in(those[0]), key_, those[0].get("at", "")) if key_ == spot_of(those[0]) else (key_, "", "")
   him, works_ = next(filter(needs, those), None), sum(map(busy, those))
-  asks_, on_ = him and (f" {'asks' if asks_now(him) else 'stuck'}"), him and ("warn", f"near {him['id']}")
-  title_, says = lambda most=999: ("title", fitting(title, "" if any(map(is_here, those)) else "dim", most=most)), lambda most=999: [("says", fitting(called(him).removesuffix(f"@{at}"), *on_, most=most, pre="  ", post=(asks_, *on_)) if him else (f"  {works_} working" if works_ else f"  {len(those)}", "faint"))] * shut
+  on_ = him and ("warn", f"near {him['id']}")
+  title_, says = lambda most=999: ("title", fitting(title, "" if any(map(is_here, those)) else "dim", most=most)), lambda most=999: [("says", fitting(called(him).removesuffix(f"@{at}"), *on_, most=most, pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else (f"  {f'{works_} working' if works_ else len(those)}", "faint"))] * shut
   at_ = lambda most: ("at", fitting(at, "faint", most=most, pre="  "))
-  shown = in_room(wide - 2, *says(5), at_(5), title_(12), at_(16), *says(14), title_())
+  shown = in_room(wide - 2 - len(me.gap), *says(5), at_(5), title_(12), at_(16), *says(14), title_())
   right_ = [*shown["at"], *shown.get("says", [(" ", "")])]
   new_ = [*shown["at"], ("  ", ""), ("New session", "accent", f"begins {top}")]  # it says too on which machine
-  return text(*shown["title"], lead=mark_of(title, where(those[0]) if top else ""), right=right_,
-     cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [(" " * max(0, measured(right_) - measured(new_)), ""), *new_] * bool(top)])
+  return text(*shown["title"], lead=mark_of(top and where(those[0])), right=right_,
+     cut=True, on=f"project {key_}", over=[[icon("folded" if shut else "open", "dim")], [(" " * (measured(right_) - measured(new_)), ""), *new_] * bool(top)])
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
   if len(those) <= 5: return those
   most, late = max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
   if any(map(late, those)): again(1)
-  works_ = [s["id"] for s in those if busy(s) or late(s)][:most]
-  return [s for s in those if needs(s) or s["id"] in works_ or is_here(s)]
+  works_ = [s for s in those if busy(s) or late(s)][:most]
+  return [s for s in those if needs(s) or s in works_ or is_here(s)]
 def rest_row(those, of, open_):
   """One row for all others, which opens them below it, so that it stays under the pointer."""
   limits = ["limit" in s.get("why", "") for s in those if busy(s)]
   full, works_ = limits.count(True), limits.count(False)
-  return text((f"{len(those)} more", "dim"), (", " * bool(full), "faint"), (f"{full} at a limit" * bool(full), "warn"), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="  ", cut=True, on=f"agents {of}")
+  return text((f"{len(those)} more", "dim"), *[(", ", "faint"), (f"{full} at a limit", "warn")] * bool(full), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="  " + me.gap, cut=True, on=f"agents {of}")
 def list_rows(wide):
   """The rows of the list as (row, its session), those of each folder together."""
   shut, opened, made = me.notes.get("shut") or [], me.notes.get("opened") or [], []
-  names = min(max((measured([(called(s), "")]) + 2 for s in stands.values() if awake(s)), default=0) + 2, 14 if wide < 44 else 18)
+  names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
-    rows, closed = [(heading(key_, those, key_ in shut, wide), None)], key_ in shut
-    helps = [s for s in those if begun(s) is not s]
-    kept_ = [s["id"] for s in few(helps)]
-    left = {s["id"]: s for s in helps if s["id"] not in kept_}
-    if not closed: rows += [(session_row(s, wide, names), s) for s in those if s["id"] not in left]
-    if left and not closed: rows += [(rest_row(left.values(), key_, key_ in opened), None), *((session_row(s, wide, names), s) for s in left.values() if key_ in opened)]
-    made.append(rows)
+    made.append(rows := [(heading(key_, those, key_ in shut, wide), None)])
+    if key_ in shut: continue
+    kept_ = few(helps := [s for s in those if begun(s) is not s])
+    left = [s for s in helps if s not in kept_]
+    rows += [(session_row(s, wide, names), s) for s in those if s not in left]
+    if left: rows += [(rest_row(left, key_, key_ in opened), None), *((session_row(s, wide, names), s) for s in left if key_ in opened)]
   return made
 @draws("sessions")
 def _(below, wide, high=0):
@@ -204,7 +202,7 @@ def _(below, wide, high=0):
   parts = list_rows(wide)
   head = text(("Sessions", "bold"), *counted(others(alive()), wide - 11), cut=True, on="view sessions")
   airy = sum(map(len, parts)) + len(parts) - 1 <= high
-  rows = [x for n, part in enumerate(parts) for x in ([("", None)] * (n > 0 and airy) + part)]
+  rows = [x for n, part in enumerate(parts) for x in [("", None)] * (n > 0 and airy) + part]
   lit = f"near {view.id}" if breadth() else one("Beside").at
   if len(rows) <= high: aside.first = aside.under = 0; aside.seen = lit; return column(head, *[node for node, _ in rows])
   high -= 1
@@ -212,7 +210,7 @@ def _(below, wide, high=0):
   aside.first = max(0, min(aside.first, len(rows) - high))
   seen_, out_ = rows[aside.first:aside.first + high], [s for _, s in [*rows[:aside.first], *rows[aside.first + high:]] if s and asks_now(s)]
   aside.under = len(rows) - aside.first - high
-  end = text(icon("more" if aside.under else "less"), (f"{aside.under or aside.first} more", "faint"), (f"  {len(out_)} ask{'s' * (len(out_) == 1)} you" * bool(out_), "warn", f"near {out_[0]['id']}" if out_ else ""), on="tell side")
+  end = text(icon("more" if aside.under else "less"), (f"{aside.under or aside.first} more", "faint"), *([(f"  {len(out_)} ask{'s' * (len(out_) == 1)} you", "warn", f"near {out_[0]['id']}")] if out_ else []), on="tell side")
   return column(head, *[node for node, _ in seen_], end)
 def turns(name, id):
   """Fold or open what stands under a name of the list, in each window of his."""
@@ -227,7 +225,7 @@ def told_of_session(name):
   """What a session is: its model, how full it is, who began it and what for."""
   s = session_of(name)
   if not s: return "click to go there"
-  told_ = in_one(called(s), s.get("model") or "no model", f"{s['used'] / s['window']:.0%} full" if s.get("window") and s.get("used", 0) * 100 >= s["window"] else "", f"${s['cost']:,.2f}" if s.get("cost") else "", f"{name_of(s['by'])} started it")
+  told_ = in_one(called(s), s.get("model") or "no model", s.get("window") and s.get("used", 0) * 100 >= s["window"] and f"{s['used'] / s['window']:.0%} full", s.get("cost") and f"${s['cost']:,.2f}", f"{name_of(s['by'])} started it")
   room_ = within() - measured(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
   return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))
@@ -306,7 +304,7 @@ def _(path): return [("open it", lambda: opens_changed(path)), ("see what change
 def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read, once nobody could ask for them anew
 def ends_(a, until):
   share, old = fullest(a)[1], read_at(a)
-  return [((f"  as of {clock(old)}" if old else f"  {clock(until)}") if until else "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "")]
+  return [(until and f"  {f'as of {clock(old)}' if old else clock(until)}" or "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "")]
 def fullest(a): return max(a.get("limits") or [], key=lambda each: (each[1], each[1] >= 1 and each[2] or 0), default=None)
 HOURS = {"h": 1, "day": 24, "week": 168}
 def pace_of(limit):
@@ -324,27 +322,27 @@ draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
 def _(name): presses(name.split("\t", 2)[2])
 @draws("accounts")
 def _(below, wide):
-  marks_ = {a["name"]: show("logo", a.get("of")) for a in me.accounts}; in_ = 2 * any(marks_.values()); wide -= in_
+  marks_ = {a["name"]: show("logo", a.get("of")) for a in me.accounts}; in_ = 3 * any(marks_.values()); wide -= in_
   room_ = wide - 2 - min(max((measured(a["name"]) for a in me.accounts), default=0), wide // 3)
   own = known_now().get("by")  # it stands first and in ink, also with no limit to show
   those = [(a, fullest(a), show("account", a, room_)) for a in me.accounts]
   silent = {}
   for a, most, says in those:
-    if a["name"] == own and not most and not says and (any(m or s for _, m, s in those) or not breadth()): says = text(("in use", "dim"))
+    if a["name"] == own and not (most or says) and (any(m or s for _, m, s in those) or not breadth()): says = text(("in use", "dim"))
     if says: silent.setdefault(str(says), (says, []))[1].append(a["name"])
-  those = [(a["name"], a, says) for a, most, says in those if most and not says] + [(names_[0] if len(names_) == 1 else many(len(names_), "account"), None, says) for says, names_ in silent.values()]
+  those = [(a["name"], a, says) for a, most, says in those if most and not says] + [(many(len(names_), "account") if names_[1:] else names_[0], None, says) for says, names_ in silent.values()]
   those.sort(key=lambda each: each[0] != own)
   if not those: return None
   first = min(max(measured(name) for name, *_ in those), wide // 3)
   line_ = lambda hours: wide - first - 2 - max((measured(ends_(a, hours and most[2])) for _, a, _ in those if a and (most := fullest(a))), default=0)
   both = line_(True) >= 3
-  opens_ = lambda a, most: most and most[2] and (both or most[1] > 0.8 or a["name"] == own)  # the bar of that one stands below
+  opens_ = lambda a: a and (both or fullest(a)[1] > 0.8 or a["name"] == own) and fullest(a)[2]  # the bar of that one stands below
   def left_(a, says):
     if not a: return [says]
-    hour = opens_(a, most := fullest(a))
+    hour = opens_(a)
     line = line_(both) * bool(both or not hour)  # without room for both the hour stands in place of the bar
-    return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(a, hour and most[2]), end="right", grow=True)
-  return column(text(("Accounts", "bold"), right=("resets  used" if any(a and opens_(a, fullest(a)) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text(marks_.get(name) or ("  "[:in_], ""), (short(name, first), "" if own in (None, name) else "dim"), w=first + 2 + in_), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
+    return text(*limit_bar(a, line, f"account {a['name']}"), w=line), text(*ends_(a, hour), end="right", grow=True)
+  return column(text(("Accounts", "bold"), right=("resets  used" if any(opens_(a) for _, a, _ in those) else "used" * any(a for _, a, _ in those), "faint")), *[row(text(*[marks_.get(name) or "  ", me.gap] * bool(in_), (short(name, first), "" if own in (None, name) else "dim"), w=first + 2 + in_), *left_(a, says), on=f"account {name}") for name, a, says in those], "")
 def accounts_part(wide):
   """The account in use as one row over its bar, else the one at its limit that begins anew first, and above it each that he has to mend. A press opens the others."""
   rows_ = lambda x: [z for y in x[2] for z in rows_(y)] if x[0] == "c" else [x]
@@ -358,7 +356,7 @@ def accounts_part(wide):
   a = own or min(filter(till, me.accounts), key=till, default=None) or lone or {}
   most, says, mends = fullest(a), a and show("account", a, wide), [x for x in those if mends_(x)]
   if mends and not those[1:]: return column("", mends[0])
-  name_ = [(f"  {short(a['name'], wide // 3)}", "dim")] if a else []
+  name_ = ["  ", *([mark_, me.gap] if (mark_ := show("logo", a.get("of"))) else []), (short(a["name"], wide // 3), "dim")] if a else []
   until, old, runs_ = a and till(a), read_at(a), most and not says
   said_ = [(f"  {most[0]}", "faint"), *ends_(a, 0)[1:]] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
   on_ = f"account {a['name']}" if lone else "drawer accounts"
@@ -372,9 +370,10 @@ def turns_drawer(name):
   opens(f"side {name}", (lambda: turns_drawer(name)) if name in drawers.open else None)
 @draws("side")
 def _(below):
+  me.gap = " " if any(show("logo", of) for of in [*map(where, stands.values()), *(a.get("of") for a in me.accounts)]) else ""  # a logo fills its two
   if (inner := breadth() - 2) < 0: return None
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
-    part = lambda name, says: [cornered(head) if name == "Sessions" else head for head in [text((name, "bold"))]] + [text((says, "dim")), ""]
+    part = lambda name, says: [cornered(text((name, "bold"))) if name == "Sessions" else text((name, "bold")), text((says, "dim")), ""]
     return plate(column("", *part("Sessions", "Your agents, and who needs you"), *part("Changes", "The files that they edited"), *[""] * (me.height - 13), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=inner + 2)
   those, frame, squeezed[:] = others(filter(awake, stands.values())), show("frame"), []
   parts_ = {"fleet": lambda: (x := show("fleet", inner)) and column(*[""] * bool(those), x), "work": lambda: show("work", inner), "accounts": lambda: accounts_part(inner), "context": lambda: show("filling", inner)}

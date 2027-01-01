@@ -66,14 +66,14 @@ class Sessions(Sheet):
     for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, " ".join(by(s))) if by(s) != by(in_view()) else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0], p[0][1] != "Pinned", -max(s["last"] for s in p[1]))):
       top, at = top_of(some[0]), some[0].get("at", "")
-      made.append(item("", [mark_of(project_name(some[0]), top), *top_words(top, "bold", at)] if sort == 3 else [(title, "bold" if sort else "bold warn")], ("new session", "accent", f"begins {at}{top}") if sort == 3 else ""))
+      made.append(item("", [*mark_of(top), *top_words(top, "bold", at)], ("new session", "accent", f"begins {at}{top}")) if sort == 3 else item("", [(title, "bold" if sort else "bold warn")]))
       made += [self.row(s, sort not in (1, 3), chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), s["does"] not in ("works", "opens", "waits"), -s.get("last", 0)))]
     return made
   def row(self, s, away_, chosen):
     said, top = last_of(s), top_of(s)
     words_ = self.words(s)
     place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
-    return item(s["id"], [icon("ticked") if s in chosen else sign(s), (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(by_)}  " if (by_ := stands.get(s["by"])) and awake(by_) else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
+    return item(s["id"], [icon("ticked") if s in chosen else sign(s), me.gap, (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(by_)}  " if (by_ := stands.get(s["by"])) and awake(by_) else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
       [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top, at_of(s)))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
@@ -83,7 +83,7 @@ class Sessions(Sheet):
   def told(self, s):
     first_ = " ".join(s.get("first", "").split())
     more_ = [w for w in {first_: 0, last_of(s): 0} if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((f"{name_of(s['by'])} started it {clock(s['born'])}" + f"   {homed(s['folder'])}" * (s["folder"] != s.get("top")) + f"   {s['model']}" + f"   {size(s.get('used') or 0)} tokens" * bool(s.get("used")) + f"   ${s.get('cost') or 0:,.2f}" * bool(s.get("cost")), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((in_one(f"{name_of(s['by'])} started it {clock(s['born'])}", homed(s["folder"]) * (s["folder"] != s.get("top")), s["model"], s.get("used") and f"{size(s['used'])} tokens", s.get("cost") and f"${s['cost']:,.2f}"), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -104,7 +104,7 @@ key("ctrl+n")(lambda: begins_in())
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him, not the agent
 def chose(a): return m[2] if (m := re.fullmatch(r"me\.model = (['\"])(.+)\1", getattr(a, "code", "").strip())) else ""  # the model that he took by this, with how much it thinks
 def is_bare(): return fresh() and all(map(chose, view.talk.log)) and knows("by") == me.who  # his, and all that ever happened in it is that he chose a model
-def called_by_him(): return "" if re.fullmatch(r"main\d*", name := view.talk.name.partition("@")[0]) else name  # by him
+def called_by_him(): return "" if re.fullmatch(r"main\d*", name := view.talk.name.partition("@")[0]) else name
 def holds_none(): return is_bare() and not (called_by_him() or view.talk.log or later.sends or later.own or draft.text or draft.other or draft.aside)  # nothing of his is lost with it
 class Answer(View):
   """What his last command on the first page says or waits for, over the input until esc or the next one"""

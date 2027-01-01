@@ -102,7 +102,7 @@ def asked_below():
 press("asked_below", tip="click to go to the end")(lambda _: to_end())
 
 @draws("new")
-def new_rows(below):
+def _(below):
   """In the free row over the input: how much came that he has not seen, where, and what is asked at its end."""
   those, way_, many_, new_ = ahead()
   word_, n = "new line" if way_ else "more line", many_ if way_ else (under() - bisect.bisect(heights()[1], under()) + 1) * bool(those)  # each row below has a line of air

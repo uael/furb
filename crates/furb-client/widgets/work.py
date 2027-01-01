@@ -655,7 +655,7 @@ def for_people(a, t):
   return a.asked is not False if t[3] is None else t[3]
 def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_in(a, t) not in a.said]
 @draws("key")
-def key_said(below, a, said):
+def _(below, a, said):
   """The key of these words while written, and whether they wait for work: the text that begins so, or the next of unknown beginning."""
   got = [(re.split("…", t[2])[0].strip()[:60], t[5], key_in(a, t), is_late(a, t)) for t in texts_of(a.code) if key_in(a, t) not in a.said]
   one = next((one for one in sorted(got, key=lambda one: not one[0]) if one[0] in said), None)
@@ -664,7 +664,7 @@ def will_say(a, t):
   """Whether a program in writing says this text once what runs before it ended: a line of its own does, and none under a condition."""
   return a.code[t[0]] not in " \t" and not t[4]
 @draws("over")
-def said_all(below, a):
+def _(below, a):
   """Whether a program has nothing behind the last words that it said."""
   code_, texts_ = spoken(a.code)
   return bool(texts_) and key_in(a, texts_[-1]) in a.said and ("\n" + code_).rstrip().count("\n") <= a.code.count("\n", 0, texts_[-1][0])
@@ -750,7 +750,7 @@ def quiet_(below, a):
   return (read_ or typed_as(a.code, a.did)[:1] == "/" and not to_read(a)) and not (a.fault or a.halted) and (a.end is not None or a.lasted < 0.3)
 def to_read(a): return bool(a.printed.strip() or any(b.kind == "ask" for b in a.acts))
 @draws("sets")
-def set_(below, those):
+def _(below, those):
   """Such commands in a row: one line with the last value of each that sets one, the newest first, since a narrow window cuts the end. It opens to all as he typed them."""
   takes = {f"/{c['name']}": len(c.get("words", [])) for c in commands()}
   key_, last, mine = f"run {those[0].key}", {}, those[0].who == me.who
@@ -769,7 +769,7 @@ def gave_him(a):
 def going_in(a): return [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]  # his answer stays there
 
 @draws("command")
-def commanded(below, a):
+def _(below, a):
   if a.who == "furb": return column("", text((short(a.printed, 400), "dim"), lead=icon("came"), **INSET)) if a.printed.strip() else None  # where a copy begins
   line, mine, bad = typed_as(a.code, a.did), a.who == me.who, fault_in(a)
   body = [text((line, "bold" if line[:1] == "/" else "dim"))] if line[:1] == "/" or a.did else [text(*(row_ or [""]), role="code") for row_ in by_line(python(line))]

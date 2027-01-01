@@ -13,13 +13,13 @@ def stands_still(below):
   """Nothing turns or glows while nobody knows whether it goes on."""
   return {**below(), "glow": "", "turns": ""} if mute() else below()
 @draws("room")
-def as_told(below):
+def _(below):
   """Its clocks stand at the last word."""
   if not (since := mute()) or not view.talk.come: return below()
   now, due, me.now = me.now, me.due, since
   try: return below()
   finally: me.now, me.due = now, min(due or 1e300, now + 1)
 @draws("standing")
-def no_answer(below):
+def _(below):
   if not (since := mute()): return below()
   return [("furb isn't responding", "warn"), (f" {seconds(me.now - since)}", "faint"), *[("  messages are kept", "dim")] * (me.width >= 70)]

@@ -134,7 +134,7 @@ def logo(rows):
   part = lambda color, dim, light, hot: [mix(me.paper, color, dim), mix(me.paper, color, light), mix(accent, inks_["ink"], hot)]
   return ["s", {"on": "logo", "rows": rows, "ratio": min(2.6, max(1.6, down / across))}, STROKES, [part(ring, 0.42, 0.68, 0.85 if dark else 0.55), part(mix(accent, inks_["ink"], 0.2 * dark), 0.68, 0.92, 0.85 if dark else 0.36)], sight.turned, [me.ground, mix(me.ground, vivid(accent), 1 if dark else 0.3)] if me.ground else []]
 @press("logo", tip="turn it again")
-def turns_again(*_): sight.turned = me.now
+def _(*_): sight.turned = me.now
 def opening(over_, told_, floats):
   wide, me.width = me.width, min(me.width, 84)  # one column in the middle
   try:
@@ -320,7 +320,7 @@ def begins_at():
 
 lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds between its looks, rows kept of a session, sessions kept
 @on("rows", "sessions")
-def lets_go_of(*_):
+def _(*_):
   """Let go of what is long out of sight. The daemon has it still."""
   if me.now - lets.at < lets.every: return
   lets.at = me.now
@@ -498,7 +498,7 @@ def talk(below, s):
   return column("", box(column(text((s.who, "bold"), *to, *about, right=right, cut=True) if to or about else None, dressed(markdown(said_, base="dim" * bool(s.quiet)), [], s.key), *([text(), text((s.why, "dim"), lead=icon("stopped" if s.why[:4] == "Stop" else "failed", "dim"), most=3)] if s.why and (s.why[:4] == "Stop" or not dry_in(s.talk)) else [])), **BARE))
 
 @draws("cut")
-def shrunk(below, s):
+def _(below, s):
   """A line across the page where a past was cut. A press opens what the agent kept."""
   was, now_ = read_around(s.row)
   said = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
@@ -514,7 +514,7 @@ def noted(below, s):
   return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=icon(" open") if open_ else "", **INSET, **unfolds(s)))
 
 @draws(*CONTROLS)
-def controlled(below, s):
+def _(below, s):
   if s.by == s.text: return None  # its end, told by itself: one that begins again, or whose stop stands above
   by, of, did = s.talk.acts.get(s.by), s.talk.acts.get(s.text), CONTROLS[s.sort].lower()
   if not of and re.fullmatch(r"\w+\d", s.text) and not session_of(s.text) or of and not of.by and of.kind not in PROGRAMS: return None
