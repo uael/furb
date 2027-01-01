@@ -35,7 +35,7 @@ Open `density.png` in the folder of this skill before your first design: one ses
 
 ## Color
 
-Shades of grey carry the screen, and one violet is its accent. Other hues are rare and quiet.
+Shades of grey carry the screen, and one light blue is its accent. Other hues are rare and quiet.
 
 | Name in `theme()` | It says | Where |
 |---|---|---|
