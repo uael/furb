@@ -38,16 +38,20 @@ see/20 heard: Hello"""
 
 # Its own program, since what plays goes behind check/door.py
 PLAYS = """import concurrent.futures, play, sys
-those = [play.Story("goes-over", one) for one in sys.argv[1].split("\\n\\n") if one] + [one for one in play.stories() if one.name in sys.argv[2:]][::-1]
+those = [play.Story("goes-over", one) for said in sys.argv[1:] if "\\n" in said for one in said.split("\\n\\n")] + [one for one in play.stories() if one.name in sys.argv[1:]][::-1]
 twice = lambda one: play.play(one) and play.play(one)
 with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, those)]
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def published():
-  """The archive of each release that people can have, since none may lose a session. Of those that came out by themselves a push takes the newest alone, and release.yml each before one with a number of its own."""
-  gh = lambda *words: subprocess.run(["gh", "release", *words, "-R", "uael/furb"], stdout=subprocess.PIPE, text=True, check=True).stdout.split()  # a clone can have no remote
+  """The archive of each release that people can have, since none may lose a session. Of those of each day a push takes the newest alone, and a release with a number of its own the newest of each engine and log."""
+  asks = lambda *words: subprocess.run(words, stdout=subprocess.PIPE, text=True, check=True, cwd=TREE).stdout.split()
+  gh = lambda *words: asks("gh", "release", *words, "-R", "uael/furb")  # a clone can have no remote
+  each, seen = os.environ.get("NEWEST") == "false", set()
   for n, tag in enumerate(gh("list", "-L", "999", "--exclude-drafts", "--json", "tagName", "-q", '.[].tagName | select(startswith("v"))')):
-    if n and tag[-2:] != ".0" and os.environ.get("NEWEST") != "false": continue
+    held = each and str(asks("git", "rev-parse", *(f"{tag}:crates/furb-{one}" for one in ("agent/text", "agent/interpreter", "log"))))
+    if n and tag[-2:] != ".0" and (not each or held in seen): continue
+    seen.add(held)
     gh("download", tag, "-p", f"furb-{TARGET}.tar.gz", "-D", str(AT / "published" / tag), "--clobber")
     yield AT / "published" / tag
 
@@ -62,7 +66,7 @@ def tried(still, *words, **env):
 
 def plays(still, olds=(), first=FIRST):
   """Why FIRST is red on a packed furb, or OVER from one of the older ones."""
-  got = tried(still, sys.executable, "-B", "-c", PLAYS, "\n\n".join((OVER.replace(BACK, "") if "/v0.5.0/" in str(one) else OVER).replace("OLD", str(one)) for one in olds), *first)
+  got = tried(still, sys.executable, "-B", "-c", PLAYS, *((OVER.replace(BACK, "") if "/v0.5.0/" in str(one) else OVER).replace("OLD", str(one)) for one in olds), *first)
   return got.returncode and got.stderr[-9000:]
 
 def main(new, *olds):

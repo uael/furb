@@ -54,7 +54,7 @@ wants "mkdir ~/sessions; $(all yes '~/'); rmdir ~/sessions" "$at/h holds your ho
 wants "mkdir -p ~/work/sessions; echo mine > ~/work/letter; $(all no '~/work'); rm -r ~/work" "and so all that stands in $at/h/work: letter sessions" "it names all that stands in a folder that he chose"
 wants "$(all no); ls ~/.furb/home/providers/keys" "a.key" "any other word than yes deletes nothing"
 wants "$(all yes) > $at/said; echo \"rows that say it: \$(grep -cE 'Sessions: [2-9].* Sign-ins: 1[.]|rm -rf .*/[.]claude-two' $at/said)\"; cat $at/said" "rows that say it: 2" "it says what goes, of each home, and names what stays"
-left="find ~ -type f -o -type l | grep -v '/com.apple.python/.*[.]framework/' | sort; cat ~/.zshrc ~/.ssh/authorized_keys; ls -A ~ | grep -v Library; pgrep -lf 'sleep 417[9]|$at/h/[.]' || echo nothing runs"
+left="find ~ -type f -o -type l | grep -vE '/com.apple.python/.*[.]framework/|/[.]motd_shown' | sort; cat ~/.zshrc ~/.ssh/authorized_keys; ls -A ~ | grep -vE 'Library|[.]motd_shown'; pgrep -lf 'sleep 417[9]|$at/h/[.]' || echo nothing runs"
 stood="$at/h/.ssh/authorized_keys
 $at/h/.zshrc
 alias a=b

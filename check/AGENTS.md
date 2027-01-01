@@ -4,7 +4,7 @@ Load `testing` before you write a play or a law, `repair` before you repair a re
 
 ## The loop is the product
 
-From a saved file to its verdict each command has so many seconds, at a load of 25:
+What a command may take at a load of 25:
 
 | At most | Command |
 |---|---|
@@ -12,11 +12,11 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 | 10 | the `check.py` of a kit for what is open in it, `check/engine.py 300` |
 | 30 | `check/quick.py`, and `check/lives.py`, which draws a widget on the 40 newest sessions of this home |
 | 60 | `check/github.py` for single stories |
-| 300 | `check/github.py --all -- PATH ..`, when you want to know before the push what it breaks. No commit waits for it: the push plays the same, and its maker hears what is red |
+| 300 | `check/github.py --all -- PATH ..`: the push plays the same |
 
 - A file on which a play stands without naming it gets its place in `check/needs.py`, or what it breaks is seen only in the night.
 - **A command that takes more than 60 s is a defect**: it is split, made faster or stopped, and nobody gives it more time. When its seconds are far above those of its processor, it waits: let each part print when it began and ended.
-- **More machines never make up for a slow suite**: time each law of a slow check alone, and profile it.
+- **More machines never make up for a slow suite**: profile each slow law alone.
 - **Change the tool here whose seconds times its runs of a day are the most.** Play both on a right tree and on one with a planted fault, for the same verdicts. It refuses a word, a path or a run from which it takes nothing, and says which commit it judged, else it is green for something else. A program that no story and no job of `prove.yml` names breaks unseen: seek its bare name, since that file writes `check/{hands,inks}.py`.
 
 ## Write one
@@ -27,7 +27,6 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 
 ## What makes a verdict wrong
 
-- A fault in a copy of an hour ago can be gone: play it on the last commit, and read `git diff` of the file that you blame, before you tell its owner.
 - A word also stands in its opposite and in another row: `"landed" in said` took `not landed`, and `RED (\S+)` a story named `at`. Compare the exit code or the whole row, and take silence for red.
 - No number of this machine sets a bound: the load moves it, and one machine of GitHub is twice as slow as another. A step has 20 s to come, which stretch with the load while those of `$WITHIN 20` do not, `see/40` where a program still waits, since the engine asks beside it only after 20 s, `/60` where one computes too long, and less only where its story promises a time: judge a cost by its processor, as `check/smooth.py` does, against how quick the machine is, as `beat()` of `check/year.py`, or the quickest of several beside the same step without what is judged. A play looks every 0.05 s, so `see/0.1` is red on a slow machine for what takes 40 ms, and `quick/0.1` judges the quickest of several letters.
 - `check/github.py --times=12` plays twelve on one core, which slows all sides alike: it shows a step that waits for nothing. Two sides that change places show by `check/times.py 16/2 python -B check/play.py NAME --held`, on Linux: wait for what the late side shows last. Each step has eight times as long under `--times`, so a wait that is too short, or a planted delay, falls in a wall or by `--alone`. Twelve of over a minute meet their end of 400 s: part the play.
@@ -38,7 +37,7 @@ From a saved file to its verdict each command has so many seconds, at a load of 
 - A stand-in answers in the form of `crates/furb-protocol/src/lib.rs`, sets what it does not play to nothing, and prints what it had no answer for. A short state lasts until it was looked at, and never for a count of seconds.
 - A planted fault sits in what the play really brings (one in Rust does nothing where the last build is packed), lasts as long as the check looks, and has folders of its own: a good one beside it else mends what it leaves. One with no fault, made in the same way, has to hold, or its making is what fell. One that needs a race makes what the race leaves. In the `window.py` of a kit a name of the widgets raises: look for `failed` on its page.
 - A play that holds alone and fails beside others is a fault of the window, or of what plays share: a terminal, a port, the `HOME` of the door, where a `.furb` makes that folder the project of all plays, a `pgrep -f` whose words fit another play, where `$ASLEEP 4125` finds its own `sleep 4125` alone, a file below `$FURB_ROOT`, of which one that changes it takes a copy first. So it looks at its own home alone: `holds ls a` behind `touch a; sleep 65` says that a command began, and `holds/20 ! pgrep -f "keep $FURB_HOME/"` that all is over.
-- The systems differ, so play a step that calls such a program once on a Mac: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, `sqlite3 -readonly` opens no log on macOS, so its count is 0, and its `yes` repeats its first word alone. Its `mktemp -d` goes past `$TMPDIR` to a folder that the door shuts, so write `mktemp -d "$TMPDIR/XXXX"`.
+- The systems differ, so play a step that calls such a program once on a Mac: the terminal of a program that ended gives `b""` on macOS and raises `OSError` on Linux, `ls` of what is not there ends with 1 and with 2, `sqlite3 -readonly` opens no log on macOS, so its count is 0. Its `mktemp -d` goes past `$TMPDIR` to a folder that the door shuts, so write `mktemp -d "$TMPDIR/XXXX"`.
 
 ## The window in a play
 
