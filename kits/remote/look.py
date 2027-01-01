@@ -107,7 +107,7 @@ def begins():
   for _ in range(20):  # the one before may still end
     if not (got := boots("launchctl", "bootstrap", HIS, str(AGENT))).returncode: return
     time.sleep(0.3)
-  sys.exit(f"macOS does not begin the way in: {got.stderr.strip()}")
+  puts("open", {"why": f"macOS does not begin the way in yet: {got.stderr.strip()}"})
 def unit():
   """What systemd holds the door by."""
   door, on, unit, begin = (shlex.quote(str(one)) for one in (KEPT / "kit/door.py", KEPT / "on", UNIT, KEPT / "begin"))
