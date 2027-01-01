@@ -420,7 +420,7 @@ def pick(all_, settings, ask, soonest):
 def main():
   with open("ask.json") as file: ask = json.load(file)
   settings, agent = brings(ask["settings"]), stands("agents", ask["agent"])
-  with changes(agent, {}) as known: kept, known["ask"], (stops, why, back) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, "", None))  # back: True at the first reply after another one stood in, then the row of the past with which that one stays
+  with changes(agent, {}) as known: kept, known["ask"], (stops, why, back) = known.pop("kept", 0), START, (*known.pop("stopped", {}).get(ask["model"], (0, "")), None)[:3]  # back: True at the first reply after another one stood in, then the row of the past with which that one stays
   own, tries, before, lost, heard, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", "", 10
   if isinstance(back, list) and back not in ask["history"]: stops, back = 0, None  # the past was cut
   tells("")  # before what costs, since furb begins one with no line anew for ever

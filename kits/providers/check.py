@@ -440,6 +440,9 @@ def steps_in(world):
   w.env["ANTHROPIC_API_KEY"] = "x"
   for _ in range(4): holds("anthropic" not in w.ask().done("refused").waits)  # no other takes what is malformed, and one that is signed out stands in for nobody
   holds(w.done(model=large).text == "p\n", "a model is judged by what the one before it did")
+  save(w.at + "/home/providers/agents/a.json", {"stopped": {small: [1, "x"]}})
+  w.puts("a", "text r\n")
+  holds(w.done().text == "r\n", "what an older furb kept breaks the reply")
 
 
 @play()
@@ -1170,7 +1173,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
       ("t.kept = 0", "pass")],
     "fallback": [("digest(5, way.service, way.name, ", "digest(5, way.service, ")],
     "steps_in": [("if stops > 1 and way in", "if stops and way in"), ('if others: no.kind = "cut"', "pass"), ("stops > 1 and own and", "False and"), ('not one.account.billed or', "True or"), ('if not settings.get("steps_in")', "if False"),
-      (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, "", None))', '.get(small := "quill-small", (0, "", None))'), ("+ (back is True)", "+ 0")],
+      (" and way in all_", ""), (' or "flagged"', ' and "flagged"'), (' or service in openai.SERVICES.keys() - BROUGHT and not one.get("url")', ""), ("all_ = others", 'all_, lost = others, ""'), ('.get(ask["model"], (0, ""))', '.get(small := "quill-small", (0, ""))'), ("+ (back is True)", "+ 0"), ('(*known.pop("stopped", {}).get(ask["model"], (0, "")), None)[:3]', 'known.pop("stopped", {}).get(ask["model"], (0, "", None))')],
     "cache": [("t.thought.append(value)", "t.thought[:] = [value]"), (" and one not in self.shown", ""),
       ("named_in(self.turns[:n])", "()"), ('if kept.get("beside") == self.beside(n, *more) and', 'if False and')],
     "one_out": [("cold(way) and way.account.lacks(way.name)", "False")],
