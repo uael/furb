@@ -380,8 +380,7 @@ model await write((await read("cart.py")).replace("3", "2"))\nawait bash("python
 open 150x45
 send Repair it
 see It holds
-see 1 file
-see +2 −2
+see Changed cart.py +2 −2
 gone ✗
 gone aused'''
 change = '''client window 3 | A read or a change that he opens shows the number of each line and what came and went
@@ -823,6 +822,7 @@ others = '''client window 5 | A window shows which sessions work with no window,
 $BLUE
 in blue moon: say Hi
 window 1
+press ad  ▸
 see blue moon
 press blue moon
 see ▕ Hi
@@ -920,6 +920,7 @@ see Another model for 2 sessions
 press echo
 see It went on after
 gone doesn't answer
+press ad  ▸
 press kid
 see Message kid
 see Done in'''
@@ -1003,6 +1004,7 @@ see sleep 40.7
 begin two
 window 1
 gone quiet
+press ing  ▸
 see quiet'''
 head = '''client window 1 | The list of agents says how many work, and how many things wait and for what, those in folders below too
 $ mkdir one; cd one; git init -q .; furb begin two
@@ -1081,6 +1083,7 @@ window 2
 see heard: The blue door
 in far: say The red door
 window 1
+press shop
 see far heard: Th
 key focus
 see While you were away 1 session ended
@@ -1120,6 +1123,7 @@ in here: say Hi
 log/30 here "heard: Hi"
 open
 see heard: Hi
+press ad  ▸
 see ◆ blue moon  heard: Th
 kill daemon
 open
@@ -1339,6 +1343,7 @@ see Done
 begin kid
 begin two
 $ furb run kid 'pause()'; furb run two "ask(str, 'Which file?', 'kid')"
+press ed  ▸
 press waits for kid
 model say("Nine is over." + chr(10) + "Shall I take the next one?")
 say Nine
@@ -1348,7 +1353,7 @@ gone asks you
 run ask(str, "Which hour is wrong?", "@people")
 window 1
 see 1 asks you
-see main Which hour is wrong?
+see main Which hour is wr
 run pause()
 window 1
 see main paused: Which'''
@@ -1996,6 +2001,7 @@ begin red
 open
 see work on in
 key ctrl+b
+press ow  ▸
 see blue
 wait
 press blue
@@ -2176,6 +2182,7 @@ log/9 judge "heard: @judge and this"
 holds ! furb log main | grep -E "stop that|and this"
 key f4
 see ■ Everything
+press ad  ▸
 press ◆  judge
 see Message judge
 key esc
@@ -2571,6 +2578,7 @@ go 150x40
 see sleep 60
 name (over'\) 1?\ds)
 begin two
+press ing  ▸
 press pause
 see Paused
 name/60 main ([2-9]\d)s .*over'\) 1?\ds .*Paused \1s
@@ -2963,8 +2971,10 @@ in two: say Hi
 say Hi
 $ mkdir -p ../far && cd ../far && furb begin far-one && furb begin far-two && furb run far-two "ask(str, 'Which?', '@people')" && furb run far-two 'pause()' && mkdir ../lone && cd ../lone && furb begin main
 open 160x40
-see 1 asks you
-see lone main
+see 1 asks
+see lone
+gone far-one
+press ks  ▸
 see far-one
 see paused: Which?
 gone old one
@@ -3111,7 +3121,8 @@ begin kid
 open
 see work on in
 key ctrl+b
-press main
+press ad  ▸
+press ◆  main
 see ← main
 press ←
 see What should we work on
@@ -3421,6 +3432,7 @@ $ git init -q && $GIT.c commit -q --allow-empty -m a && git worktree add -q ../s
 $BLUE in $P/../side
 in blue moon: say The red door
 window 1
+press ad  ▸
 see moon heard: Th
 gone working
 send /sessions
@@ -3443,6 +3455,7 @@ $BLUE
 in blue moon: say The red door
 $ until furb log "blue moon" | grep "heard: The red door"; do sleep 0.2; done
 window 1
+press ad  ▸
 see blue moon
 menu blue moon
 press Archive
@@ -3897,9 +3910,10 @@ holds cd ../u/app; furb begin yard@box
 open 140x40
 see work on in
 key ctrl+b
+press app
 press yard
 see box ▾ app ▾
-see box by ssh
+see box  ~/app
 send /import
 see/30 Add up
 press Add up
@@ -4376,7 +4390,7 @@ holds/30 [ $(furb log main | grep -c 'no end after') = 2 ]'''
 [finds-again]
 searches = '''client window 2 | /find searches a long talk, shows the place, and comes back to the end
 model r = """row\n""" * 3000\nsay(r + "the p" + "in" + r)
-model await bash("$GO")\nr = "row " * 17 + "the first late" + " word " + "".join(f"goes on {n}" + chr(10) * 2 for n in range(60)) + "the last late" + " word"\nsay(r)
+model await bash("$GO")\nr = "row " * 12 + "the first late" + " word " + "".join(f"goes on {n}" + chr(10) * 2 for n in range(60)) + "the last late" + " word"\nsay(r)
 open
 send A needle
 see row
@@ -5006,6 +5020,7 @@ crowd = '''client window 5 | Of many agents one row counts those at rest and ope
 model [$DOES "begin", "name": f"kid-{n:02}", "folder": me.cwd}) for n in range(40)]\nsay("all are there")
 go 150x40
 see/30 all are there
+press ow  ▸
 see 40 more
 gone kid-39
 press 40 more
@@ -5044,6 +5059,7 @@ log two "heard: The red door"
 said Hi
 open 160x40
 see heard: Hi
+press ad  ▸
 press two
 see ← two
 see heard: The red door
@@ -5388,9 +5404,11 @@ $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; rm half
 window 1
 see box doesn't answer
 see The first half
+press ing  ▸
 press nap
 see box is asleep or offline
-press main
+press ing  ▸
+press ·  main
 $ rm ../u/bin/cut
 holds/60 test $(furb log main | grep -c "began say.*It is over") = 2
 $ (echo 'takes = false'; cat ../h2/furb.toml; echo 'lends = false') > new; mv new ../h2/furb.toml
@@ -5907,6 +5925,7 @@ key enter
 see Can't reach GitHub
 see enter try again
 key esc
+gone enter try again
 $ mv ../python3.net ../python3
 send /changes a.py
 key enter
@@ -6984,13 +7003,14 @@ see/30 heard: Again
 see The session is back
 holds test $(ls ../h2/sessions $COUNT_IS 1 -a ! -e ../h/sessions'''
 far-sleeps = '''client window | While another machine sleeps its session and each view of it say so, and what he writes there goes once it is back, once, also when all of furb was killed between
-$ $LINKED
+$ $LINKED; mkdir -p ../away/app ../u/app
 set machines ["box"]
 open
 send Hello
 see heard: Hello
-holds/40 furb begin nap@box
+holds/40 cd ../u/app; furb begin nap@box
 window 1
+press app
 press nap
 see nap ▾
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
@@ -7028,7 +7048,7 @@ $ rm ../u/bin/cut
 window 1
 see/30 The session is back
 wait 4
-press blue
+press click to go there
 see answers two
 wait
 press 2  blue

@@ -150,7 +150,7 @@ draws("logo")(lambda below, top: None)  # a kit gives the logo of a folder or a 
 def mark_of(top): return [show("logo", top) or ("▪ ", "faint"), " "]
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
-draws("card")(lambda below, s, open_: [])  # kits put what they know of a folder into a row of its card
+draws("card")(lambda below, s, open_, first: [])  # kits put what they know of a folder into a row of its card. first: no card above it is of its project
 def session_row(s, wide, names):
   """How it stands, its name, what it does and how long. Under the pointer its last sign opens what he can do with it."""
   here, id, ago_ = is_here(s), s["id"], aged(s)
@@ -169,10 +169,11 @@ def card_of(key_, those, wide):
   on_, room_ = him and ("warn", f"near {him['id']}"), wide - 8 - min(12, measured(title))
   says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
-  sees, card = f"changes_in {key_}", f"project {key_}"
+  sees, card = f"sees changes {s['id']}", f"project {key_}"
   lines_ = [(f"  +{git['added']}" * bool(git["added"]), "good", sees), (f"  −{git['gone']}" * bool(git["gone"]), "bad", sees)] if git.get("added") or git.get("gone") else [(f"  {many(files_, 'file')}", "dim", sees)] if (files_ := git.get("files") or len(not git and any(map(is_here, those)) and show("altered") or ())) else []
   foot = in_room(wide - 3, ("lines", lines_), ("branch", fitting(git.get("branch", ""), "dim", sees, pre=[(icon("branch")[0], "dim", sees)], post="  ")), ("at", fitting(at, "number", f"machine {at}", post="  ")), ("place", fitting("" if place_ == title else place_, "faint", least=8, by=tailed))) if own else {"place": [(many(len(those), "agent"), "faint")]}
-  kits_, name_ = show("card", s, key_ in are_open()) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
+  first = next(had[0] for k, had in places().items() if k == spot_of(had[0]) and had[0]["project"] == s["project"]) is s if own else False
+  kits_, name_ = show("card", s, key_ in are_open(), first) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
   kits_ = [p for p, end in zip(kits_, itertools.accumulate(measured(p[0]) for p in kits_)) if end - measured(p[0]) + measured(p[0].rstrip()) <= wide - 3]  # half a word says nothing
   return [text(*top_["title"], lead=[own and show("logo", where(s)) or name_, " "], right=[*top_["says"], ("  ", ""), (icon("open" if key_ in are_open() else "folded")[0].strip(), "dim")], cut=True, on=card),
     text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*kits_, lead="   ", cut=True, on=card)] * bool(kits_)]
@@ -250,11 +251,11 @@ def turns(id):
   had = marks_of("opened")
   note("opened", [each for each in had if each != id] + [id] * (id not in had))
   opens(f"side {id}", (lambda: turns(id)) if id not in had else None)
-@press("changes_in", tip="click to see what changed there")
-def _(key_): goes_in(key_, "changes")
-def goes_in(key_, page):
-  """That page of the agent in view, or of the newest one of the card."""
-  those = places().get(key_)
+@press("sees", tip=lambda rest: f"click to see the {rest.split()[0]} there")
+def _(rest):
+  """A page, as `sees tasks ID`, of the agent in view, or of the newest one on the card of that session."""
+  page, id = rest.split()
+  those = next((had for had in places().values() if any(s["id"] == id for s in had)), None)
   if not those: return
   if not any(map(is_here, those)): goes_to(max(those, key=lambda s: s.get("last", 0))["id"])
   presses(page)
@@ -399,7 +400,7 @@ def accounts_part(wide):
   if mends and not those[1:]: return column("", mends[0])
   name_ = ["  ", *mark_of(a.get("of")), (short(a["name"], wide // 3), "dim")] if a else []
   until, old, runs_ = a and till(a), read_at(a), most and not says
-  said_ = [(f"  {most[0]}", "faint"), *ends_(a, 0)[1:]] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
+  said_ = [(f"  {most[0]}", "faint")] * (measured(name_) + measured(most[0]) + 18 <= wide) + ends_(a, 0)[1:] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
   on_ = f"account {a['name']}" if lone else "drawer accounts"
   when = (f"until {clock(until)}", "bad") if until else (f"as of {clock(old)}" if old else f"resets {clock(most[2])}" if runs_ and most[2] else "", "faint")
   foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_), *[text((pace_of(most)[1].partition(",")[0] * bool(most[2] and not old), "faint"), right=when, cut=True, on=on_)] * bool(when[0])] if runs_ else []
