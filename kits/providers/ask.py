@@ -18,7 +18,7 @@ FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it
 EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
-MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
+MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |# furb ended|</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
 IDLE = re.compile(r"(?m)(^(pass|None|print\(\))\n+){4}\Z")  # a model that is done and finds no end writes up to 2,500 such rows
 # What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
 REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
@@ -256,8 +256,8 @@ class Program:
       line = re.sub(r"^\s*:?(?=[=,])", "_ ", line)  # `= await read(..)`
     if (found or fence) and self.text[-1:] in "\n" and not self.quotes():
       self.over = "fence" if fence else "made up"
-      if fence: return
-      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "# furb ended this reply here: results come from the world alone\n" if self.begun else "raise Refused('A result comes from the world alone: write a program')\n"
+      if fence or self.begun and not found[1]: return  # a note in its program would teach the model to write it
+      line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "raise Refused('A result comes from the world alone: write a program')\n"
     if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if not self.text: line = self.head + line
     self.text += line

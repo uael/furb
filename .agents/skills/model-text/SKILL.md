@@ -45,7 +45,7 @@ async def consult(answer_type, message, who=""):
 
 ## 4. The refusal and the error
 
-A model does next what the error names. So name the call that repairs it, with the real names, and only a step that this reader can take. On a rate limit, an error that named the call to repeat raised the recovery from 6% to 88% ([source](https://arxiv.org/html/2609.35381v1)).
+A model does next what the error names. So name the call that repairs it, with the real names, and only a step that this reader can take.
 
 ```python
 raise Refused("invalid id")                                                   # bad: what now?
@@ -65,6 +65,7 @@ All that a model reads is Python that ran, so furb writes a text as `history.app
 - Tell each thing once.
 - Decide apart whether it wakes: a note that waits for the next turn costs its words, and one that wakes costs a whole reply.
 - A past is only added to. A text that changes at the start, such as a clock, a count or a list in another order, makes the provider read all of it anew at the full price. What changes comes at the end.
+- No note stands in a program of the model: it learns to write it, as in 132 of 184 replies of one session. Say it in a row of its own, or not at all.
 - A note goes with a compaction. When it must stay known, tell it again from what is true then.
 - A model knows the programs that it wrote and what they printed. A value that a program worked out and nobody printed is known to nobody.
 
@@ -96,7 +97,7 @@ No trial asks a real model to read your text: it costs at each run, and chance m
 You cannot read your own text as new. So:
 1. Write down what a right reader does with it, before you see one.
 2. When a model acted wrongly, read in the log of that very session what stood in front of it, up to the row where it went wrong. A small task of our own hides the cause: the same words broke in 0 of 6 runs behind one, and in 2 of 4 behind the real message. Name the sentence that led there, or the one that was missing.
-3. Judge what it did, by the log and the files, and not what it says that it did. Three agents said that an output was hidden, and it stood one line above: the text had misled them.
+3. Judge what it did, by the log and the files, and not what it says that it did.
 4. Put the new text in that place and read on as the model would. Could the same program still follow? Does an act follow that nobody asked for? `What was asked for is committed before you wait` brought a commit in 8 of 9 replies where the person had named none, and `A commit that was asked for comes before the wait` in none.
 5. Once it is in use, count in the logs how often the wrong act still comes, beside the days before. When it comes as often, write no louder sentence: let the code do what it asked for.
 

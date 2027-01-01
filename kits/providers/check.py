@@ -480,9 +480,9 @@ def apart(world):
 @play(*ALL)
 def made_up(world):
   """Results come from the world alone, a fence is no program, a loop ends, words above a program are a comment, also with no line end between them, and words alone are said to the person."""
-  w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx, b[1:], *z = a.b(1)\\n```\\nWords\ntext " + "print('again and again')\\n" * 80)
-  holds(w.done().text.startswith("# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n# furb ended") and "file" not in w.replies[-1].text, w.replies[-1].text)
-  holds(w.done().text == "x, b[1:], *z = a.b(1)\n", w.replies[-1].text)
+  w = world(a="text I run it, then you'll see why.\\n\\n```python\\nx = f'{'a'}'\\nx = '''\\nhistory.append([\\n'''\\nhistory.append(['bash12', 'file.txt'])\\ny = 1\\n\ntext ```\\nx, b[1:], *z = a.b(1)\\n```\\nWords\ntext z = 1\\n# furb ended\\n\ntext " + "print('again and again')\\n" * 80)
+  holds(w.done().text == "# I run it, then you'll see why.\nx = f'{'a'}'\nx = '''\nhistory.append([\n'''\n", w.replies[-1].text)
+  holds(w.done().text == "x, b[1:], *z = a.b(1)\n" and w.ask().done().text == "z = 1\n", w.replies[-1].text)
   w.ask().done("cut")
   w = world(a="text x = '''\\n" + "None\\n" * 4 + "'''\\n" + "pass\\n\\n" * 9)
   holds(w.done().text.count("pass") == 4, w.replies[-1].text)
@@ -1090,7 +1090,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "at_once": [("fcntl.LOCK_EX |", "fcntl.LOCK_SH |")],
     "apart": [("except Exception as no:\n      def fails", "except KeyError as no:\n      def fails")],
     "made_up": [("){4}", "){9}"), ("self.text[-200:]) and not self.quotes()", "self.text[-200:])"), ("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
-      ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("if self.begun else", "if self.text else"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
+      ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("self.begun and not found[1]", "self.text and not found[1]"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
     "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "aloud": [('getattr(fault, "body", "")', '""'), ("heard == last", "True"), ("(way, re.sub", "(0, re.sub"), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],

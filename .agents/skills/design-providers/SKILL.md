@@ -49,8 +49,8 @@ A task that cannot be done ends with `answer(Refused(why))` (85), and who asked 
 
 A past that Claude had to hold and did not find is told beside the reply, with its tokens, when furb knows no cause (82). 20 of 72,000 replies had that, so it is no noise, and bytes that a change of furb broke show at the first reply. In the view of the context alone (50) nobody would look.
 Words above a program are a comment, also when no line ends between them, and words alone are said to the person (86): of 66,000 replies 80 told him something that he never read, and 40 were lost by the missing line end. To ask anew (30) is paid twice.
-A model that writes on past its program makes up the results that it waits for. The provider ends the reply there, says so in a comment of
-the program, `# furb ended this reply here: ..`, and stops the model, so nothing is paid for the rest (86). A reply that begins with a result or with a call of a tool becomes a program that raises why. A line inside a text of the program is none of it (`MADE_UP` in `kits/providers/ask.py`). Refused: a line of
+A model that writes on past its program makes up the results that it waits for. The provider ends the reply there with no word of it, and stops the model, so nothing is paid for the rest (90). A comment that said so (20)
+was learned: Sonnet wrote it itself in 132 of 184 replies. A reply that begins with a result or with a call of a tool becomes a program that raises why. A line inside a text of the program is none of it (`MADE_UP` in `kits/providers/ask.py`). Refused: a line of
 the instructions alone (45), since models do it all the same. To run what follows (0), since it rests on a result that never was.
 
 A provider says what a reply read as soon as the model tells it, so a reply that a fault or a person stops counts too, in the transaction that
