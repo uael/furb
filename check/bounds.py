@@ -10,7 +10,7 @@ bounds.py --kits [DIR ..]  each kit with a repository of its own, by the same co
 # requires-python = ">=3.11"
 # dependencies = ["tiktoken", "python-minifier==3.4.0"]
 # ///
-import ast, collections, functools, hashlib, math, pathlib, python_minifier, re, subprocess, sys, tiktoken, tomllib
+import ast, collections, functools, hashlib, math, pathlib, python_minifier, re, subprocess, sys, tomllib
 
 TOKENS, LINES = 1_207_872, 33_000  # what an agent reads, so every file of the repository but UNREAD, and all code that ships, its kits too: 2,400 of them for the apps alone
 UNREAD = r"(.*/)?[^/]+\.lock$|(LICENSE|(kits/)?README\.md|CONTRIBUTING\.md)$|docs/(?!(.*/)?AGENTS\.md$|(?!site/).*\.py$)"  # lists that a program writes, and what people read, with the program that makes their site: the owner of furb wants no page of it short for a bound
@@ -30,7 +30,6 @@ OWN = 10_000  # tokens of a kit in a repository of its own. Only a person gives 
 ALONE = r"check/(bounds\.py$|hooks/|given\.toml$)"
 CODE, TEST, WIDE = r".*\.(rs|py|js|ts|tsx|swift|kt|c|h|sh|html|css|sql)$", r"(.*/)?(check|tests|benches|skills)/(?!agent\.py|window\.py)|(.*/)?check\.py$|release/(try|shared)\.sh$", 140
 
-code = tiktoken.get_encoding("o200k_base")
 def git(*words, input=None): return subprocess.run(["git", *words], input=input, capture_output=True, check=True).stdout
 
 def tree(rev=""):
@@ -83,7 +82,8 @@ def small(text):
 @functools.cache
 def measured(path, raw):
   """Its tokens, its lines that ship, the tokens that an agent reads of it, and its tokens when it is minified."""
-  tokens = lambda text: len(code.encode_ordinary(text))
+  import tiktoken  # here, since check/engine.py makes its text by small() and has none
+  tokens = lambda text: len(tiktoken.get_encoding("o200k_base").encode_ordinary(text))
   try: text = raw.decode()
   except UnicodeDecodeError:
     size = 0 if re.search(r"\.(png|webp|jpe?g|gif|woff2)$", path) else len(raw) // 4  # nobody reads an image as text, and what decodes counts whatever its name says
