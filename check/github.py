@@ -12,6 +12,7 @@ It pushes one commit to a branch that goes once its run began, and touches neith
 import fcntl, json, os, pathlib, re, signal, subprocess, sys, tempfile, time
 import needs, reds
 from reds import REPO, ROOT
+AT = f"https://github.com/{REPO}"  # a clone has the tree beside it as its origin, where GitHub sees no push
 sys.path.append(ROOT + "/.agents/skills/contribute")
 import commit
 
@@ -74,16 +75,16 @@ def begins(said, tree, head):
   branch = f"trial-{os.environ.get('FURB_NAME', 'hand')}-{time.time_ns()}-{os.getpid()}"  # by it its run and its claims are found, and whose it is
   sha = ran("git", "commit-tree", tree, "-p", head, stdin=json.dumps(said))
   signal.signal(signal.SIGTERM, lambda *_: sys.exit("It was stopped"))
-  ran("git", "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
+  ran("git", "push", "-q", AT, f"{sha}:refs/heads/{branch}")
   try:
     for _ in range(40):
       if run := reds.gh("run", "list", "-R", REPO, "--branch", branch, "--limit", 1, "--json", "databaseId", "--jq", ".[].databaseId").strip(): break
       time.sleep(3)
     else: sys.exit("GitHub began no run within two minutes: githubstatus.com says whether it is down")
-  finally: ran("git", "push", "-q", "origin", "--delete", branch, fails=True)  # its run goes on by the commit
+  finally: ran("git", "push", "-q", AT, "--delete", branch, fails=True)  # its run goes on by the commit
   try: reds.ends(run)
   except BaseException: ran("gh", "run", "cancel", run, "-R", REPO, fails=True); raise  # who waited for it is gone, and its machines are for others
-  if claims := ran("git", "ls-remote", "origin", f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", "origin", "--delete", *claims)
+  if claims := ran("git", "ls-remote", AT, f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", AT, "--delete", *claims)
   return run
 
 def again(*those):
@@ -101,7 +102,6 @@ def main(words):
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon", "--kill")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
   if bool(names) == whole: sys.exit(__doc__)
-  if not re.search(rf"github\.com[/:]{REPO}(\.git)?$", at := ran("git", "remote", "get-url", "origin").strip()): sys.exit(f"origin names {at}, where GitHub sees no push: git remote set-url origin https://github.com/{REPO}")
   if whole and not (paths or kills): sys.exit("No open file is named, so the last commit alone would play: name yours, as --all -- PATH ..")
   parts, given = [one.split(":") for one in paths if ":" in one], [one.partition(":")[0] for one in paths]
   paths = given and ran("git", "status", "--porcelain", "-uall", "--no-renames", "--", *given).split()[1::2]  # of a folder what is open in it
