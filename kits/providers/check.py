@@ -777,6 +777,45 @@ def keyed_port(world):
   server.shutdown()
 
 @play("desk")
+def afar(world):
+  """A machine with no account is answered by those of another one: its models are listed, a request runs there and no key or sign-in comes along. While that one sleeps it says so and goes on by itself, and at a limit the next account there answers."""
+  mac, pc = world(a="", b=""), world()
+  mac.runs("models")
+  pc.puts("furb", '''#!%s
+import json, os, subprocess, sys
+MAC = %r
+if sys.argv[1] == "carries":
+  if os.path.exists(MAC + "/asleep"): sys.exit(1)
+  if not os.path.exists(MAC + "/drops"): os.execv(MAC + "/home/ports/providers", ["providers"])
+  for line in subprocess.Popen([MAC + "/home/ports/providers"], stdout=subprocess.PIPE).stdout:  # it falls asleep behind the first words
+    os.write(1, line)
+    if b'"text"' in line: sys.exit(1)
+for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "kits.providers.lends", "value": True}, {"key": "kits.providers.ports", "value": []}]} if "settings" in line else {}}}), flush=True)
+''' % (sys.executable, mac.at))
+  os.chmod(pc.at + "/furb", 0o700)
+  pc.env["FURB"] = pc.at + "/furb"
+  pc.settings.update(machines=["mac"])
+  told = pc.runs("models")[-1]["models"]
+  holds(told.get("desk/m", {}).get("by") == "a on mac", told)
+  one = pc.done(model="desk/m")
+  holds(one.by == "a" and one.last("used")["by"].endswith(" on mac") and len(mac.asked("a")) == 1, one.rows)
+  keys = [name for folder, _, files in os.walk(pc.at) for name in files if name in ("a", "a.key", "b.key")]
+  holds(not keys, "a key or an account lies there:", keys)
+  mac.puts("asleep")
+  one = pc.ask(model="desk/m").comes("waits").until(lambda one: "mac doesn't answer" in one.waits)
+  holds(not one.last("done") and len(mac.asked()) == 1, one.rows)
+  os.remove(mac.at + "/asleep")
+  holds(one.done().by == "a" and len(mac.asked()) == 2, one.rows)
+  mac.puts("drops")
+  pc.ask(model="desk/m").done("cut: the link to mac broke off")
+  holds(len(mac.asked()) == 3, "it ran twice:", len(mac.asked()))
+  os.remove(mac.at + "/drops")
+  mac.knows("a", full={"all": time.time() + 3600}, tried=time.time())
+  one = pc.done(model="desk/m")
+  holds(one.by == "b" and one.last("used")["by"].startswith("b"), one.rows)
+
+
+@play("desk")
 def local(world):
   """A model of this machine is found by itself, also once its server comes back, and goes with it. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
   w = world(a="")
@@ -1130,7 +1169,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "local": [("all_ if found else", "all_ or")],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],
     "models": [('effort or own.get("effort")', "effort"), ("for name, effort in their_models() if", "for name, effort in () if"), ('"/%s" % effort * (effort in (told[name]["efforts"] or ()))', '""'), ('says("first") or', ""), ("able[0] if len(able) == 1 else ", ""),
-      ("for name in sorted(told, key=lambda name: services.index(named(name)[0]))}", "for name in told}"),
+      ("for name in sorted(told, key=lambda name: services.index(named(name)[0]) if named(name)[0] in services else len(services))}", "for name in told}"),
       ("if named(full)[0] != service: continue", "pass")],
   },
   "chatgpt.py": {
@@ -1146,6 +1185,9 @@ FAULTS = [(law, file, old, new) for file, laws in {
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
+  },
+  "afar.py": {
+    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return")],
   },
   "openai.py": {
     "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("    gone()\n    raise", "    raise")],

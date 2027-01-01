@@ -11,7 +11,7 @@
   first(), cheap(names), signed_in(account)   if it has them: the model set elsewhere, that for small work, who is signed in
 """
 import ast, base64, codeop, contextlib, copy, fcntl, fnmatch, hashlib, importlib.util, io, itertools, json, keyword, os, queue, re, signal, socket, sys, threading, time, tokenize, types, urllib.error
-import anthropic, chatgpt, openai
+import afar, anthropic, chatgpt, openai
 from common import CLASSES, CLOCK, HOME, Account, Fault, changes, far, listed, load, room, save, say, side_by_side, stands, their_models, tidy, touched
 
 FINAL = {"too long": "", "too much": "", "refused": ". Another model may take it, by /model or in another agent"}
@@ -421,6 +421,7 @@ def main():
   with changes(agent, {}) as known: kept, known["ask"], (stops, why) = known.pop("kept", 0), START, known.pop("stopped", {}).get(ask["model"], (0, ""))
   own, tries, before, lost, heard, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", "", 10
   tells("")  # before what costs, since furb begins one with no line anew for ever
+  if at := afar.near(ask["model"]): return afar.relay(ask, at, named_in(turns(ask["history"])))
   all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
     way, soonest = pick(all_, settings, ask, soonest) or pick(own, settings, ask, soonest), 60
@@ -534,13 +535,16 @@ def models():
   openai.looks_round(settings)
   side_by_side(look, services, 15)
   rows += [{"name": at, "of": "local", "who": "your other machine", "why": "something else has this name. Give the machine a new one, in ~/.ssh/config and /config"} for at in settings.get("machines") or () if at not in {*openai.machines(settings), *(one["of"] for one in settings["accounts"])}]
-  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]))}  # one order, for the cache of starts
+  told = {name: told[name] for name in sorted(told, key=lambda name: services.index(named(name)[0]) if named(name)[0] in services else len(services))}  # one order, for the cache of starts
   able = [name for name in told if told[name]["by"]]
   serve = [maker(service) for service in services if any(named(name)[0] == service for name in able)]
   says = lambda word, *of: next(filter(None, (getattr(one, word, lambda *_: "")(*of) for one in serve)), None)
   first = says("first") or next((name + "/%s" % effort * (effort in (told[name]["efforts"] or ())) for name, effort in their_models() if name in able), None) or next((name for name in able if named(name)[0] in ("codex", "chatgpt", "local", *openai.machines(settings))), able[0] if len(able) == 1 else None)  # of several that he pays by use he picks one
+  theirs = afar.adds(openai.machines(settings), told)
+  first, able = first or theirs, [name for name in told if told[name]["by"]]
   cheap = says("cheap", able) or first
-  say(first=first, names={"cheap": cheap} if cheap else {}, models=told, accounts=sorted(rows, key=lambda row: services.index(row["of"])))
+  say(**(out := {"first": first, "names": {"cheap": cheap} if cheap else {}, "models": told, "accounts": sorted(rows, key=lambda row: services.index(row["of"]))}))
+  tidy(lambda: afar.offers(settings, dict(out, models={name: one for name, one in told.items() if not afar.near(name)})))
 
 
 def login(service, name=""):
@@ -585,7 +589,7 @@ def lent(at):
   openai.renews(at)
 
 
-def starts(): {"models": models, "login": login, "lent": lent, "relay": lambda port: openai.relay(int(port))}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
+def starts(): {"afar": lambda: afar.serve(main), "models": models, "login": login, "lent": lent, "relay": lambda port: openai.relay(int(port))}[sys.argv[1]](*sys.argv[2:]) if sys.argv[1:] else main()
 
 
 if __name__ == "__main__": starts()
