@@ -68,14 +68,16 @@ install() {
   # By its commits, since what somebody built here has the number of the release before it
   ! sed 1d "$before/changes" 2> /dev/null | grep -q "^${NEW##*-} " || fail "this release is older than the furb here, ${before##*/}, so nothing changed. To go back, run  curl -fsSL $FROM/install.sh | sh -s -- --remove  and, in a new terminal, the same line again"
   mkdir -p "$DATA" "$BIN"
-  if [ ! -d "$DATA/$NEW" ]; then
+  new=""  # a power cut can leave each file there and empty, and an empty furb runs without a fault
+  if ! "$DATA/$NEW/furb" --version > /dev/null 2>&1 || [ -n "$(find "$DATA/$NEW" -type f -size 0 ! -name NOTICES)" ]; then
     new=$(mktemp -d "$DATA/.new.XXXXXX"); trap 'rm -rf "$new"' EXIT; trap 'exit 1' HUP INT TERM
     echo "furb ${NEW%-*} comes from $FROM"
     curl -fsSL --retry 3 -o "$new/furb.tar.gz" "$FROM/furb-$target.tar.gz" || fail "$FROM/furb-$target.tar.gz did not come, and nothing changed here. Run the same line again"
     [ "$(sum "$new/furb.tar.gz")" = "$wanted" ] || fail "the archive that came is not the one of this release, so it was thrown away and nothing changed here. Run the same line again"
     mkdir "$new/furb"; tar -xzf "$new/furb.tar.gz" -C "$new/furb"
     "$new/furb/furb" --version > /dev/null || fail "the furb of this release does not run on this machine, and nothing changed here"
-    mv "$new/furb" "$DATA/$NEW"
+    sync  # its bytes reach the disk before its name
+    rm -rf "${DATA:?}/$NEW"; mv "$new/furb" "$DATA/$NEW"
   fi
   ln -s "$DATA/$NEW/furb" "$LINK.$$"; mv -f "$LINK.$$" "$LINK"  # in one step, so each moment has a furb
   app=""
@@ -88,7 +90,7 @@ install() {
       mkdir -p "${APP%/*}"; rm -rf "$APP.new"; cp -R "$DATA/$NEW/furb.app" "$APP.new"; rm -rf "$APP"; mv "$APP.new" "$APP"; app=", or open $APP"
     fi
   fi
-  if [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
+  if [ -z "$new" ] && [ "$before" = "$DATA/$NEW" ]; then echo "furb ${NEW%-*} stands here already, and it is the one of this release"
   elif [ -n "$before" ]; then
     "$before/furb" restart > /dev/null 2>&1 || "$LINK" restart > /dev/null 2>&1 || :  # what runs goes on in the newer one. For an agent of furb the one that runs alone reaches its daemon
     used=$({ ls -l /proc/[0-9]*/exe || :; /usr/sbin/lsof -c furb -a -d txt -Fn || :; } 2> /dev/null)  # another home's daemon needs them

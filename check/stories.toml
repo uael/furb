@@ -3945,6 +3945,7 @@ read No name has a blank in it'''
 install = '''product | One command installs it from a release on a Mac or on Linux and says what changed, and one more word takes all of it away
 $/120 FURB_PLAYED=$(command -v furb) sh $R/release/try.sh
 see a newer one says what changed
+see a power cut leaves no empty furb
 see his sessions stay, and nothing else
 see nothing of furb is left'''
 screen = '''client window 1 | The first screen shows what furb can do, the first useful thing, and the logo as a body of dots through which a light goes. It turns again every ten seconds and at once by a press, a low window has a small one or none, and with no motion it rests. All of it stays while he writes, until he sends

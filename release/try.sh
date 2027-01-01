@@ -29,6 +29,8 @@ elif [ "$(sw_vers -productVersion | cut -d. -f1)" -lt 26 ]; then app="The app ne
 else app="it is whole"; fi  # APP=false is a release that brings none
 wants "sh $at/new/install.sh; ls ~/Applications && codesign -v --strict ~/Applications/*.app && echo it is whole" "$app" "the app is right"
 wants "sh $at/new/old.sh; sh $at/new/install.sh" "stands here already" "an older one changes nothing, nor does the same one again"
+printf '#!/bin/sh\ncd ~/.local/share/furb; [ -s .new.*/furb/furb ] && [ ! -s "$(readlink ~/.local/bin/furb)" ] && : > ~/laid' > "$at/kit/sync"; chmod +x "$at/kit/sync"
+wants ". ~/.profile; furb restart; find ~/.local/share/furb -type f -exec cp /dev/null {} \;; PATH=$at/kit:\$PATH sh $at/new/install.sh; rm ~/laid && furb run one 'print(kept + 3)'" 44 "a power cut leaves no empty furb behind a name, and the same line mends one"
 wants "sh $at/new/bad.sh; . ~/.profile; furb --version" "thrown away and nothing changed" "an archive that is not the one of the release is refused"
 wants ". ~/.profile; furb begin 'a {b}' && furb run 'a {b}' 'bash(\"sleep 99\"); await bash(\"sleep 1\")'; sh $at/new/install.sh --remove 2>&1 | sed -n 's/^  a {b}:  //p' | sh && PATH=$at/kit:\$PATH sh $at/new/install.sh --remove && ! grep installer ~/.profile && echo it is clean" "it is clean" "it stays while a session has a command at work, goes by what it says then, and ~/.profile names it no more"
 [ -n "$(ls "$at/h/.furb/home/sessions")" ] && [ ! -e "$at/h/.local/share/furb" ] && [ ! -e "$at/h/Applications/furb.app" ] && echo "holds: his sessions stay, and nothing else"
