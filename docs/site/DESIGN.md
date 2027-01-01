@@ -61,7 +61,7 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 `inks()` in `crates/furb-client/widgets/widgets.py` holds them, and a person can take another theme. Violet is furb and the place where one stands, since lime, the color of the website, looks yellow on a black terminal. The greys have a tint of violet. Code has soft inks of one strength. What was added is teal beside the red of what went. Coral stays out: beside removed lines it reads as a fault.
 
-A default is laid beside the theme that its person uses, on one real session, on dark and light paper, before readers who do not know which is ours. `check/hands.py` refuses colors whose mark has no line here:
+New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
 - `ce734e58`: the person who works in it saw the lime of 16 to 0 votes in his own terminal and took this violet again, 1 January 2027
 
