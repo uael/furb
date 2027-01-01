@@ -408,7 +408,7 @@ def names_all_work(h):
   for n, said in enumerate(("make", "wc -c docs/*"), 1): h.ends(h.begin("bash", said, by=one, line=n), "128533 total")
   h.ends(one).shows("Ran make", no=["128533", "itself", "asked"])
 
-@law((Parts, 'asks_ or '), (Parts, 'column(asks_, said_, middle_', 'asks_), paged(column(said_, middle_'), (Input, ' keys.on = ""\n  turns_to(key_)', " pass"))
+@law((Parts, 'asks_ or '), (Parts, 'column(asks_, said_, middle_', 'asks_), loose(column(said_, middle_'), (Input, ' keys.on = ""\n  turns_to(key_)', " pass"))
 def in_a_row(hand):
   """While a list has the page a question is one row over it, and a press there brings its card."""
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
@@ -2058,7 +2058,7 @@ def slim_rows(hand):
   """In a narrow window what a row of a list says stands below its name, whole, so in the last row too, and in each row of a table once one has no room."""
   settled(hand, setting("best", "Choose the best answer for me", "text", "if alone or 20 points ahead"), wide=50).sees("best answer for me\n", "if alone or 20 points ahead\n")
   h = hand(wide=50, high=28).sends("/help"); h.sees("shift+enter\n").key("end").sees("Running work continues\n")
-  hand(wide=40).sends("/model").sees("low medium high max")
+  hand(wide=46).sends("/model").sees("low medium high max")
   hand(wide=40).says("Hi", "@ada").says("Yes").stands("kid").stands("far").knows(1).sees("main     3 sessions   0%")
   hand(wide=48).says("Hi", "@ada").says("Yes").key("up").sees("  nothing sent yet")
 

@@ -4546,7 +4546,7 @@ open
 key ctrl+y
 send print(70 * 70)
 see 4900
-size 70x55
+size 66x55
 send names = dict(first="which name should it take", second="and which place has it"); print(len(names), "names are here")
 see 2 names are here
 see second="and which place has it"
@@ -4760,7 +4760,7 @@ type /begin
 see /new'''
 chips = '''client window 2 | What he names keeps its sign and its color until it is sent and after, a file with a blank is one thing, and files that he drops become a chip each
 $ echo a > 'the plan.md'
-open 60x30
+open 56x30
 type @a.p
 see a.py
 key tab
@@ -4775,7 +4775,7 @@ see a.py
 key tab
 see ≡the plan.md and ≡a.py
 type  and then tell me what it leaves out of all that we said before today
-size 60x10
+size 56x10
 see said before today
 gone more rows'''
 order = '''engine 2 | The model gets words, files and images in the order in which he put them

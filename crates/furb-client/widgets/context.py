@@ -247,7 +247,7 @@ class Context(Page):
   def folded(self): return not (breadth() or me.parts or self.kind or self.sought or self.whole or self.past or self.part is not None)  # a narrow page says first how full it is, and no text
   def items(self):
     those, alone_, made_ = self.those(), self.part is not None, []
-    if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.tab}{self.kind}", lambda wide=within() - 2: box(column(*self.says(wide), *panel(wide, True), "", *self.largest(wide) * (self.kind != "Files")), edge="none", left=2)))
+    if not breadth() and not me.parts and not alone_: made_.append((f"panel {reads.tab}{self.kind}", lambda wide=within() - 5: box(column(*self.says(wide), *panel(wide, True), "", *self.largest(wide) * (self.kind != "Files")), edge="none", left=2, inset=2)))
     if self.folded(): return made_
     if (self.kind == "Files" or me.parts) and not alone_: return made_ + [(f"file {p.at}", lambda p=p: self.head_of(p)) for p in those]
     for p in those[-8:]: said_of(p)  # the end is here before he goes there
@@ -289,12 +289,12 @@ class Context(Page):
     those = self.those()
     name = those[0].title if self.part is not None and those else self.kind or "Everything"
     left = [("Context", "bold")] if self.folded() else [(name, "bold"), (f" of {view.talk.name}" * bool(view.talk.name) * (me.width >= 100), "dim"), (f"  {hours_of(self.past)}" if self.past else "", "warn"), (f"  {many(len(those), 'part')}  {size(sum(p.tokens for p in those))} tokens", "dim")]
-    return headed(left, self.writes_in(self.sought, hint="type to find", grow=True), within()) if self.finds else text(*left, right=way_out(), left=2, cut=True)
+    return headed(left, self.writes_in(self.sought, hint="type to find", grow=True), within() - edge()) if self.finds else text(*left, right=way_out(), left=2, cut=True)
   def body(self): return [draws_() for _, draws_ in self.items()]  # for an app, which scrolls by itself
   def tall(self, n): return me.laid.get(self.shown[n][0])
   def draw(self):
     self.shown = those = self.items()
-    if not those: return column(self.head(), "", text(("searching" if self.waits else f"no matches for “{self.sought}”" if self.sought else "Nothing yet. It fills with the first reply.", "dim"), left=2), grow=True)
+    if not those: return column(paged(self.head()), "", text(("searching" if self.waits else f"no matches for “{self.sought}”" if self.sought else "Nothing yet. It fills with the first reply.", "dim"), left=2), grow=True)
     self.at = min(self.at, len(those) - 1)
     self.moves(0)
     made_, high, n = [], -self.hid, self.at

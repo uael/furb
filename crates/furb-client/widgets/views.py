@@ -302,7 +302,7 @@ class Model(Finds):
       heads = [*dict.fromkeys(map(of_, those))]
       those.sort(key=lambda m: (bool(m.get("why")), heads.index(of_(m)), m["name"] != now[0], m["name"].count("/")))
     called = lambda m: m.get("called") or (m["name"] if self.sought.strip() or m.get("why") else m["name"].partition("/")[2] or m["name"])
-    room_, made, group, shared, slim = within() - 4, [], None, [], is_slim()  # shared: what is true of all models of a group stands at its head alone
+    room_, made, group, shared, slim = within() - 8, [], None, [], is_slim()  # shared: what is true of all models of a group stands at its head alone
     at = self.at if self.at in [m["name"] for m in those] else those[0]["name"] if those else ""
     broad = min(max([n for m in those if (n := len(m["name"])) <= 24] or [22]) + 2, room_ * 3 // 5)
     for m in those:
@@ -514,7 +514,7 @@ class Palette(Finds):
       got[-1].lit = {*places_of(said, got[-1].name)}
     return self.drawn_rows(got)
   def drawn_rows(self, those):
-    room_, made, group = within() - 4, [], None
+    room_, made, group = within() - 8, [], None
     slashes = 0 if is_slim() else min(15, max((len(each.slash) for each in those), default=0) + 2)
     for each in those:
       if each.group != group: group = each.group; made.append(item("", (group, "warn" if group == "Waits for you" else "dim")))

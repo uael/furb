@@ -83,7 +83,7 @@ def screen(below):
   me.above = 0 if fresh() or me.height < 40 else min(max(4, me.laid.get(sight.last, 0)) + 1, me.height // 4)  # his newest block stays above
   whole_ = next((v for v in [*reversed(those), *[one(v.was) for v in those if v.floats]] if v and v.room), None)
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
-  asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [paged(show("list"), lift=True), show("input")]
+  asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [loose(show("list"), lift=True), show("input")]
   lies_ = whole_ and whole_.over
   told_, last_ = [*stays_, *fresh_ * (not lies_)], [plate(column(*fresh_), soft=False)] if lies_ and fresh_ else air
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
@@ -100,9 +100,9 @@ def screen(below):
   if not middle_ and is_first(): return opening(over_, [*told_, *last_ * bool(lies_)], floats)
   far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
   sight.over = column("", said_) if said_ and not middle_ else None
-  drawn = lambda card, over_=over_(): [far(paged(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
-  made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else paged(said_, lift=True)], "views": drawn(False), "card": drawn(True),
-    "input": [paged(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else show("foot")]}
+  drawn = lambda card, over_=over_(): [far(loose(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
+  made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else loose(said_, lift=True)], "views": drawn(False), "card": drawn(True),
+    "input": [loose(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else show("foot")]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")
 def _(below):
