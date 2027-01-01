@@ -424,10 +424,10 @@ def main():
   own, tries, before, lost, heard, soonest = [*ways([ask["model"], *settings["fallback"]], settings)], 0, None, "", "", 10
   if isinstance(back, list) and back not in ask["history"]: stops, back = 0, None  # the past was cut
   tells("")  # before what costs, since furb begins one with no line anew for ever
-  if (at := afar.near(ask["model"])) and not (why := afar.relay(ask, at, named_in(turns(ask["history"])), lambda: any(way.account.ready(way.name, 60) for way in own))): return  # of a model that only another one has, `own` holds the fallbacks alone
-  if at: tells("your fallback goes on. " + why, turn=True)
+  lent, spare = lambda: afar.near(ask["model"], settings.get("machines") or ()), lambda: any(way.account.ready(way.name, 60) for way in own)  # of a model that only another machine has, `own` holds the fallbacks alone
   all_ = stops > 1 and own and instead(ask, own[0]) or own
   while True:
+    if (at := lent()) and afar.relay(ask, at, named_in(turns(ask["history"])), spare, tells): return
     way, soonest = pick(all_, settings, ask, soonest) or pick(own, settings, ask, soonest), 60
     if not way:
       # With no `until` he has to act, so his command stands first
@@ -439,7 +439,7 @@ def main():
         his, why = "" if end in ends else helps(one.account, why), re.split("[.,] /login", why)[0]
         whys.setdefault(why + (", " + his if his and ends else ""), {})[one.account.name], does = 1, does or his + ". "
       why = "; ".join(so(why, *names) for why, names in whys.items()) or ("/login. No account" if named(ask["model"])[1] else "/kits. No kit that is on") + " answers for " + ask["model"]
-      wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or any(one.account.ready(one.name, 60) for one in own), **{"down": round(min(ends) / 600) * 600} if ends else {})
+      wait(why + ". Go on now by /model" if ends else does + why, min(ends, default=None), lambda: till() != were or lent() or spare(), **{"down": round(min(ends) / 600) * 600} if ends else {})
       lost = ""
       continue
     program, t = Program("# %s gives this one reply, since %s was stopped twice: %s\n" % (way.model, ask["model"], why) if stops > 1 and way.rank and not isinstance(back, list) else ""), Try(ask, way)
@@ -487,7 +487,7 @@ def main():
     known = load(path)
     since = known["since"] if time.time() - known.get("last", 0) < 900 else t.since  # one for all that this host leaves alone
     tidy(lambda: save(path, {"since": since, "last": time.time()}))
-    if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() > until or here() != t.at, down=round(since))
+    if here() == t.at: wait("%s (since %s)" % (gone, CLOCK(since)), until, lambda: time.time() > until or here() != t.at, down=round(since), gone=True)
     if here() != t.at: tells("")
 
 

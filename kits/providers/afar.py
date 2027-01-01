@@ -4,6 +4,7 @@ from common import HOME, load, publishes, save, say, stands
 
 WAY = os.path.join(os.path.dirname(HOME), "ports", "providers")  # what `furb carries MACHINE "port providers"` runs there
 KEPT = os.path.join(HOME, "afar.json")
+FULL = [0]  # until when the machines that this reply asks are at their limit
 
 
 def offers(settings, told, machines):
@@ -12,7 +13,7 @@ def offers(settings, told, machines):
     for one in WAY, KEPT:
       with contextlib.suppress(FileNotFoundError): os.remove(one)
     return
-  mine = {name: one for name, one in told["models"].items() if name.partition("/")[0] not in machines}
+  mine = {name: one for name, one in told["models"].items() if name.partition("/")[0] not in machines and name not in load(stands("near"))}
   first = next((one for one in [told["first"]] if one and {one, one.rpartition("/")[0]} & mine.keys()), None)
   save(KEPT, {"settings": dict(settings, machines=[]), "told": dict(told, models=mine, first=first, names={"cheap": first} if first else {})})  # no request and no default goes on to a third one
   publishes(WAY, "afar", "PATH=%s " % shlex.quote(os.environ["PATH"]))
@@ -32,9 +33,6 @@ def serve(main):
       os._exit(0)
     threading.Thread(target=gone, daemon=True).start()
     main()
-
-
-def theirs(at): return load(stands("far", at))
 
 
 def offered(): return load(KEPT).get("told", {})
@@ -59,13 +57,13 @@ def adds(machines, told):
   return first
 
 
-def near(model):
-  """The machines that answer it, whatever its effort."""
-  return next((at for name, at in load(stands("near")).items() if model == name or model.startswith(name + "/")), [])
+def near(model, machines):
+  """Those of these machines that answer it now, whatever its effort."""
+  return [one for name, at in load(stands("near")).items() if (model + "/").startswith(name + "/") for one in at if one in machines and FULL[0] < time.time()]
 
 
-def relay(ask, machines, named, spare):
-  """One reply by another machine. While none answers it waits, and once words came it never asks twice. With a `spare` of this one it gives back why that one goes on."""
+def relay(ask, machines, named, spare, tells):
+  """One reply by another machine, or nothing at its limit, where a `spare` here goes on. While none answers it waits, and once words came it never asks twice."""
   images = {}
   for name in named:
     with contextlib.suppress(OSError), open(os.path.join(ask["images"], name), "rb") as file: images[name] = base64.b64encode(file.read()).decode()
@@ -82,16 +80,16 @@ def relay(ask, machines, named, spare):
           except ValueError: continue
           if "used" in one: one["used"]["by"] += " on " + at
           if one.get("waits"): one["waits"] = "%s: %s" % (at, one["waits"])
-          if one.get("waits") and not (spoke or "turn" in one) and spare():
+          host = one.pop("gone", False)  # one that is down there is waited for, as from here
+          if one.get("waits") and not (host or spoke or "turn" in one) and spare():
             link.kill()
-            return one["waits"]
+            FULL[0] = one.get("until") or 9e9
+            return tells("your fallback goes on. " + one["waits"], turn=True)
           spoke, done = spoke or "text" in one, done or "done" in one
           say(**one)  # behind `done` that one keeps the cache warm, until furb stops this
         link.kill()
-      if done: return
-      if spoke: return say(done="cut: the link to %s broke off" % at)
-    why = "%s doesn't answer, and its account has %s" % (" and ".join(machines), ask["model"])
-    if spare(): return why
-    say(waits=why, until=None)
-    if not os.path.exists("ask.json"): return
+      if done: return True
+      if spoke: return say(done="cut: the link to %s broke off" % at) or True
+    say(waits="%s doesn't answer, and its account has %s" % (" and ".join(machines), ask["model"]), until=None)
+    if not os.path.exists("ask.json"): return True
     time.sleep(min(60, 2 ** tries))

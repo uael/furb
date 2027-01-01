@@ -799,9 +799,10 @@ for line in sys.stdin if sys.argv[1] == "link" else ():
 @play("desk")
 def afar(world):
   """A machine with no account is answered by those of another one: its models are listed, a request runs there and no key or sign-in comes along. While that one sleeps it says so and goes on by itself, and at a limit the next account there answers."""
-  mac, pc = world(a="", b=""), world()
+  mac, pc, spare = world(a="", b=""), world(), world(a="")
   mac.settings.update(machines=["my"])
   save(mac.at + "/home/providers/lists/my.json", {"q": {}})
+  save(mac.at + "/home/providers/far/my.json", {"models": {"desk/z": {"by": "z"}}})
   mac.runs("models")
   pc.puts("furb", '''#!%s
 import json, os, subprocess, sys
@@ -816,9 +817,9 @@ for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "k
 ''' % (sys.executable, mac.at))
   os.chmod(pc.at + "/furb", 0o700)
   pc.env["FURB"] = pc.at + "/furb"
-  pc.settings.update(machines=["mac"])
+  pc.settings.update(machines=["mac"], fallback=["local/m"], accounts=[], ports=[int(spare.url.rpartition(":")[2])])
   told = pc.runs("models")[-1]["models"]
-  holds(told.get("desk/m", {}).get("by") == "a on mac" and "my/q" not in told, told)
+  holds(told.get("desk/m", {}).get("by") == "a on mac" and not {"my/q", "desk/z"} & told.keys(), told)
   one = pc.done(model="desk/m")
   holds(one.by == "a" and one.last("used")["by"].endswith(" on mac") and len(mac.asked("a")) == 1, one.rows)
   keys = [name for folder, _, files in os.walk(pc.at) for name in files if name in ("a", "a.key", "b.key")]
@@ -836,10 +837,16 @@ for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "k
   one = pc.done(model="desk/m")
   holds(one.by == "b" and one.last("used")["by"].startswith("b"), one.rows)
   mac.knows("b", full={"all": time.time() + 3600}, tried=time.time())
-  spare = world(a="")
-  pc.settings.update(fallback=["local/m"], accounts=[], ports=[int(spare.url.rpartition(":")[2])])
   pc.done(model="desk/m")
   holds(len(spare.asked()) == 1, "at the limit of that machine its fallback here sits idle")
+  for name in "a", "b": mac.knows(name, full={"all": time.time() + 3}, tried=time.time())
+  pc.settings.update(ports=[1])
+  one = pc.done(model="desk/m")
+  holds(one.last("used")["by"].endswith(" on mac"), "a closed fallback holds the reply back:", one.rows)
+  for one in mac.settings["accounts"]: one["url"] = "http://127.0.0.1:1"
+  mac.runs("models")
+  pc.settings.update(ports=[int(spare.url.rpartition(":")[2])])
+  holds("mac: " == pc.ask(model="desk/m").comes("waits").until(lambda one: one.waits).waits[:5], "a host that is down there is no limit")
 
 
 @play("desk")
@@ -1211,7 +1218,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "by_messages": [("in t.marks()", "in t.marks()[:-1]"), ('t.effort and "thought" not in t.without', "t.effort")],
   },
   "afar.py": {
-    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return"), ('and spare():\n            link.kill()', 'and 0:\n            link.kill()')],
+    "afar.desk": [('one["used"]["by"] += " on " + at', "pass"), ("if spoke: return", "if 0: return"), ("    time.sleep(min(60, 2 ** tries))", "    return True"), ("    time.sleep(min(60, 2 ** tries))", "    if spare(): return\n    time.sleep(min(60, 2 ** tries))"), (' and name not in load(stands("near"))', ""), ("not (host or", "not ("), ('and spare():\n            link.kill()', 'and 0:\n            link.kill()')],
   },
   "openai.py": {
     "keyed_port": [('["%s: %s" % one for one in heads(port).items()] + ', ""), ("  try: got(\"http:", "  gone()\n  try: got(\"http:"), ('found[port] = {"": {"url": url, "reads": None}}', "pass"), ("return found and unlocked(found, at)", "return {}")],
