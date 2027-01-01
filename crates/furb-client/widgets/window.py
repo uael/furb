@@ -1698,7 +1698,7 @@ def hears(said):
       if x == view.id and x in [w.get("in") for w in on_way("remove")]: view.id, view.talk, me.begins = "", Talk(""), None; view.was and goes_to(view.was.pop().id, back=True) or asks_all()
       elif x == view.id: stands[x] = {**view.talk.state, "does": "ended", "gone": True, "since": me.now, "runs": [], "asks": [], "held": []}; view.talk.stand(stands[x])  # somebody else did it, so what he reads and writes here stays until he goes
     case "faults": me.faults, me.stopped = x, next((w | {"at": (me.stopped or {}).get("at", me.now)} for w in x if w["stops"] and w["why"]), None)
-    case "notice" if not (x == in_view().get("why") and unreached(in_view())): notice(x, "warn", 30)  # else its card says it
+    case "notice" if x not in [unreached(in_view()) and in_view()["why"], *[w["says"] for w in me.faults]]: notice(x, "warn", 30, x.partition(":")[0])  # else its card or a row that stays says it
     case "kept" if s := sent.get(x["key"]):
       s.got, s.row = True, x["row"] and x["row"] + (s.line["do"] == "run")  # the row before it asks for his program, and no window gets it
       if s.line["do"] != "run" and (s.line["do"] not in ("say", "ask") or not (t := talks.get(s.line.get("in"))) or s.row and s.row in t.here): answered(x["key"], None)  # a run is given once more at its end, with what it printed
@@ -1729,6 +1729,7 @@ def lists(those):
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
     if x["id"] not in talks and asks_him(stands[x["id"]]): follows(x["id"], 0)
+    if not unreached(s := stands[x["id"]]): is_past(f"no furb answers at {s.get('at')}")
 def links():
   """The link stands: follow each session after its last row here, and say again what has no answer."""
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * (knows('does') in ('works', 'waits') or any(a.kind not in PROGRAMS and str(*a.words[:1])[:1] != '@' for a in running()))}. What stopped it: {me.why}", "dim", 20)

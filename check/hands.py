@@ -1268,7 +1268,7 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ' if not (x == in_view().get("why") and unreached(in_view()))'), (Side, ' or unreached(why_) else', ' else'), (Side, ' and not unreached(s)  # what', '  # what'), (Stops, ' if held_back(s) and not unreached(s)', ' if held_back(s)'), (Stops, 'raw_ = why', 'pass'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+@law((Window, 's.get("why", "").endswith("furb tries again by itself")', "0"), (Window, ', x.partition(":")[0])'), (Window, ', *[w["says"] for w in me.faults]]', ']'), (Window, 'if not unreached(s := stands[x["id"]])', 'if 0'), (Window, 'unreached(in_view()) and in_view()["why"], *', '*'), (Side, ' or unreached(why_) else', ' else'), (Side, ' and not unreached(s)  # what', '  # what'), (Stops, ' if held_back(s) and not unreached(s)', ' if held_back(s)'), (Stops, 'raw_ = why', 'pass'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (Rests, '(s.get("until") or 0)', 's["until"]'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
   lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"; why = lost("it does not answer: [Errno 60] Operation timed out")
@@ -1276,7 +1276,8 @@ def far_asleep(h):
   h.told(notice=why); h.rest(1)
   h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck"]).press("See what happened").sees("Errno 60")
   h.sessions["far"]["why"] = lost("/remote is off there"); h.knows(1).sees("mini is out of reach", "/remote is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
-  h.key("esc"); h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
+  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); all_ = [{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]; h.told(faults=all_); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); h.sessions["far"].update(does="idle", why=""); h.knows(1).rest(1).sees(no=["no furb answers"]); h.sessions["far"].update(does="halted", why=lost("it does not answer: timed out")); h.knows(1).goes("far")
+  h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
 
 @law((Window, 'do("send", led(line))', 'do("send", line)'), (Window, 'do("send", led(s.line))', 'do("send", s.line)'), (Window, '[led(s.line) for', '[s.line for'), (Window, 'do("session", whole_id(id))', 'do("session", id)'), (Window, "if at: ats[id]", "if 0: ats[id]"), (Window, 'x["name"], whole_id(x["id"]))', 'x["name"])'))
 def waits_by_machine(hand):
