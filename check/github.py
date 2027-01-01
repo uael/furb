@@ -84,7 +84,8 @@ def begins(said, tree, head):
   finally: ran("git", "push", "-q", AT, "--delete", branch, fails=True)  # its run goes on by the commit
   try: reds.ends(run)
   except BaseException: ran("gh", "run", "cancel", run, "-R", REPO, fails=True); raise  # who waited for it is gone, and its machines are for others
-  if claims := ran("git", "ls-remote", AT, f"refs/claims/push-{branch}-*").split()[1::2]: ran("git", "push", "-q", AT, "--delete", *claims)
+  # a trial that was ended took none of its own away, so each other one does after a day
+  if claims := [one for one in ran("git", "ls-remote", AT, "refs/claims/push-trial-*").split()[1::2] if branch in one or int(re.search(r"-(\d{19})-", one)[1]) < time.time_ns() - 864e11]: ran("git", "push", "-q", AT, "--delete", *claims)
   return run
 
 def again(*those):
