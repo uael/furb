@@ -30,8 +30,8 @@ Load `window` and `design-window` before the look of the window, and `window-jud
 
 ## What shows that you do it well
 
-He looks at any two things of furb side by side, such as the window and the website, and sees one maker. The window in the theme Iris is where the brand comes from: its values stand in `inks()` of `crates/furb-client/widgets/widgets.py` alone, and the site takes them from there as it is built, by `docs/site/colors.py`.
+He looks at any two things of furb side by side, such as the window and the website, and sees one maker. The brand is designed first, from what the best products of the day do, and the window and the site follow it, never the other way around. Its values have one home, today `inks()` of `crates/furb-client/widgets/widgets.py`, out of which `docs/site/colors.py` builds the site.
 
 ## Only with a yes of the person
 
-Another logo, or another theme than Iris as the first one. He chose both.
+Another logo. He chose it.
