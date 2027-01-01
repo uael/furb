@@ -6155,7 +6155,7 @@ sent Hi
 $ printf '\n[kits.questions]\nlead = "20\n' >> $TOML
 window 1
 see A setting isn't used
-see h/furb.toml, line 6
+see h/furb.toml, line 8
 sent Still there?
 gone log in'''
 torn = '''core | A file of settings that is torn for a moment still says what it did before, also over a start of the daemon, and one line tells him so
