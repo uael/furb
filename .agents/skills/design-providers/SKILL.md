@@ -57,4 +57,4 @@ A provider says what a reply read as soon as the model tells it, so a reply that
 ends it (88). What it had put out by then stays at what the provider last said: Claude tells it at the end alone. Refused: to guess it from the
 length of the text (45), since the thinking stands in no text.
 
-- Where a reply is the call of a tool, only what the program gave is its result. What a person says and what somebody asks follow as a message of the user (95): a model takes a result as data, and gpt-6-luna went on as before in 8 of 8 tries when a person changed the plan there, and followed him in 7 of 8 behind it.
+**No model is shown a tool, of any maker: a reply is a program as plain text**, by the word of a person. Results and what people say share one message, and each line names who said it. Refused: one forced call that carries the program (0, his word), though gpt-6-luna followed a changed plan less with its result as data.

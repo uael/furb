@@ -281,12 +281,6 @@ def stream(t, url, body, heads, told=lambda headers: None):
       if line.startswith(b"data:"): yield line[5:].strip()
 
 
-def parted(read):
-  """What a model reads, as what its program gave, and what somebody said, since these models take a result as data."""
-  data = [row for row in read if re.fullmatch(r"(?:reply|run|bash|read|write|kit|look|furb)\d+|first\S*|turn|past|kit .*", row[0])]
-  return data, [row for row in read if row not in data]
-
-
 def serves(port, by):
   from socketserver import ThreadingTCPServer  # HTTPServer asks DNS for the name of this machine: 30 s on a Mac that has none
   return type("Door", (ThreadingTCPServer,), {"allow_reuse_address": True, "daemon_threads": True})(("127.0.0.1", port), by)

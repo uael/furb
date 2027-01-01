@@ -5,7 +5,7 @@ check.py home a="SCRIPT" b=    puts such accounts of check/maker into $FURB_HOME
 
 A script has a line for each reply of its account, and with none left it writes say("NAME"). Behind `home` in a story `\n` ends a reply and `\\n` a line of its program. A statement runs only once the next line begins,
 so what has to have run before a cut stands above one more line and a pause: `text await bash("echo x >> ran")\\none = 1\\n | pause 1 | cut`. The steps of a reply stand between ` | `:
-  text CODE, thinks WORDS, words WORDS (beside a call), pause 2, told (how much is used), limit SECONDS [of that model alone], status 503 WORDS (000: nobody answers), refused, cut, torn, stray (a line that is no event)"""
+  text CODE, thinks WORDS, pause 2, told (how much is used), limit SECONDS [of that model alone], status 503 WORDS (000: nobody answers), refused, cut, torn, stray (a line that is no event)"""
 import ast, base64, concurrent.futures, contextlib, fcntl, http.server, itertools, json, os, re, shutil, signal, subprocess, sys, tempfile, threading, time, urllib.parse
 sys.dont_write_bytecode = True
 KIT = os.path.dirname(os.path.abspath(__file__))
@@ -33,9 +33,8 @@ def texts(said):
   """Each text of the past in a request, however its maker lays it. A thought is none."""
   for one in said if isinstance(said, list) else [said]:
     for key, value in one.items() if isinstance(one, dict) and one.get("role") != "system" else ():
-      if key == "arguments": yield json.loads(value)["program"]
-      elif key in ("text", "wrote", "content", "input", "output") and isinstance(value, str): yield value
-      elif key in ("messages", "input", "content", "output", "tool_calls", "function"): yield from texts(value)
+      if key in ("text", "wrote", "content") and isinstance(value, str): yield value
+      elif key in ("messages", "input", "content"): yield from texts(value)
 
 
 def prose(said):
@@ -85,7 +84,6 @@ def replies(maker, *asked):
 
 
 class Service(http.server.BaseHTTPRequestHandler):
-  raw = ""
   def log_message(self, *_): pass
   def handle(self):
     with contextlib.suppress(ConnectionError): super().handle()
@@ -108,10 +106,11 @@ class Service(http.server.BaseHTTPRequestHandler):
     if self.path[-6:] != "/token":
       if {"/v1/responses": "session_id", "/v1/messages": "anthropic-version"}.get(self.path, "Host") not in self.headers: return self.gives(404, None)  # the cache of the first needs it
       self.body, plays, who = json.loads(self.body), self.plays, self.headers["chatgpt-account-id"]
+      if "tools" in self.body or "tool_choice" in self.body: return self.gives(400, {"error": {"message": "no model is shown a tool"}})
       if next(one.get("role") for one in self.body.get("input") or self.body["messages"] if one.get("role") not in ("system", "developer")) != "user": return self.gives(400, {"error": {"message": "the first message has to be one of the user"}})
       if self.path[-10:] == "/responses": self.__class__ = ChatGPT
       if self.path[-9:] == "/messages": self.__class__ = Claude
-      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], [{"role": "system", "content": self.body.get("system")}] + (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort") or self.body.get("output_config"), self.body.get("tools") or self.body.get("thinking")], self.body["model"])
+      return replies(self, plays, who or (self.headers["Authorization"] or "Bearer a")[7:], [{"role": "system", "content": self.body.get("system")}] + (self.body.get("input") or self.body["messages"]) + [self.body.get("reasoning") or self.body.get("reasoning_effort") or self.body.get("output_config"), self.body.get("thinking")], self.body["model"])
     if self.path != "/oauth/token":
       asks = dict(urllib.parse.parse_qsl(self.body.decode()))
       with open(self.plays + "/traded", "a") as file: file.write(json.dumps(asks) + "\n")
@@ -124,7 +123,6 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.wfile.write(b"data: %s\n\n" % json.dumps(event).encode())
     self.wfile.flush()
   def delta(self, delta, why=None): self.tell(model=self.body["model"], choices=[{"delta": delta, "finish_reason": why}])
-  def call(self, piece): self.delta({"tool_calls": [{"index": 0, "id": "c1", "function": {"arguments": piece}}]})
   def limit(self, end, _): self.gives(429, {"error": {"type": "usage_limit_reached", "message": "The usage limit has been reached", "resets_at": end}})
   def breaks(self, why): self.tell(type="error", error={"message": why})  # inside the answer, which has begun
   def status(self, code, why): code and self.gives(code, {"error": {"message": why}})
@@ -132,12 +130,7 @@ class Service(http.server.BaseHTTPRequestHandler):
     self.used = read, new
     self.send_response(200)
     self.end_headers()
-  def text(self, words):
-    if not self.body.get("tools"): return self.words(words)
-    piece = '{"program": "' * (not self.raw) + json.dumps(words)[1:-1]
-    self.raw += piece
-    for at in range(0, len(piece), 3): self.call(piece[at:at + 3])  # an escape comes in two parts
-  def words(self, words): self.delta({"content": words})
+  def text(self, words): self.delta({"content": words})
   def thinks(self, words): self.delta({"reasoning_details": [{"type": "reasoning.text", "index": 0, "text": words, "signature": "s"}]})
   def aloud(self, words): self.delta({"reasoning_content": words})
   def told(self, _): pass
@@ -145,7 +138,6 @@ class Service(http.server.BaseHTTPRequestHandler):
   def stray(self, _): self.wfile.write(b": still here\n\ndata: [DONE]\n\n")
   def refused(self, _): self.delta({}, "content_filter")
   def end(self, _):
-    if self.raw: self.call('"}')
     self.delta({}, "stop")
     self.tell(usage={"prompt_tokens": sum(self.used), "prompt_tokens_details": {"cached_tokens": self.used[0]}, "completion_tokens": 9})
 
@@ -154,8 +146,7 @@ class ChatGPT(Service):
   def begins(self, *used):
     super().begins(*used)
     self.tell(type="response.created", response={"model": self.body["model"]})
-  def text(self, words): self.tell(type="response.custom_tool_call_input.delta", delta=words)
-  def words(self, words): self.tell(type="response.output_text.delta", delta=words)
+  def text(self, words): self.tell(type="response.output_text.delta", delta=words)
   def thinks(self, words): self.tell(type="response.output_item.done", item={"type": "reasoning", "summary": [], "encrypted_content": words})
   def refused(self, _): self.tell(type="response.failed", response={"error": {"code": "cyber_policy", "message": "stopped"}})
   def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0], "cache_write_tokens": self.used[1] * (self.path == "/v1/responses")}, "output_tokens": 9}})
@@ -836,18 +827,15 @@ for line in sys.stdin: print(json.dumps({"given": {"value": {"keys": [{"key": "k
 
 @play("desk")
 def local(world):
-  """A model of this machine is found by itself, also once its server comes back, and goes with it. One that takes no effort, image or tool is asked at once without it, and words are the program when no call comes."""
+  """A model of this machine is found by itself, also once its server comes back, and goes with it. One that takes no effort or image is asked at once without it, and no model is shown a tool."""
   w = world(a="")
   holds(w.done(model="local/m", accounts=[], ports=[int(w.url.rpartition(":")[2])]).by == "a")
   holds("(since" in w.ask(model="local/m", accounts=[], ports=[1]).comes("waits").waits)
   w.settings.update(accounts=[], ports=[1])
   holds("m" in load(w.at + "/home/providers/lists/local.json") and not w.runs("models")[-1]["models"], "a server that stopped still offers its models")
-  w = world(a="status 400 reasoning_effort is not supported\nstatus 400 tool use is not supported\nwords y = 2\\n\ncall {\"code\": \"z = 3\"}\ncall q = 4\ncall {\"path\": 1}\nthinks hm\nthinks hm\nthinks hm")
+  w = world(a="status 400 reasoning_effort is not supported\ntext y = 2\\n")
   one = w.done(model="desk/m/high")
-  holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 3, one.rows)
-  for its in "z = 3", "q = 4": holds(w.done().text.strip() == its, "a program under another key, or as no JSON, is lost")
-  for _ in "ab": holds("missing" in w.done().text, "it hears nothing")
-  holds(len(w.asked()) == 9, "an empty call is not asked once more at once")
+  holds(one.text == "y = 2\n" and not one.waits and len(w.asked()) == 2, one.rows)
   w.settings["accounts"][0]["url"] += "/x"
   holds("/v1/x answers: " in w.ask().comes("waits").waits, "no address")
 
@@ -880,7 +868,7 @@ def goes_on_without(w, model):
 @play("openai")
 def by_responses(world):
   """By a key of OpenAI a model thinks with its effort. Who may read no thought goes on without that, and an older model by Chat Completions."""
-  w = world(a="status 400 You must be verified to generate reasoning summaries\ntext x\\n\nstatus 400 No custom tools\ntext y\\n\nstatus 400 Flagged by our usage policy\n")
+  w = world(a="status 400 You must be verified to generate reasoning summaries\ntext x\\n\nstatus 400 Unsupported parameter: store\ntext y\\n\nstatus 400 Flagged by our usage policy\n")
   goes_on_without(w, "openai/gpt-6-luna")
   w.ask().done("refused")
   asked, used, whole = [one["body"] for one in w.asked()], w.replies[0].last("used"), {"summary": "auto", "effort": "high"}
@@ -1199,7 +1187,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
-    "by_responses": [('"marks" not in t.without', "False")],
+    "by_responses": [('"marks" not in t.without', "False"), ('"input": said, "store": False', '"input": said, "tools": [1], "store": False')],
   },
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],
@@ -1215,7 +1203,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "key_of_another": [("name == service and ", ""), ("(401, 403): raise", "(): raise")],
     "login": [(r"[^$\s]+", ".*"), ('"code", 0) not in (404, 405)', '"code", 0)'), ('if service == "local" and not given.get("url")', "if False")],
     "hangs.desk": [("if not router: yield", "if router: yield")],
-    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ("elif t.calls and", "elif t.raw and"), ('elif "empty" in t.without', "elif True"), ("status == 404", "False")],
+    "local": [('+ ["local"]', "+ []"), ('Fault("busy", ', 'Fault("person", '), ('"messages": said, "stream": True}', '"messages": said, "stream": True, "tools": [1]}'), ("status == 404", "False")],
     "together": [("in t.marks()]", "in t.marks()[:-1]]")],
     "aloud": [(" or t.aloud", ""), ("if kept.get(own)}", "if kept.get(own) and own != 'aloud'}"), ('raise broken(event)', 'raise refusal(500, json.dumps(event))')],
     "by_responses": [('parts.get("cache_write_tokens")', "0"), ('"responses" not in t.without', "False"), ('("summary", "summar"), ', "")],

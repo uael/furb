@@ -65,4 +65,4 @@ Reach it at the moment of use, by `if "web" in kits:`, and do without it when it
 
 - Write one law for each row of the table above that touches your kit, and for each refusal.
 - In seconds: the laws that your change touches, by its `check.py`, and once by `check/kit.py` what is new, as the agent reads it: used, failed, off and on again, behind a compaction. What a person sees you look at in the real window. `check/look.py` writes below `/tmp` alone, and draws each image as an empty box: to see one, paste what `face.wrote` sent by `\x1b_G` onto its cells.
-- When `check/bounds.py --kits` says that it carries too much, redo its idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.
+- Its `check.py` counts in its size. When `check/bounds.py --kits` says that it carries too much, redo the idea: what moves to where nothing counts it is no cut, and a power that would go waits for his yes, also one that no log shows in use.

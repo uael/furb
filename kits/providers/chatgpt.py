@@ -1,14 +1,13 @@
 """ChatGPT by a subscription: codex/<model>, or chatgpt/<model> with a `client` in its sign-in. AGENTS.md names the source of each field."""
 import base64, contextlib, datetime, hashlib, json, os, re, time, urllib.error, urllib.parse, uuid
 from openai import priced, provider, spent
-from common import HOME, LONG, Fault, answers, broken, by_page, got, listed, lists, load, locked, opened, parted, private, proved, refusal, save, say, stream, tidy
+from common import HOME, LONG, Fault, answers, broken, by_page, got, listed, lists, load, locked, opened, private, proved, refusal, save, say, stream, tidy
 
 KEEPS, STAND_IN = 0, os.environ.get("FURB_OPENAI_URL")
 API, AUTH = (STAND_IN or "https://chatgpt.com") + "/backend-api", STAND_IN or "https://auth.openai.com"
 CLIENT, VERSION, PORT = "app_EMoamEEZ73f0CkXaXp7hrann", "0.179.0", 1455  # those that OpenAI gave to the program codex
 THEIRS, HIM = "~/.codex/auth.json", os.environ.get("FURB_OWNER")
 OPEN, PLAN = (STAND_IN or "https://api.openai.com") + "/v1", "chatgpt.tokens.use.direct"
-TOOL = {"type": "custom", "name": "furb", "description": "Runs your reply: one Python program, as the instructions say. Each reply is one call of it."}
 
 
 def accounts(service, settings):
@@ -85,22 +84,20 @@ def base(held): return held.get("url") or OPEN if "client" in held else API + "/
 
 def begin(t, held=None):
   """All agents with the same instructions share one session, and the system text is the first message: OpenAI caches nothing else."""
-  t.held, t.beside_it, session = held or credential(t.account, getattr(t.way, "refused", None)), "", hashlib.sha256(t.system.encode()).hexdigest()[:32]
+  t.held, t.wrote, session = held or credential(t.account, getattr(t.way, "refused", None)), False, hashlib.sha256(t.system.encode()).hexdigest()[:32]
   said = [name for _, read in t.turns for name, _ in read if name[:1] == "@"]
   if t.held.get("client") and said and said[-1] != HIM: raise Fault("refused", "%s said the last word, and OpenAI lets this plan answer %s alone. He can say it himself" % (said[-1], HIM))
   parts = lambda rows: [{"type": "input_text", "text": one} if isinstance(one, str) else {"type": "input_image", "image_url": "data:image/%s;base64,%s" % one} for one in t.pieces(rows)]
   said, heard = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}], []
   for n, (words, read) in enumerate(t.turns):
-    data, spoken = parted(read) if words else ([], read)
     if words:
       said += t.before(n).get("thought") or []
-      said.append({"type": "custom_tool_call", "call_id": "call_%d" % n, "name": TOOL["name"], "input": words})
-      said.append({"type": "custom_tool_call_output", "call_id": "call_%d" % n, "output": parts(data)})
-    if spoken: said.append({"type": "message", "role": "user", "content": parts(spoken)})
-    heard.append(said[-1].get("output") or said[-1]["content"])
+      said.append({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": words}]})
+    if read: said.append({"type": "message", "role": "user", "content": parts(read)})
+    heard.append(said[-1]["content"])
   if held and "marks" not in t.without:  # by a key its cache finds only what ends at a mark or with a last message
     for one in said[0]["content"], *map(heard.__getitem__, t.heads.values()): one[-1]["prompt_cache_breakpoint"] = {"mode": "explicit"}
-  body = {"model": t.name, "input": said, "tools": [TOOL], "tool_choice": "auto", "parallel_tool_calls": False, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
+  body = {"model": t.name, "input": said, "store": False, "stream": True, "include": ["reasoning.encrypted_content"], "prompt_cache_key": session,
     "reasoning": dict({} if "summary" in t.without else {"summary": "auto"}, **{"effort": t.effort} if t.effort else {}), "text": {"format": {"type": "text"}, "verbosity": "low"}}
   more = {"session-id": session, "x-client-request-id": session, **({"session_id": session} if "client" in t.held else {"openai-beta": "responses=experimental"}), "Accept": "text/event-stream"}
   yield from stream(t, base(t.held) + "/responses", body, dict(heads(t.held), **more), lambda headers: limits(t.account, headers))
@@ -109,10 +106,10 @@ def begin(t, held=None):
 def hear(t, event):
   kind, answer = event.get("type") or "", event.get("response") or {}
   if kind == "response.created": yield "used", {"model": answer.get("model") or t.name}
-  elif kind == "response.custom_tool_call_input.delta":
-    t.beside_it = None
+  elif kind == "response.output_text.delta":
+    t.wrote = True
     yield "text", event["delta"]
-  elif kind == "response.output_text.delta" and t.beside_it is not None: t.beside_it += event["delta"]  # words beside a call are no program
+  elif kind == "response.content_part.added" and t.wrote: yield "text", "\n"  # a second message begins on its own line
   elif kind == "response.output_item.done" and event["item"].get("type") == "reasoning" and event["item"].get("encrypted_content"): yield "thought", {key: event["item"][key] for key in ("type", "summary", "encrypted_content") if key in event["item"]}
   elif kind.startswith("response.reasoning"): yield "thinks", event.get("delta") if kind.endswith("_text.delta") else "\n\n" if kind.endswith("_summary_part.added") and event.get("summary_index") else ""
   elif kind in ("response.failed", "error"): raise broken({"error": answer.get("error") or event.get("error") or event})
@@ -120,7 +117,6 @@ def hear(t, event):
     why = (answer.get("incomplete_details") or {}).get("reason")
     raise Fault("too much", LONG) if why == "max_output_tokens" else Fault("refused", "it stopped: %s" % why)
   elif kind in ("response.completed", "response.done"):
-    if t.beside_it: yield "text", t.beside_it
     yield "used", spent(answer.get("usage") or {}, "input_tokens", "output_tokens")
     yield "end", None
 

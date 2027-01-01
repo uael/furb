@@ -1,6 +1,6 @@
 """Each service that speaks as OpenAI does, as <service>/<model>: OpenRouter, those that a key is enough for, one that a person names with its url, and as local/<model> what Ollama, LM Studio or llama.cpp has on this machine, or <machine>/<model> on another one of his."""
 import hashlib, json, os, re, subprocess, sys, time, urllib.parse
-from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, links, parted, points, publishes, refusal, room, save, secret, side_by_side, stands, stream, theirs
+from common import Account, Fault, HOME, LONG, answers, broken, by_page, got, keyed, listed, lists, links, points, publishes, refusal, room, save, secret, side_by_side, stands, stream, theirs
 
 KEEPS = 0
 # The address of each, the variable of its key and the page that gives one, by its documents.
@@ -32,10 +32,6 @@ KINDS = {
   "Ollama": ("/api/ps", lambda said: {one["name"]: one["context_length"] for one in said["models"]}, "Set OLLAMA_CONTEXT_LENGTH=64000 for Ollama and start it again"),
   "LM Studio": ("/api/v1/models", lambda said: {one["key"]: one["loaded_instances"][0]["config"]["context_length"] for one in said["models"] if one["loaded_instances"]}, "Load it in LM Studio with a longer context"),
   "llama.cpp": ("/props", lambda said: {None: said["default_generation_settings"]["n_ctx"]}, "Start llama.cpp with --ctx-size 64000")}
-TOOL = {"type": "function", "function": {"name": "python", "description": "Runs your reply, which is one Python program.", "parameters": {
-  "type": "object", "properties": {"program": {"type": "string", "description": "The whole program"}}, "required": ["program"]}}}
-# The part of a JSON string that can be decoded before the rest arrives: it ends before its quote, a cut escape or half of a pair.
-WHOLE = re.compile(r'(?:[^"\\]|\\[^u]|\\u(?![dD][89abAB])[0-9a-fA-F]{4}|\\u[dD][89abAB]..\\u[0-9a-fA-F]{4})*')
 
 
 def here(): return [name for name, (_, variable, _) in SERVICES.items() if os.environ.get(variable)] + ["local"]
@@ -215,27 +211,22 @@ def begin(t):
     return (yield from chatgpt.begin(t, {"access": key, "client": "", "url": url}))
   router, claude, without = t.service == "openrouter", t.name.startswith("anthropic/"), t.without
   if not router: yield b""  # a server of his own can think with no sign
-  calls = not claude and "tool" not in without  # Claude writes a program as text, and refuses a forced call while it thinks
   parts = lambda rows: [{"type": "text", "text": one} if isinstance(one, str) else {"type": "image_url", "image_url": {"url": "data:image/%s;base64,%s" % one}} for one in t.pieces(rows)]
   said = [{"role": "system", "content": [{"type": "text", "text": t.system}] if claude else t.system}]
   for n, (words, read) in enumerate(t.turns):
-    data, spoken = parted(read) if words and calls else ([], read)
     if words:
       kept = (t.before(n).get("thought") or [{}])[0]
-      id = kept.get("id") or "call_%d" % n
-      said.append(dict({"role": "assistant"}, **{"content": None, "tool_calls": [{"id": id, "type": "function", "function": {"name": "python", "arguments": json.dumps({"program": words})}}]} if calls else {"content": words}, **{word: kept[own] for word, own in (("reasoning_details", "details"), ("reasoning_content", "aloud")) if kept.get(own)}))
-    looks = parts(data)
-    if words and calls: said.append({"role": "tool", "tool_call_id": id, "content": "".join(one["text"] for one in looks if one["type"] == "text")})  # a result takes text alone
-    more = [one for one in looks if one["type"] != "text"] + (parts(spoken) if spoken else [])
+      said.append(dict({"role": "assistant", "content": words}, **{word: kept[own] for word, own in (("reasoning_details", "details"), ("reasoning_content", "aloud")) if kept.get(own)}))
+    more = parts(read)
     if more: said.append({"role": "user", "content": more if claude or any(one["type"] != "text" for one in more) else "".join(one["text"] for one in more)})
   if claude:
     heard = [one["content"] for one in said if one["role"] == "user"]
     for one in said[0]["content"][-1], *[heard[n - len(t.turns)][at] for n, at in t.marks()]: one["cache_control"] = {"type": "ephemeral"}
   effort = "effort" not in without and t.effort
-  body = {"model": t.name, "messages": said, "stream": True, "tools": calls and [TOOL], "tool_choice": calls and {"type": "function", "function": {"name": "python"}}}
+  body = {"model": t.name, "messages": said, "stream": True}
   body.update({"usage": {"include": True}, "reasoning": effort and {"effort": effort}, "provider": t.account.given.get("hosts") and {"order": t.account.given["hosts"], "allow_fallbacks": False},
     "session_id": hashlib.sha256((t.agent + t.system).encode()).hexdigest()} if router else {"stream_options": {"include_usage": True}, "reasoning_effort": effort})  # the session keeps an agent on the host that holds its cache
-  t.id, t.details, t.raw, t.opened, t.index, t.why, t.beside_it, t.counts, t.calls, t.aloud = None, [], "", False, 0, None, "", {}, calls, ""
+  t.details, t.why, t.counts, t.aloud = [], None, {}, ""
   yield from stream(t, url + "/chat/completions", {word: value for word, value in body.items() if value}, {"X-Title": "furb", **({"Authorization": "Bearer " + key} if key else {})})
   yield b'{"over": true}'
 
@@ -252,16 +243,8 @@ def hear(t, event):
   if event.get("error"): raise broken(event)
   if event.get("over"):
     if t.why == "length": raise Fault("too much", LONG)
-    if t.why not in ("stop", "tool_calls"): raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)
-    if t.beside_it: yield "text", t.beside_it  # no call came, so the words are the program
-    elif t.calls and not t.opened:  # another key than `program`, or no JSON
-      try: one = json.loads(t.raw or '""', strict=False)
-      except ValueError: one = t.raw
-      if isinstance(one, dict) and len(one) < 2: one = next(iter(one.values()), "")
-      if isinstance(one, str) and one.strip(): yield "text", one
-      elif "empty" in t.without: yield "text", "raise TypeError(\"python() missing 1 required argument: 'program', such as say('Done')\")"  # it shows nothing of what came, since a model repeats it
-      else: raise Fault("again", t.without.add("empty") or "an empty call", said=t.raw[:200])
-    if t.details or t.aloud: yield "thought", {"id": t.id, "details": t.details, "aloud": t.aloud}  # DeepSeek and GLM ask for their reasoning_content of each turn
+    if t.why != "stop": raise Fault("cut" if t.why in (None, "error") else "refused", "the connection broke off" if t.why is None else "it stopped: %s" % t.why)
+    if t.details or t.aloud: yield "thought", {"details": t.details, "aloud": t.aloud}  # DeepSeek and GLM ask for their reasoning_content of each turn
     yield "used", dict(spent(t.counts, "prompt_tokens", "completion_tokens"), usd=t.counts.get("cost"))
     yield "end", None
     return
@@ -274,23 +257,7 @@ def hear(t, event):
     t.aloud += delta.get("reasoning_content") or ""
     words = delta.get("reasoning") or delta.get("reasoning_content") or "".join(one.get("text") or one.get("summary") or "" for one in details)  # OpenRouter says the same words in two fields
     if words: yield "thinks", words
-    for call in delta.get("tool_calls") or []:
-      t.id, t.beside_it = t.id or call.get("id"), None
-      piece = argued(t, call.get("index") or 0, (call.get("function") or {}).get("arguments") or "")
-      if piece: yield "text", piece
-    if delta.get("content") and not t.calls: yield "text", delta["content"]
-    elif delta.get("content") and t.beside_it is not None: t.beside_it += delta["content"]
-
-
-def argued(t, index, piece):
-  """What a piece of the argument of a call adds to the program. A second call goes on in the same one."""
-  before = "\n" * (index != t.index)
-  if before: t.index, t.raw, t.opened = index, "", False
-  t.raw += piece
-  if not t.opened: t.raw, t.opened = re.subn(r'\A\s*\{\s*"program"\s*:\s*"', "", t.raw)
-  part = WHOLE.match(t.raw).group() if t.opened else ""
-  t.raw = t.raw[len(part):]
-  return before + json.loads('"%s"' % part, strict=False)
+    if delta.get("content"): yield "text", delta["content"]
 
 
 def joined(blocks, piece):
@@ -301,11 +268,11 @@ def joined(blocks, piece):
 
 
 def refuses(t, status, body, headers):
-  """A model that takes no effort, thought back or tool is asked at once without it, and one that Responses refuses by Chat Completions."""
+  """A model that takes no effort or thought back is asked at once without it, and one that Responses refuses by Chat Completions."""
   no = refusal(status, body, headers)
   if t.hears and status in (400, 404, 422) and no.kind in ("refused", "person") and not re.search("image|policy", body):
     return t.without.add(next((what for what, word in (("summary", "summar"), ("marks", "breakpoint"), ("thought", "encrypted")) if word in body and what not in t.without), "responses"))
-  for what, words in ("effort", "effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"), ("tool", "tool"):
+  for what, words in ("effort", "effort|reasoning value|support thinking") if t.effort else ("", "$^"), ("thought", "reasoning|thinking|signature|thought"):
     if status in (400, 404, 422) and what not in t.without and re.search(words, body): return t.without.add(what)
   return Fault("person", "%s answers: %s" % (where(t.account, t.settings, t.name)[0], no)) if status == 404 and no.kind == "person" else no
 
