@@ -253,7 +253,7 @@ how-far = '''engine | When he asks how far a command is, the agent reads what it
 model await bash("echo tick $((40 + 2)); sleep 63.7")
 say Count
 holds grep "tick 42" $FURB_HOME/sessions/*/jobs/bash*/out
-model say(await bash("cat " + re.search(r"\$TMPDIR\S+", Call.__doc__)[0].replace("bash12", next(k for k, a in calls.items() if k[:4] == "bash" and a.program))))
+model say(await bash("cat " + re.search(r"\$TMPDIR\S+", source("furb"))[0].replace("bash12", next(k for k, a in calls.items() if k[:4] == "bash" and a.program))))
 say How far is it?
 see tick 42'''
 runs = '''client window 1 | He sees what runs and since when, stops it, and says what he wants instead

@@ -1368,7 +1368,7 @@ def filled(hand, wide=150):
   h = hand(wide=wide, high=60)
   row = lambda who, said: (who, f'history.append([{who!r}, r"""{said}"""])')
   read_ = lambda n, path, code: row(f"read{n}", f"{path}, 2 of 2 lines\n{code}")
-  h.gives["context"] = [part_in(*one) for one in [("furb", json.dumps("Work in small steps.") + "\nclass Engine: pass"), ("program first-text", "# My setup: what follows\nfor name in kits: 0"), ("first-text", '"""two-agents: others beside you."""\ndef fork(): ...'), row("first-first", "$ uname -srm\nTRS-80"), ("first-here", 'known_skills = """tone: how to sound\nlook: how to look"""'),
+  h.gives["context"] = [part_in(*one) for one in [("furb", "# furb: you.\n# Work in small steps.\nclass Engine: pass"), ("program first-text", "# My setup: what follows\nfor name in kits: 0"), ("first-text", '"""two-agents: others beside you."""\ndef fork(): ...'), row("first-first", "$ uname -srm\nTRS-80"), ("first-here", 'known_skills = """tone: how to sound\nlook: how to look"""'),
     row("first-here", "/home/ada/room/AGENTS.md, 1 of 1 lines\nEach price is in cents."), ("first-now", 'me.name, me.model = ("main", "opus")'), row("@ada", "Repair the total"), ("program reply1", "await read(\"src/cart.py\")"),
     *(read_(n, "src/cart.py", f"def total{n}(items):\n  return {n}") for n in (2, 3, 4)), read_(5, "src/tax.py", "def tax(price):\n  return 7" + " # by country" * 20), row("bash6", "$ pytest\n12 passed")]]
   h.state(used=20000, cached=15000).key("f4").rest()

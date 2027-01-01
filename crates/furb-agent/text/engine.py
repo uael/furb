@@ -1,15 +1,15 @@
-"""furb: you, with a living Python. This code runs under you.
-
-Your reply is one Python program, no fence and no prose. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
-
-- You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again.
-- Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises.
-- Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
-- While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
-- People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole.
-- Ask what code cannot decide. The answer of another agent is a claim until you saw it.
-- Before a step that nobody can undo, look in a reply of its own at what it takes.
-"""
+# furb: you, with a living Python. This code runs under you.
+#
+# Your reply is one Python program, no fence and no prose. Each statement runs as soon as it is whole, while you write the next, and a fault ends the reply. It runs in a module that never ends: each name that you bind stays, and hides a verb of that name until del. You see only what you print, a bare expression at the top level, faults and what others say. All that you read ran here, as `history.append([who, said41 := text])` did, which furb alone writes: give said41 or part of it to a verb, and copy nothing. A def that ends with its words, and `found: dict  # 804 long`, hold more.
+#
+# - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in each later reply, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
+# - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, a command with its output, stderr too, but for a search that finds nothing. ok=None takes each exit code.
+# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` shows its shape, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it. Your program holds all of it: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
+# - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what blocks it, who can act and what you tried.
+# - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole. Behind it only what you print later asks you again. It can be about a call or "src/log.rs:12", and say("/copy words", about="/") commands their windows.
+# - Ask what code cannot decide: `await ask({"ok": bool, "why": str}, "Does it hold?", "judge")`, or a person by "@people". The answer of another agent is a claim until you saw it.
+# - Before a step that nobody can undo, look in a reply of its own at what it takes.
+# - `await kit("name")` shows the verbs of a kit that shows none here. To write one read $FURB_ROOT/kits/README.md.
 import ast, asyncio, collections, contextvars, difflib, inspect, itertools, json, re, sys, time, types, typing
 from posixpath import join, normpath
 from kernel import Code, Future, Sure, came, current, define, face, fault, fits, literal, loop, names, out, pack, python, send, share, sleeps, source, statements, stuck, typed, unpack, verbs, written
@@ -36,10 +36,9 @@ class Text(str):
   @property
   def lines(self): return self.removesuffix("\n").split("\n") if self else []
   def replace(self, old, new=None, count=None):
-    """count=0 takes each."""
     for old, new in (old if new is None else {old: new}).items():
       if not (n := self.count(old)) or n > 1 and count is None:
-        raise Refused(f"{self.path} holds this {n} times: {old[:200]!r}. Nearest: {difflib.get_close_matches(min(old.split('\n'), key=self.count), self.lines)}")
+        raise Refused(f"{self.path} holds this {n} times: {old[:200]!r}. Nearest: {difflib.get_close_matches(min(old.split('\n'), key=self.count), self.lines)}" + ". count=0 takes each" * (n > 1))
       self = Text(self.path, str.replace(self, old, new, count or n), self.disk)
     return self
   def edit(self, lo, hi, text):
@@ -50,7 +49,6 @@ class Text(str):
   def insert(self, line, text): return self.edit(line, line - 1, text)
   def append(self, text): return self.insert(len(self.lines) + 1, text)
   def show(self, how):
-    """how gives numbers, as span. @12: line 12 next."""
     here = {0, *how(rows := self.lines)}
     lines = [f"@{n}\n" * (n - 1 not in here) + row for n, row in enumerate(rows, 1) if n in here]
     return "\n".join([f"{self.path}, {len(lines)} of {len(rows)} lines", *lines])
@@ -64,14 +62,12 @@ def defined(*names):
   return how
 
 class Out(Text):
-  """What a command wrote, stderr too."""
   # One line has no break, as $(..) gives it, else it cuts the next command in two: `rm -rf {out}/x` took a whole home
   def __new__(cls, path, text, *code): return super().__new__(cls, path, text if "\n" in (one := text.rstrip("\n")) else one, *code)
   code = property(lambda self: self.disk)
   def __repr__(self): return super().__repr__() if self.shown else f"{self.path}\n{self}"
 
 class Call(Future):
-  """`await bash12` works in each reply, and $TMPDIR/../jobs/bash12/out holds what it wrote."""
   heard, rest, line, waits = False, "", 0, ()
   def __init__(self, id, made=None, show=None):
     super().__init__()
@@ -93,21 +89,17 @@ def call(kind, *words, made=None, show=None):
   return a
 
 def bash(command, stdin="", timeout=600, ok=(0,), show=None):
-  """A shell command in me.cwd. A code that ok lacks raises with the output, but for a search that finds nothing. ok=None takes each."""
   return call("bash", "" + command, stdin, float(timeout), me.cwd, ok, made=Out, show=show)
 
 def read(path, show=None):
-  """The Text of a file or def, or the names in a folder. You read what show picks, else none."""
   if code := callable(path) and inspect.getsource(path): path = f"furb://{path.__module__}/{path.__qualname__}"
   return call("read", path, me.cwd, code, made=Text, show=show)
 
 def write(path, text=None):
-  """write(text) puts a changed Text in place, a def too, and write(path, text) any str."""
   text = path if text is None else Text(path, text)
   return call("write", text.path, text, me.cwd, text.disk, made=Text, show=lambda rows, code=source(program.get()), old={*text.disk.split("\n")}: [n for n, row in enumerate(rows, 1) if row not in old and row not in code])
 
 def ask(answer_type, message, to=""):
-  """Ask yourself, a person by to="@people" or an agent by to="judge", for a str, typing.Literal["a", "b"] or {"ok": bool, "why": str}."""
   return call("ask", to or me.name, typed(answer_type), message)
 
 def answer(value, id):
@@ -119,14 +111,12 @@ def answer(value, id):
   send("answer", owed, value)
 
 def say(text, to="", about=""):
-  """To your project or one, about a call or "src/log.rs:12". say("/copy words", about="/") commands their windows. Only what you print later asks you again."""
   settled()
   send("say", to, about, str(text))
 
 def settled(): news.difference_update({who := program.get(), "@" + who})
 
 def stop(name=""):
-  """End a program, call, ask or all."""
   name, own = str(name), program.get()
   if his := name[:5] in "reply" and hand.get()[:1] == "@": held.add("@")  # a person, who speaks next
   asks.pop(name, None)
@@ -140,7 +130,6 @@ def stop(name=""):
   name in calls.keys() - running or send("stop", name)  # an open call says it itself
 
 def pause(name=""):
-  """Hold it or yourself until resume()."""
   held.add(str(name))
   send("pause", str(name))
 
@@ -224,7 +213,6 @@ def start(f, *words):
   loop.create_task(apart(), name=f.__module__)
 
 def kit(name):
-  """Read the verbs of a kit that shows none, or load another. To write one read $FURB_ROOT/kits/README.md."""
   return call("kit", name)
 
 def load(name, code="", **given):
@@ -321,14 +309,12 @@ async def run(a, text="", who="", did="", space=names):
 
 # My setup: what follows I write myself
 def span(lo=1, hi=-1):
-  """Lines lo to hi, or -40 to the end."""
   return lambda rows: range(1, len(rows) + 1)[lo - (lo > 0):hi if hi > 0 else hi + 1 or None]
 
 def grep(pattern, around=0):
   return lambda rows: {n + m for n, row in enumerate(rows, 1) if re.search(pattern, row) for m in range(-around, around + 1)}
 
 async def set_up():
-  """FIRST holds for all my sessions, HERE for this folder, MINE for me alone, NOW until the next start."""
   for part in "FIRST", "HERE", "MINE", "NOW":
     if part == "HERE": yield part, f"# My folder\nme.cwd = {me.cwd!r}"
     for name, kit in [*kits.items()]:

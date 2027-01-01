@@ -87,7 +87,7 @@ def parts_read():
   now_ = view.id, past_, s.get("used"), s.get("read"), cut_.row if cut_ else 0
   got = given("context", 3000 if now_ == known.at else 0, **up_to(past_)) or ()
   if me.linked: known.at = now_
-  how_ = (text_at(0, got[0]["size"], got[0].get("head", "")) or "").partition("\n")[0] if got else ""  # the instructions and the engine
+  how_ = re.match(r"(#.*\n)+|.*\n?", text_at(0, got[0]["size"], got[0].get("head", "")) or "")[0] if got else ""  # the instructions and the engine
   of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
   made_, met = [], collections.Counter()
@@ -96,8 +96,8 @@ def parts_read():
     at_ = n, size_, head  # behind a cut another text can have the place and the size of an older one
     if name == "furb" and head[:15] != "history.append(":
       own_ = "" if n else how_  # in the first seconds of a session something else is the first part
-      if own_: made_.append(part_of("System prompt", "How to work in furb", "", None, '"""%s"""' % ast.literal_eval(own_) if own_[:1] in "'\"" else own_))
-      made_ += part_of("Tools", "Built-in tools", "", None, text_at(*at_).partition("\n")[2] if own_ else None, size_ - len(own_), [at_]),
+      if own_: made_.append(part_of("System prompt", "How to work in furb", "", None, own_))
+      made_ += part_of("Tools", "Built-in tools", "", None, text_at(*at_)[len(own_):] if own_ else None, size_ - len(own_), [at_]),
       continue
     kind, title, how, lang = told_as(name, head)
     last = made_[-1] if made_ and made_[-1].name == name else None

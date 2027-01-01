@@ -1,5 +1,5 @@
 """The engine in a small world. Each law has a scene and a fault that breaks it, and random walks mix them all.
-It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments. The walks play that one.
+It writes engine.min.py too, which a model reads and an agent runs: engine.py without its comments, but for the opening. The walks play that one.
 uv run -q --no-project -p 3.14 --with python-minifier==3.4.0 python -B check/engine.py [300 walks, or 1000:2000 of them, with no law where they begin behind 0]"""
 import ast, builtins, contextlib, faulthandler, functools, gc, json, linecache, os, pathlib, random, re, sys, time, types
 sys.path.insert(0, str(pathlib.Path(__file__).parent / "scripted"))
@@ -150,6 +150,15 @@ def _():
   texts = {"engine.py": TEXTS[0]} | {str(p.relative_to(root)): p.read_text() for how in ("kits/**/*.py", "kits/**/*.md", "kits/*/kit.toml", ".agents/skills/*/SKILL.md") for p in root.glob(how)}
   assert len(texts) > 60, "the kits and the skills are read too"
   assert not (found := [(path, it[0]) for path, text in texts.items() if (it := re.search(asks, text))]), found
+
+@law("No string stands alone in the engine, so it has no docstring, and its opening is comments that the model reads", "class Refused(Exception): pass", 'class Refused(Exception): "No."')
+def _():
+  assert not (found := [n.lineno for n in ast.walk(ast.parse(TEXTS[0])) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)]), found
+  assert "# Your reply is one Python program" in TEXTS[0].partition("\nimport ")[0]
+also("No docstring of the module", "import ast, asyncio, collections, contextvars", '"""No."""\nimport ast, asyncio, collections, contextvars')
+also("None of a method", "  def insert(self, line, text): ", '  def insert(self, line, text): "No."; ')
+also("None in the setup", "async def set_up():", 'async def set_up():\n  "No."')
+also("The opening stands in front", "# Your reply is one", "# It is one")
 
 @law("print() writes where it is told, and refuses an option that nobody knows", "if file: file.write", "if file: return file.write")
 def _():
@@ -926,7 +935,7 @@ if __name__ == "__main__":
   from python_minifier import minify
   less = HOME / "text/engine.min.py"
   head, mark, tail = TEXTS[0].partition("\n# My setup")
-  TEXTS[0] = LESS = minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False) + "\n" + mark + tail
+  TEXTS[0] = LESS = re.match("(#.*\n)*", head)[0] + minify(head, remove_literal_statements=False, rename_globals=False, hoist_literals=False) + "\n" + mark + tail
   for text, scene, *_ in laws[len(laws) * once:]: shows(scene)
   begun = time.perf_counter()
   for seed in walks:

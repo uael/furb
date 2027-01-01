@@ -13,7 +13,7 @@ Before you write, answer these in this order.
 
 1. Can the code make the mistake impossible, or do the step itself? Then write no line about it.
 2. Can the code see the moment? Then say it there, in the refusal or in the turn, and not at the start. A rule that comes at its moment is followed more than the same rule at the start: Anthropic measured 15% less time against 8% for one such rule ([source](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6)).
-3. Does the code that runs say it already? A model reads `crates/furb-agent/text/engine.py`, and that is what runs. A sentence that says it again is read at each reply and grows old.
+3. Does the code that runs say it already? A model reads `crates/furb-agent/text/engine.py`, and that is what runs. So it has no docstring.
 4. Do only some tasks need it? Then it is a skill, or a word in the one refusal that they meet.
 
 What is left stands at the start: what each task needs, and what no code shows, such as a habit.
@@ -28,7 +28,7 @@ A name is read before its text, and often alone. Take the word that an engineer 
 
 Take the name that is read rightly. When two are close, take the more common word.
 
-## 3. The docstring of a verb
+## 3. The docstring of a verb of a kit
 
 It is all the teaching that the verb gets. In one to three sentences: what comes of it, the moment to call it, what happens later by itself, and what the agent then need not do.
 
