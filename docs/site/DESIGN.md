@@ -65,7 +65,7 @@ A heading has the weight 500, stands closer than the font sets it, and grows wit
 
 New colors come first as a theme that one can take, laid beside the theme that its person uses. They are the default once he chose them in his own terminal, and no vote on pictures stands for that. `check/hands.py` refuses colors whose mark has no line here:
 
-- `096273c6`: Lilac with the code colors of GitHub, and with a softer orange, green and red. The person who works in it found the orange of `6e96d94c` way too bright and not in harmony with the rest in his own window, 1 January 2027
+- `eea0f798`: Lilac with the code colors of GitHub, and with a softer orange, green and red. The person who works in it found the orange of `6e96d94c` way too bright and not in harmony with the rest in his own window, and the next one, `#e6ac88`, still not pale enough, 1 January 2027
 
 ## A picture of the window
 

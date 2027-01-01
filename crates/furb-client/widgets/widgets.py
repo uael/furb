@@ -13,7 +13,7 @@ def seen_on(color, paper, least):
 @draws("inks")
 def inks(below, dark):
   """What each look is mixed from, to be read on the paper. A kit can give others."""
-  return dict(ink="#d3c2ff", accent="#bfa8ff", you="#bfa8ff", good="#8fd0a0", bad="#f08c88", warn="#e6ac88", keyword="#ff9bce", string="#a5d6ff", number="#79c0ff", call="#d2a8ff", rose="#f778ba", link="#79c0ff") if dark else \
+  return dict(ink="#d3c2ff", accent="#bfa8ff", you="#bfa8ff", good="#8fd0a0", bad="#f08c88", warn="#dcb49e", keyword="#ff9bce", string="#a5d6ff", number="#79c0ff", call="#d2a8ff", rose="#f778ba", link="#79c0ff") if dark else \
     dict(ink="#2a1758", accent="#5a2ec4", you="#5a2ec4", good="#116329", bad="#cf222e", warn="#953800", keyword="#bf3989", string="#0a3069", number="#0550ae", call="#6639ba", rose="#99286e", link="#0969da")
 @functools.lru_cache(4)
 def looks_on(paper, inks_):
