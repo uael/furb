@@ -292,7 +292,7 @@ class Model(Finds):
   def found(self):
     those, now, parts = models(), model_now(), re.split(r"[/\s]+", self.sought.lower().strip("/ ")); self.now = now
     came = given("models", 60) is not None; ways_ = show("no model") or [] if came and all(m.get("why") for m in those) else []  # with no model that answers, how he gets one
-    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if came and a.get("why") and (a.get("who") or not ways_) and a["name"] not in {m.get("by") for m in those})]  # an account with which nobody can sign in yet names no model
+    those = [*those, *({**a, "efforts": [], "called": (show("called", a["of"]) or a["name"]).partition(",")[0] + " models"} for a in me.accounts if came and a.get("why") and (a.get("who") or not ways_) and (a["of"] == "local" or a["name"] not in {m.get("by") for m in those}))]  # an account with which nobody can sign in yet names no model
     those = [{**m, "called": "Model for small jobs"} if m["name"] == "cheap" and m.get("version") else m for m in those]
     if those and now[0] and now[0] not in [m["name"] for m in those]: those.append({"name": now[0], "kit": "", "efforts": []})
     of_ = lambda m: "More models" if m.get("why") else maker_of(m)

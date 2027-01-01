@@ -780,8 +780,9 @@ for line in sys.stdin if sys.argv[1] == "link" else ():
     os.chmod(pc.at + "/furb", 0o700)
     pc.env["FURB"] = pc.at + "/furb"
     pc.settings.update(machines=["mac"])
-    rows = [row for row in pc.runs("models")[-1]["accounts"] if row["name"] == "mac" and row["why"]]
-    holds("/login local %d on mac" % port in str(rows) and all(row["who"] for row in rows), rows)
+    rows = [row for row in pc.runs("models")[-1]["accounts"] if row["name"] == "mac"]
+    holds(len(rows) == 1 and "/login local %d on mac" % port in str(rows), rows)
+    holds("itself" in str(pc.runs("login", "local", "%d on mac" % port)))
   way, ask_ = "%s/home/ports/%d" % (w.at, port), b"GET /v1/models HTTP/1.1\r\nHost: pc\r\nConnection: close\r\n\r\n"
   said = w.runs("login", "local", str(port), said="sk-wrong\n")
   holds("does not list" in said[-1]["done"] and not os.path.exists("%s/home/providers/keys/port-%d" % (w.at, port)), "a wrong key is kept:", said)
@@ -1157,6 +1158,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "hours": [('name.endswith(" h")', "False"), ("limits and not self.free() and", "limits and")],
   },
   "ask.py": {
+    "keyed_port": [(' or known.get("locked")', ""), (" on (.+)", " at")],
     "from_afar": [('if not out and mine.known().get("looked") == was', "if False")],
     "full": [("till() != were or ", ""), ("if own[1:]", "if 0")],
     "limit": [('(way.account.billed, cold(way))', '(cold(way) or way.account.billed)'),
