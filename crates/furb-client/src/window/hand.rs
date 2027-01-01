@@ -129,6 +129,7 @@ impl Hand {
         let rows = painter.picked();
         (self.later, self.redraw) = (None, true);
         if rows.iter().any(|(row, ..)| !row.is_empty()) {
+          painter.copied(now());
           return events.add(&("marked", rows));
         }
         painter.mark(None);

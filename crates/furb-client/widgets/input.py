@@ -780,7 +780,7 @@ def _(rows):
   for n, (row_, joins, _, start) in enumerate(rows):
     said += "\n" * (n > 0) + row_[max(edge_ - start, 0):] if joined_ is None else joined_ + row_.lstrip()
     joined_ = joins
-  copy(said)
+  copy(said, lit=True)
 on("pull")(lambda rows: scroll(rows))
 @on("bar")
 def _(row_, of):
@@ -865,7 +865,8 @@ def pays():
   name = known_now().get("by")
   return [(f"  account {name}", "faint", "orders /usage")] if name in [a["name"] for a in me.accounts] and me.width >= 70 and not breadth() and not draft.python else []
 def quiet(long=True):
-  """What he can bring back, at the end of the row under the input: with no room its key alone."""
+  """What he can bring back, at the end of the row under the input: with no room its key alone. First, what he just copied."""
+  if said := next((n[0] for n in notices if n[3] == "copy"), ""): return [("  ", ""), (said if long else "copied", "dim")]
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
   if before(hand.missed): return [("  ", ""), ("no match" if draft.text else "nothing sent yet", "faint")]
   if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * long]

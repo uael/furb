@@ -75,7 +75,6 @@ def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: another page tells nothing of the place in it
   if not hides() and not talked(page()): older()  # so many commands alone may stand behind a first page
-  fresh_ = [told_of(*each) for each in notices]
   stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node]
@@ -85,6 +84,7 @@ def screen(below):
   air = [""] * (me.height >= 24)  # what he reads, types and presses stands apart
   asks_, typed_ = show("asks in a row", questions()[0]) if whole_ and questions() else None, lambda: [loose(show("list"), lift=True), show("input")]
   lies_ = whole_ and whole_.over
+  fresh_ = [told_of(*each) for each in notices if each[3] != "copy" or whole_ and (lies_ or not whole_.writes)]
   told_, last_ = [*stays_, *fresh_ * (not lies_)], [plate(column(*fresh_), soft=False)] if lies_ and fresh_ else air
   said_ = column(plate(column(*told_), soft=False), *air) if told_ else None
   me.around = 6 + tall(column(asks_, said_, *last_), me.width)  # beside a list

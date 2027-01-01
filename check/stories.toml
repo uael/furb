@@ -4493,7 +4493,7 @@ key end
 see Row 699 of a long day
 wait
 gone more lines'''
-mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it
+mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it. No row moves for a word of it
 set sidebar "left"
 begin two
 begin six
@@ -4504,7 +4504,8 @@ drag +6 Hello
 clip \n\nheard: Hello
 sent Two
 drag -6 heard: Two
-clip heard: Two'''
+clip heard: Two
+gone copied'''
 copies = '''client window 2 | /copy takes an answer or the whole talk as Markdown, with who said what
 open
 sent Hello

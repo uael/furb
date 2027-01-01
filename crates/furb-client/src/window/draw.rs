@@ -42,6 +42,8 @@ const CHANGE: f64 = 7.5;
 const QUIET: f64 = 0.3;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs in the next picture.
 const SHADES: f64 = 16.0;
+/// For how long what was copied stays lit, in seconds.
+const FLASH: f64 = 0.6;
 const MARKS: [(&str, u16); 10] = [
   ("bold", BOLD), ("dimmed", DIMMED), ("italic", ITALIC), ("under", UNDER), ("strike", STRIKE), ("reverse", REVERSE), ("aside", ASIDE), ("caret", CARET),
   ("glow", GLOW), ("turns", TURNS),
@@ -166,6 +168,8 @@ struct Drag {
   /// The place of the screen where it stands, or nothing for a word or a line that was taken whole.
   at: Option<(usize, usize)>,
   rows: Vec<(Id, Vec<Cell>)>,
+  /// When it was copied, until its light is gone.
+  copied: Option<f64>,
 }
 
 /// One frame while it is laid out. Its rows stand in the memory of the step.
@@ -400,9 +404,16 @@ impl Painter {
 
   pub(crate) fn marked(&self) -> bool { self.drag.is_some() }
 
+  /// What is marked was copied at this moment, and lights up once.
+  pub(crate) fn copied(&mut self, at: f64) {
+    if let Some(drag) = &mut self.drag {
+      drag.copied = Some(at);
+    }
+  }
+
   /// Begin to mark at this place, a row and how far it is from the left, or mark nothing.
   pub(crate) fn mark(&mut self, from: Option<(usize, usize)>) {
-    self.drag = from.filter(|(_, x)| self.across.contains(x)).map(|(y, x)| Drag { from: self.spot(y, x), to: self.spot(y, x), at: Some((y, x)), rows: Vec::new() });
+    self.drag = from.filter(|(_, x)| self.across.contains(x)).map(|(y, x)| Drag { from: self.spot(y, x), to: self.spot(y, x), at: Some((y, x)), rows: Vec::new(), copied: None });
     self.meet();
   }
 
@@ -656,7 +667,7 @@ impl Painter {
 
   /// Whether something moves with no word of the widgets.
   pub(crate) fn lives(&self) -> bool {
-    self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves))
+    self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves)) || self.drag.as_ref().is_some_and(|drag| drag.copied.is_some())
   }
 
   /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye, and a swell over the page.
@@ -713,7 +724,7 @@ impl Painter {
 
   /// The last page with what the pointer or the time changed alone, with no step of the widgets.
   pub(crate) fn again(&mut self) -> Page<'_> {
-    let (mark, over, accent) = (self.look("mark"), self.look("over"), self.look("accent").ink);
+    let (mut mark, over, accent) = (self.look("mark"), self.look("over"), self.look("accent").ink);
     let mut new = mem::take(&mut self.new);
     new.clone_from(&self.base);
     self.moves(&mut new);
@@ -729,7 +740,14 @@ impl Painter {
         };
       }
     }
-    if self.drag.is_some() {
+    if let Some(drag) = &mut self.drag {
+      let left = drag.copied.map_or(0.0, |at| 1.0 - (self.time - at) / FLASH);
+      if left <= 0.0 {
+        drag.copied = None;
+      } else if ![0, OPEN].contains(&mark.paper) && accent > 0 {
+        // a theme that names `glow` lets nothing move
+        mark.paper = mix(mark.paper, accent, if self.theme.contains_key("glow") { 0.5 } else { 0.5 * soft(1.0 - left) }, SHADES * 2.0);
+      }
       for row in &self.rows {
         let (marks, mut at) = (self.marks(self.id(row.y)), row.x);
         for cell in new.get_mut(row.from..row.to).unwrap_or_default().iter_mut().filter(|cell| meets(&mut at, cell, &marks) && cell.style.marks & ASIDE == 0) {
@@ -1513,6 +1531,25 @@ mod tests {
     painter.mark(Some((0, 0)));
     painter.drag(4, 19);
     assert_eq!(painter.picked().iter().map(|(row, ..)| row.trim()).collect::<Vec<_>>(), ["one", "", "two", "three"]);
+  }
+
+  /// A line that said what was copied moved the rows that he read.
+  #[test]
+  fn what_was_copied_lights_up_once_and_the_page_then_rests() {
+    for still in [false, true] {
+      let mut painter = drawn(&json!(["t", {}, [["one two", ""]]]), 10, 1).0;
+      painter.theme = [("mark", "on:#202020"), ("accent", "#a0a0ff")].into_iter().chain(still.then_some(("glow", ""))).map(|(name, look)| (name.to_owned(), Style::word(look))).collect();
+      painter.mark(Some((0, 0)));
+      painter.drag(0, 2);
+      painter.copied(9.0);
+      let pictures = [9.0, 9.3, 9.7].map(|time| {
+        painter.time = time;
+        let papers = [0, 2, 4].map(|at| painter.again().cells[at].style.paper & 0xFF);
+        (papers, painter.lives())
+      });
+      let middle = if still { 0x90 } else { 0x58 };
+      assert_eq!(pictures, [([0x90, 0x90, 0], true), ([middle, middle, 0], true), ([0x20, 0x20, 0], false)]);
+    }
   }
 
   #[test]
