@@ -12,12 +12,14 @@ def _text(path):
     with open(path, encoding="utf-8", errors="replace") as file: return file.read()
   except OSError: return None
 def _json(path):
-  """JSON as an editor takes it, with comments and a comma at the end."""
+  """A table of TOML, or JSON as an editor takes it, with comments and a comma at the end."""
   text = _text(path) or ""
-  if path.endswith(".toml"):  # python3 can be too old to read it, so its comments and its texts of several lines go first
-    text = re.sub(r"""\"{3}(?:\\[\s\S]|[^\\])*?\"{3}|'{3}[\s\S]*?'{3}|("(?:\\.|[^"\\\n])*"|'[^'\n]*')|#.*""", lambda m: m[1] or "", text)
-    top = re.split(r"(?m)^\s*\[", text)[0]  # a bare name belongs to the table above it
-    return {"mcp_servers": bool(re.search(r"(?m)^\s*mcp_servers\s*(\.|=\s*\{)\s*[\w\"'-]", top) or re.search(r"(?m)^\s*\[\s*mcp_servers\s*(\.|\]\s*[\w\"'-])", text))}
+  if path.endswith(".toml"):
+    try:
+      try: import tomllib
+      except ImportError: __import__("site").main(); from pip._vendor import tomli as tomllib  # before 3.11, with no site, as the kit mcp does it
+      return tomllib.loads(text)
+    except (ImportError, ValueError): return {}
   text = re.sub(r'("(?:\\.|[^"\\])*")|//.*|/\*[\s\S]*?\*/', lambda m: m[1] or "", text)
   try: got = json.loads(re.sub(r",(\s*[}\]])", r"\1", text))
   except ValueError: got = {}

@@ -794,7 +794,8 @@ def typed(below):
 def goes_out(name, to):
   """Who gets what he types, and the `bar`. With no room for all a long name of a model is cut, then where he works goes, then what `goes` names, the first one first."""
   (model, level), base, goes = model_now(), basename(model_now()[0]), show("frame")["goes"]
-  if view.talk.come and unsigned(): model = base = level = ""  # its name would say that it answers
+  if view.talk.come and unsigned() and not any(is_a("reply", a) and a.code for a in view.talk.log): model = base = level = ""  # its name would say that it answers
+  base = base or "no model" * view.talk.come
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(model and efforts())
   name, more_, gap_ = to["name"] if to else name, show("model"), 4 if me.width >= 90 else 1  # each part begins with two more
   who_ = lambda most: [("  to ", "dim", "others"), (short(name, max(8, most)), "bold accent" if to else "dim", "others"), (" ", "")]

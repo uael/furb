@@ -858,15 +858,16 @@ def offers_what_fits(hand):
   h.types("/effort ").sees("Thinks a while, takes longer")
   h = hand(model="tiny").types("/effort ").sees("This model has no levels").sends("high"); assert not h.of("run")
 
-@law((Window, " and measured(made) <= left"), (Window, " if one != name"), (Window, ', lambda most: short(letters(left), max(1, most))'), (Input, "*those[-1:] * bool(ends), "), (Input, "*those[:1], "), (Input, '"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ()))', '"model": (answers(base),)'), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, '7 else', '3 else'), (Choose, 'n, 0, slice(None)', 'n, 14, slice(None)'), (Choose, "in_room(free, ", "in_room(999, "), kits=["questions"])
+@law((Window, " and measured(made) <= left"), (Window, " if one != name"), (Window, ', lambda most: short(letters(left), max(1, most))'), (Input, "*those[-1:] * bool(ends), "), (Input, "*those[:1], "), (Input, ' or "no model" * view.talk.come', ""), (Input, '"model": (answers(short(base, 16)), lambda left: answers(short(base, max(4, left - 2)), ()))', '"model": (answers(base),)'), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, '7 else', '3 else'), (Choose, 'n, 0, slice(None)', 'n, 14, slice(None)'), (Choose, "in_room(free, ", "in_room(999, "), kits=["questions"])
 def rows_have_room(hand):
   """In a window of each width from 30 to 160 columns the head of a list, that of a question, the row of the input and the foot hold no more than their room, and what matters most stands there first, with names in Japanese too."""
   long, japan = "acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge", "日本語の長い名前のエージェント"
-  h = hand(model=long); h.told(accounts=[{"name": "ada", "limits": [], "who": "ada"}]); asks = hand(); one = asks.begin(); wide_ = h.own["measured"]; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
+  h = hand(model=long); h.told(accounts=[{"name": "ada", "limits": [], "who": "ada"}]); none = hand(); none.gives["models"] = []; none.told(accounts=[]).rest(70); asks = hand(); one = asks.begin(); wide_ = h.own["measured"]; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
   for text in ["Which color should the door of the room have?", japan + "はどれですか", "Which port?"] * 3: asks.asks(text, "red", "blue")
   asks.rest(2)
   for wide in range(30, 161):
-    for each in (h, asks): each.step(["size", wide, 40])
+    for each in (h, asks, none): each.step(["size", wide, 40])
+    under = whole(["t", {}, none.pieces(none.goes_out("main", None))]); assert wide_(under) <= none.beside_ways() and (wide < 34 or "no " in under) and (wide < 40 or "no model" in under), (wide, under)
     for name in ("main", japan):
       under = whole(["t", {}, h.pieces(h.goes_out(name, None))]); assert wide_(under) <= h.beside_ways(), (wide, under)
       assert (wide < 34 or "dee" in under) and (wide < 70 or name != "main" or "1 kit ▾" in under and "room ▾" in under), (wide, under)
@@ -1054,11 +1055,12 @@ def picks_a_model(hand):
   h.show_view("Accounts"); v.new = True; h.seen.clear(); h.shows("Choose a model", "OpenAI ").key("home").enter().shows("Change the model", "OpenAI", "Z.ai", no=["zai/two"])
   h.gives["models"] += [h.gives["models"][0] | {"name": "small", "by": "openai", "kit": "providers"}, h.gives["models"][0] | {"name": "tall", "by": "work", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]).rest(61).shows("small", "account work", no=["Providers", "account openai"]).types("small").shows("small", "OpenAI", no=["tall"])
   h.key("esc", "esc").state(model="openai/one").show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]).key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
-@law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), kits=["providers"])
+@law((Views, "{m.get('called') or ''} "), (Providers, 'took.asked.pop(kit, ("", "", 0))', 'took.asked.popitem()[1]'), (Input, 'model = base = level = ""', "pass"), (Input, 'is_a("reply", a) and a.code', "0"), kits=["providers"])
 def lacks_an_account(h):
   """An account that is not signed in is found by the name that its row bears. The sign-in behind a kit waits for that kit, whatever else comes first. With nobody signed in no model stands at the input."""
   out = {"name": "codex", "of": "codex", "limits": [], "why": "not signed in to ChatGPT. /login codex"}; h.told(accounts=[out]); h.key("f2").types("chatgpt models").shows("ChatGPT models", "not signed in yet").key("esc", "esc")
   h.gives |= {"providers here": {"claude": ""}, "models": []}; h.settings = [{"key": "kits.store.on", "type": "yes or no", "default": True, "value": True, "about": "", "file": None}]; h.told(settings={"in": "main", "keys": h.settings, "wrong": []}); h.rest(70).shows("no model yet", no=["opus"])
+  one = h.begin(); h.writes(one, "say('So')\n"); h.rest().shows("opus", no=["no model yet"]); h.ends(one)
   h.show_view("Accounts"); h.one("Accounts").begins("claude"); h.emit("took", "mcp", True); assert not h.one("Accounts").doing; h.emit("took", "claude-cli", True); assert h.one("Accounts").doing.at == "claude"
 
 @law((Imports, '"/.furb/furb.toml" in file', "0"), (Setup, '("imported", "in use here") if how', '("imported",) if how'), kits=["import", "setup"])
