@@ -147,5 +147,5 @@ export function fur(canvas, o = {}){
     addEventListener("scroll", () => { see.blow += Math.max(-3,Math.min(3,(scrollY-before)*.045)); before = scrollY; }, {passive:true}); canvas.addEventListener("pointerdown", () => see.shake = 1);
   }
   new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; go(); }).observe(canvas); document.addEventListener("visibilitychange",go);
-  return {see, options:o, inks: to => { for(const k in to) if(k in inks) inks[k] = hex(to[k]); }};
+  return {see, options:o, inks: to => { for(const k in to) if(k in inks) inks[k] = hex(to[k]); if(still&&hairs) paint(.016); }};
 }

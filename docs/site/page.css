@@ -1,9 +1,8 @@
-/* What each page has. Three colors with a meaning each: lime is code that runs, coral is a model that writes, black-green is ink */
+/* What each page has. Three colors with a meaning each: --own is code that runs, --model is a model that writes, --ink is what one reads. Their values stand in colors.css */
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono-Regular.woff2) format("woff2"); font-weight: 400; font-display: swap }
 @font-face { font-family: Mono; src: url(fonts/jetbrains-mono-Bold.woff2) format("woff2"); font-weight: 700; font-display: swap }
 @font-face { font-family: Words; src: url(fonts/ibm-plex-sans.woff2) format("woff2"); font-weight: 100 700; font-display: swap }
-:root { color-scheme: light dark; --mono: Mono, ui-monospace, Menlo, Consolas, monospace; --side: clamp(20px, 4.4vw, 72px); --wide: min(1560px, 100vw - 2 * var(--side));
-  --lime: #c9e265; --coral: #ff8157; --deep: #13210d; --ground: light-dark(#c9e265, #0c1206); --page: light-dark(#fff, #0c1206); --soft: light-dark(#f2f6e6, #17210f); --ink: light-dark(#141a0d, #f2ffd8); --dim: light-dark(#5a664b, #a9b893); --line: light-dark(#dde5cb, #2c3a20); --warm: light-dark(#bb3f17, #ff9a76); --run: light-dark(#d3e97c, #3c5418); --call: light-dark(#ffc6b0, #6b2c17) }
+:root { color-scheme: light dark; --mono: Mono, ui-monospace, Menlo, Consolas, monospace; --side: clamp(20px, 4.4vw, 72px); --wide: min(1560px, 100vw - 2 * var(--side)) }
 :root[data-theme=light] { color-scheme: light }
 :root[data-theme=dark], .deep, .window { color-scheme: dark }
 * { box-sizing: border-box; margin: 0 }
@@ -12,7 +11,7 @@ html, body { overflow-x: clip }
 body { color: var(--ink); background: var(--page); font: 400 20px/1.5 Words, system-ui, sans-serif; -webkit-font-smoothing: antialiased }
 a { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em }
 a:hover { text-decoration-thickness: 2px }
-:focus-visible { outline: 3px solid var(--coral); outline-offset: 3px; border-radius: 6px }
+:focus-visible { outline: 3px solid var(--model); outline-offset: 3px; border-radius: 6px }
 h1, h2, h3, h4 { font-weight: 500; text-wrap: balance }
 h1 { font-size: clamp(54px, 7.4vw, 132px); line-height: .97; letter-spacing: -.045em }
 h2 { font-size: clamp(42px, 5.6vw, 92px); line-height: 1; letter-spacing: -.042em }
@@ -31,10 +30,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 /* The mark in its fur: the plain one stands until the fur grows out of it, and fur.js draws at the same place */
 .scene { --x: .5; --y: 0; --s: 1.1; position: absolute; inset: 0; container-type: size; overflow: hidden }
-.scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(var(--sun, 90% 80% at 30% 15%), light-dark(rgb(255 255 255 / .22), transparent), transparent 65%), radial-gradient(var(--glow, 60% 75% at 74% 48%), light-dark(transparent, rgb(122 176 36 / .17)), transparent 75%), radial-gradient(var(--dusk, 62% 70% at 92% 100%), rgb(0 0 0 / .16), transparent 70%) }
+.scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(var(--sun, 90% 80% at 30% 15%), light-dark(rgb(255 255 255 / .22), transparent), transparent 65%), radial-gradient(var(--glow, 60% 75% at 74% 48%), light-dark(transparent, color-mix(in srgb, var(--shine) 17%, transparent)), transparent 75%), radial-gradient(var(--dusk, 62% 70% at 92% 100%), rgb(0 0 0 / .16), transparent 70%) }
 .scene svg { position: absolute; width: calc(97.8cqmin * var(--s)); left: calc((1 + var(--x)) * 50%); top: calc((1 - var(--y)) * 50%); translate: -50% -50%; overflow: visible }
 .scene .shade { color: #000; opacity: .25; filter: blur(34px); margin: 4% 0 0 4%; transform: scaleX(var(--turn, 1)) }
-.scene .mark { color: #3f7a22; transition: opacity .9s .5s }
+.scene .mark { color: var(--fur-mid); transition: opacity .9s .5s }
 .grown .mark { opacity: 0 }
 canvas { touch-action: pan-y }
 .scene canvas { position: absolute; inset: 0; width: 100%; height: 100% }
@@ -46,13 +45,13 @@ header a:hover, header [aria-current] { text-decoration: underline; text-decorat
 .theme { position: relative; padding: 0; line-height: 0 }
 .theme svg { width: 21px; height: 21px }
 .theme::after { content: ""; position: absolute; inset: -12px }
-.plate { display: inline-flex; gap: 20px; align-items: center; max-width: 100%; padding: 8px 8px 8px 20px; border-radius: 14px; color: #f2ffd8; background: #141a0d; font-size: 18px; text-align: left }
+.plate { display: inline-flex; gap: 20px; align-items: center; max-width: 100%; padding: 8px 8px 8px 20px; border-radius: 14px; color: var(--pale); background: var(--field-ink); font-size: 18px; text-align: left }
 .plate pre { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap }
 .plate pre:not([class]) { white-space: pre-wrap }
-.plate .copy { flex: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 16px; line-height: 24px; color: #141a0d; background: #c9e265; transition: background .15s }
+.plate .copy { flex: none; padding: 9px 16px; border-radius: 8px; font-weight: 600; font-size: 16px; line-height: 24px; color: var(--field-ink); background: var(--own); transition: background .15s }
 .plate .copy:hover { background: #fff }
 .install { white-space: nowrap }
-.k { color: var(--dim) } .s { color: light-dark(#3d6d10, #c3e06a) } .n { color: var(--warm) } .f { font-weight: 700 }
+.k { color: var(--dim) } .s { color: var(--string) } .n { color: var(--warm) } .f { font-weight: 700 }
 .panel { position: relative; background: var(--soft); border-radius: 16px; padding: 18px 92px 18px 20px; font-size: 18px; line-height: 1.6 }
 .panel pre { white-space: pre-wrap; overflow-wrap: anywhere }
 .panel pre code > span { display: block; padding-left: calc((var(--i) + 2) * 1ch); text-indent: calc((var(--i) + 2) * -1ch) }
@@ -65,7 +64,7 @@ footer nav + nav { margin-left: auto }
 footer nav a { text-decoration: none }
 footer nav a:hover { text-decoration: underline }
 
-/* The pages of words: Start, Functions, Kits and the blog. Their heading stands on the lime of the first page, and the words on a sheet that rises over it */
+/* The pages of words: Start, Functions, Kits and the blog. Their heading stands on the field of the first page, and the words on a sheet that rises over it */
 .band { position: relative; background: var(--ground); overflow: hidden; padding-bottom: 96px }
 .band .scene { --x: .56; --y: -.5; --s: 2.3; --glow: 34% 90% at 80% 50% }
 .band h1 { position: relative; z-index: 2; margin: 84px calc(50vw - var(--wide) / 2) 0; max-width: 9.5em; font-size: clamp(44px, 5.4vw, 88px); line-height: 1 }
@@ -88,8 +87,8 @@ main.doc .plate { display: flex; justify-content: space-between }
 .said { padding: 18px 20px; border: 1px solid var(--line); border-radius: 16px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere }
 .panel .said { margin: 0; padding: 0; border: 0; font-size: inherit }
 .said code > span { display: block; padding-left: calc((var(--i) + 2) * 1ch); text-indent: calc((var(--i) + 2) * -1ch) }
-pre .c { color: var(--dim) } pre .new { color: light-dark(#3d6d10, #c3e06a) } pre .old { color: var(--warm) }
-.warning { padding: 20px 24px; border-radius: 16px; background: light-dark(#ffe9df, #33190e) }
+pre .c { color: var(--dim) } pre .new { color: var(--string) } pre .old { color: var(--warm) }
+.warning { padding: 20px 24px; border-radius: 16px; background: var(--warn) }
 .warning p + p { margin-top: 8px }
 .scrolls { overflow-x: auto; margin: 28px 0; font-size: 18px; line-height: 1.45 }
 .scrolls table { border-spacing: 0; width: 100% }
@@ -119,3 +118,22 @@ main.doc .posts h2 { margin: 0 0 6px }
   footer { display: block; padding-top: 120px } footer nav { margin: 22px 0 0 !important }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { animation: none !important; transition: none !important } }
+
+/* The switch of the color sets, which goes once one is chosen: at the right edge, beside all words, and at the foot of a narrow screen */
+.sets { position: fixed; z-index: 9; right: 8px; top: 50%; translate: 0 -50%; display: flex; flex-direction: column; align-items: center; padding: 8px 0; width: 44px; border-radius: 22px; color: #fff; background: #161616; box-shadow: 0 0 0 1px rgb(255 255 255 / .16), 0 8px 26px rgb(0 0 0 / .28) }
+.sets b { position: absolute; right: 54px; top: calc(8px + var(--nth) * 38px + 19px); translate: 0 -50%; padding: 8px 14px; border-radius: 12px; background: #161616; font-size: 16px; line-height: 1.15; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .2s }
+.sets b small { display: block; font-size: 13px; font-weight: 400; line-height: 1.3; color: #bdbdbd }
+.sets:hover b, .sets:has(:focus-visible) b, .sets.names b { opacity: 1 }
+.sets button { position: relative; padding: 0; width: 44px; height: 38px; display: grid; place-items: center }
+.sets button i { width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(90deg, var(--field) 50%, var(--fur-mid) 50%); box-shadow: 0 0 0 1px rgb(255 255 255 / .22); transition: scale .15s }
+.sets button:hover i { scale: 1.14 } .sets [aria-pressed=true] i { box-shadow: 0 0 0 2px #161616, 0 0 0 4px #fff }
+.sets .day { margin-top: 4px; border-top: 1px solid rgb(255 255 255 / .2) } .sets .day svg { width: 20px; height: 20px }
+.sets :focus-visible { outline-color: #fff; outline-offset: -3px }
+@media (max-width: 1100px) {
+  .sets { right: auto; top: auto; left: 50%; bottom: 12px; translate: -50%; flex-direction: row; width: max-content; padding: 0 6px 0 16px; border-radius: 26px }
+  .sets b { position: static; translate: 0; opacity: 1; padding: 0; width: 96px; background: none; font-size: 15px } .sets b small { font-size: 12px }
+  .sets button { width: 32px; height: 50px } .sets button i { width: 22px; height: 22px } .sets .day { margin: 0 0 0 4px; border: 0; border-left: 1px solid rgb(255 255 255 / .2); height: 26px; width: 38px }
+  html footer { padding-bottom: 96px }
+}
+@media (max-width: 380px) { .sets { padding: 0 4px 0 12px } .sets b { width: 72px; font-size: 14px } .sets b small { font-size: 11px } .sets button { width: 27px } .sets button i { width: 20px; height: 20px } .sets .day { width: 32px } }
+@media print { .sets { display: none } }

@@ -1,6 +1,6 @@
 # How furb looks
 
-The brand comes first, and the website, the window, the README, a chart, a film and a post follow it. None of them lends it a color. Who makes a new piece reads this page first. The values stand in `:root` of `docs/site/page.css`.
+The brand comes first, and the website, the window, the README, a chart, a film and a post follow it. None of them lends it a color. Who makes a new piece reads this page first. The values stand in `docs/site/colors.css`: moss is the set below, and the others are on trial until one is chosen on the page.
 
 ## What people remember
 
@@ -14,9 +14,9 @@ The brand comes first, and the website, the window, the README, a chart, a film 
 
 | Name | Value | For |
 |---|---|---|
-| lime | `#c9e265` | the brand: the ground of the first screen, of a wish and of the end, and furb in a chart on deep green |
+| lime, `--own` and `--field` | `#c9e265` | the brand: the ground of the first screen, of a wish and of the end, and furb in a chart on deep green |
 | deep | `#13210d` | the other ground, in both themes: what runs and what it costs |
-| coral | `#ff8157` | the model at work, and nothing else. On white its words take `--warm` |
+| coral, `--model` | `#ff8157` | the model at work, and nothing else. On white its words take `--warm` |
 | ink | `#141a0d` | words, and the plate under a command |
 
 `--dim` is for what is beside the point, `--soft` for the ground of a program, `--line` for a line of 1 px. In the dark theme the page is nearly black, lime stays for what runs, and the end stays lime. There is no blue, no gradient in a letter and no second bright color.
