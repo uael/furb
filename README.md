@@ -23,7 +23,7 @@ cd my-project
 furb
 ```
 
-The first start asks for an account, and `/onboard` goes through models and kits (its extensions) as well. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
+The first start asks you to connect an account. To choose models and extensions as well, type `/onboard`. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog one at a time and runs the tests after each. A table shows the old and the new version of each package, and why express 5, js-yaml 5 and marked 18 were left out."></picture>
 
