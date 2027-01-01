@@ -778,7 +778,7 @@ def beside(w):
   network()
   with subprocess.Popen([sys.executable, "-B", str(w.kit / "door.py")], env=env, stderr=-3) as door, contextlib.ExitStack() as last:
     last.callback(door.kill)
-    w.steps("see/60 Machines", "key esc", "send /sessions", "see/20 Compiler")
+    w.steps("send /sessions", "see/60 Compiler")
     if not (home / "ways/box").is_symlink(): raise Red("who was asked by another computer has no way to it yet")
     w.until(lambda: sees().get("known"), 30, sees)
     yield home, env, runs, network, sees, door, last
@@ -858,7 +858,7 @@ def fleet(w):
     if not re.search("open\n.*/tree/app", got.stdout): raise Red(f"no file of here reaches a command there: {got}")
     w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
     there = lambda: [(one["name"], one["folder"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
-    w.steps("wait 2", "key ctrl+b", "see/20 Machines", "type /new @", "see your other machine", "key ctrl+u", "send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 back to your own", "press back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
+    w.steps("wait 2", "key ctrl+b", "see/20 + New", "type /new @", "see your other machine", "key ctrl+u", "send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 Back to your own", "press Back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
     w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
     w.steps("send /remote", "see/20 mini ", "type old", "see asleep", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
@@ -876,7 +876,7 @@ def fleet(w):
     if "nshy" in (got := runs("look.lets('nshy', 'shy', False); print(look.stands()['devices'])")).stdout or got.returncode: raise Red(f"a computer that he removed stands among his phones: {got}")
     if "too much to do" not in (got := runs("""look.Door = lambda **_: type('', (), {'line': 1, 'asks': lambda *_: (_ for _ in ()).throw(TimeoutError())})(); print(look.fleet())""")).stdout: raise Red(f"a firewall is blamed for a machine at work: {got}")
     door.send_signal(signal.SIGSTOP)
-    w.step("see/60 does not answer")
+    w.steps("send /fleet", "see/20 Your computers", "type mini", "see/60 does not answer")
     network("false")
     w.step("see/60 asleep since")
     with open(home / "furb.toml", "a") as said: said.write("\n[kits.fleet]\non = false\n")

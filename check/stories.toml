@@ -1114,14 +1114,14 @@ wait
 run recap("2h")
 see two
 see The red door'''
-unread = '''client window | A session whose answer he has not read bears a mark and its first words until he looks, in each window and after a restart
+unread = '''client window | A session whose answer he has not read bears a mark, and with room its first words, until he looks, in each window and after a restart
 begin blue moon
 in blue moon: say The red door
 holds/30 furb log "blue moon" | grep "heard: The red door"
 begin here
 in here: say Hi
 log/30 here "heard: Hi"
-open
+open 150x40
 see heard: Hi
 press ad  ▸
 see ◆ blue moon  heard: Th
@@ -3433,7 +3433,7 @@ $BLUE in $P/../side
 in blue moon: say The red door
 window 1
 press ad  ▸
-see moon heard: Th
+see blue moon
 gone working
 send /sessions
 see blue moon side
@@ -3442,7 +3442,7 @@ key tab tab
 see archive 2
 key ctrl+g
 send My doors
-see ▪ My doors
+see ◆ My doors
 key ctrl+t
 see ▴
 key tab tab
@@ -7436,6 +7436,7 @@ see So keep
 # Words for another agent go there, and he reads where they went
 begin judge
 window 1
+press ow  ▸
 see judge
 send @judge stop that
 see sent to judge, and not to main
@@ -8791,6 +8792,7 @@ send and rest
 see heard: Look at this:
 begin judge
 window 1
+press ow  ▸
 press judge
 see to judge
 type wall
@@ -8901,6 +8903,7 @@ size 150x60
 begin one
 begin two
 window 1
+press ow  ▸
 see … now
 # An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
 $ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
@@ -9027,6 +9030,7 @@ begin judge
 begin scout
 window 1
 see furb main
+press ow  ▸
 point judge
 see you started it click to go there
 see judge ¶ ×
