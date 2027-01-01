@@ -45,11 +45,11 @@ def _(kit):
   keys.on = ""
   run("await install({kit})", then=came, says=f"Add the kit {kit}", kit=kit)
 
-goes_over = types.SimpleNamespace(until=0)  # until when a newer furb takes this window along
+goes_over = types.SimpleNamespace(until=0, tried="")  # until when a newer furb takes this window along, and which one it tried
 def takes(what):
   goes_over.until = me.now + 60  # a quick one ends before any row is drawn
   if me.may == "command": run("await update({what})", what=what, says=f"/update {what}".strip())
-def anew(): goes_over.until, me.tries = 0, ""; do("anew", True)
+def anew(): goes_over.until, goes_over.tried, me.tries = 0, me.newer, ""; do("anew", True)
 @command
 def update(kit: "kit" = ""):
   """Update furb, your kits and this window. Running work continues"""
@@ -59,7 +59,7 @@ def update(kit: "kit" = ""):
 def _(below):
   """A release that is newer than this furb. Once he took it here the window goes over with no other press."""
   if comes := any("await update(" in (a.code or "") for a in running()): goes_over.until = me.now + 60
-  if me.newer and me.now < goes_over.until: anew()
+  if me.newer not in ("", goes_over.tried) and me.now < goes_over.until: anew()  # once: each row drawn while the installer runs began one more beside it
   if below() or not settings["looks"] or me.may != "command" or not (out := asks("newest", 3600, me.root)["got"]): return below()
   out = f"furb {out.rpartition('/v')[2]}"
   return shine(f"Installing {out}", "dim") if comes else [(out + " is out  ", "dim"), ("install", "accent", "release")]
