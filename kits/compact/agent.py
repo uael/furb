@@ -98,25 +98,19 @@ def _parts(names, mine=""):
 
 _PART = re.compile(r"@?\w+(?:[.:/@-]\w+)*(?![\w(])")
 
-def _runs(pin):
-  """Whether it is Python, and no name that stands for nothing."""
-  try: return bool(ast.parse(pin)) and not (pin.isidentifier() and pin not in names | verbs)
-  except SyntaxError: return False
-
-def _calls(tree):
-  """What it gives to skill(), and whether that turns one on."""
-  for node in ast.walk(tree):
-    if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill": yield node, getattr((dict(zip(("name", "on"), node.args)) | {one.arg: one.value for one in node.keywords}).get("on"), "value", True)
-
-def _skills(pin):
-  """All that stands in quotes in a line that turns a skill on. Its name can reach skill() by any way of Python, so none is followed."""
-  calls_ = [*_calls(tree := ast.parse(pin))]
-  off = {part for node, on in calls_ if not on for part in ast.walk(node)}
-  return [node.value for node in ast.walk(tree) if isinstance(node, ast.Constant) and isinstance(node.value, str) and node not in off] if any(on for _, on in calls_) else []
-
-def _rest(pin):
-  """What such a line runs beside it."""
-  return pin if "skill(" not in pin else "; ".join(ast.get_source_segment(pin, part) for part in ast.parse(pin).body if not [*_calls(part)])
+def _reads(pin, parts):
+  """The parts of the past that a line names, or else what of it runs at each start and, where it turns a skill on, each text in it: a name can reach skill() by any way of Python, so none is followed."""
+  named, first, rest, on, off = [parts[word] for word in _PART.findall(pin) if word in parts], _PART.match(pin), [], False, set()
+  try: tree = ast.parse(pin)
+  except SyntaxError: return named, None, []
+  if pin.isidentifier() and pin not in names | verbs or first and first[0] in parts and pin[first.end():first.end() + 1] not in ("[", "."): return named, None, []  # but said41[:20] shows a part of it
+  for part in tree.body:
+    calls_ = [node for node in ast.walk(part) if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "skill"]
+    if not calls_: rest.append(ast.get_source_segment(pin, part))
+    for node in calls_:
+      if getattr((dict(zip(("name", "on"), node.args)) | {one.arg: one.value for one in node.keywords}).get("on"), "value", True): on = True
+      else: off.update(ast.walk(node))
+  return [], "; ".join(rest) if len(rest) < len(tree.body) else pin, [node.value for node in ast.walk(tree) if on and isinstance(node, ast.Constant) and isinstance(node.value, str) and node not in off]
 
 async def _shrink():
   me.tried = me.used
@@ -135,17 +129,15 @@ Then what stays in front of you, a line for each, as `pin: reply12`, `pin: await
 By themselves stay the newest {room:,.0f} tokens of work, what you owe, the last {HIS / 2.5:,.0f} tokens of what people said, and your names, but for large idle ones.
 """, me.name)
     got, late = await a, _must[1:]
-    pins, sizes = [one.strip("` ") for one in re.findall(r"(?m)^\W*pin:(.+)", got)], _sizes()
-    parts = {one: one for one in (*sizes, *asks)} | {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
-    held = {one: [parts[word] for word in _PART.findall(one) if word in parts] for one in pins}
-    runs = [one for one in pins if _runs(one) and not ((first := _PART.match(one)) and first[0] in parts and one[first.end():first.end() + 1] not in ("[", "."))]  # but said41[:20] shows a part of it
-    keep = [name for one in pins if one not in runs for name in held[one]]
-    none = [one for one in pins if one not in runs and not held[one]]
-    if runs:
-      me.pinned, mine = [rest for one in runs if (rest := _rest(one))], me.skills if "skills" in kits else []
+    sizes, parts = _sizes(), {one: one for one in (*_sizes(), *asks)} | {its[0]: its[0] if who[0] == "@" else _key(who) for who, one in transcript if (its := _name(one))}
+    pins = {one: _reads(one, parts) for one in (found.strip("` ") for found in re.findall(r"(?m)^\W*pin:(.+)", got))}
+    keep = [name for named, *_ in pins.values() for name in named]
+    none = [one for one, (named, runs, _) in pins.items() if runs is None and not named]
+    if any(runs is not None for _, runs, _ in pins.values()):
+      me.pinned, mine = [runs for _, runs, _ in pins.values() if runs], me.skills if "skills" in kits else []
       try: known = await kits["skills"]["_found"]()
       except Exception: known = mine
-      on_ = [name for one in runs for name in _skills(one) if name in known]
+      on_ = [name for *_, says in pins.values() for name in says if name in known]
       for name in [one for one in mine if one not in on_]: await skill(name, False)
       mine += [one for one in on_ if one not in mine]
     news.update(who for who, t in transcript if who in _why | me.why and who[0] != "@" and not _replied(who, t) and a.id not in source(who))

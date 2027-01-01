@@ -271,7 +271,7 @@ prove("kits/compact", {
   many: [("[:int(2e9 / len(use))]", "")],
   keeps: [("who if who in asks else", ""), ("elif name in names", "elif t[0] in names"), ('its[0] if who[0] == "@" else _key(who)', "its[0]"), ("except Exception as x: tell(f", "except KeyError as x: tell(f")],
   people: [("for t in rows if t[0] in asks", "for t in ()"), (') < 0: t[0] = "gone"', ") < 0: pass"), ("if n < since and", "if"), ('"@" and t[0] not in asks', '"@"'), ("HIS if mine else", ""), ('if t[0][0] == "@" and (*_name(one), "")[0] in names: t[1]', "if 0: t[1]"), ("(min(his, HIS / 2.5) * 1.2 + ", "("), ("next(six) < 6", "1"), ("jobs[t[0]] > 24000", "0"), ("(name in said or re.m", "(re.m"), ("(name in said or re.s", "(re.s"), ("{_key(who) for", "{who for"), ("(.*[. ])?ask", ".*ask"), (r"(?!.* about \S+$)", ""), ("(*t,) in jobs or ", ""), ("t[0]: len(t[1])", "t[0]: 2700")],
-  pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("_runs(one) and ", ""), (" and first[0] in parts and one", " and 0 and one"), (' not in ("[", ".")', " or 1"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
+  pins: [("< _room({}) / 2", "< 1e9"), ("timeout(20)", "timeout(9e9)"), ("except SyntaxError: return named, None, []", "except SyntaxError: return [], pin, []"), ("first[0] in parts and pin", "0 and pin"), (' not in ("[", ".")', " or 1"), (" and pin not in names | verbs", " and 0"), ("| {its[0]: its[0] if", "| {0: its[0] if"), ('"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names)', '"exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), {**globals()})'), ("(*_name(one), \"\")[0] in names", "0"), ("me.pinned, mine = ", "me.other, mine = "), ("loop.row, []", "loop.row, me.pinned")],
   long: ('[:8] == "too long"', '[:8] == "too"'),
   rests: [("lasts - 30", "lasts + 30"), ('me.used > settings["rest"]', "me.used > 0"), ("\nstart(_due)\n", "\n"), ("return start(_due)", "return")],
   newest: [(" if _ROW.match(old[1]) else python(t[1])", ""), ('_KEY.sub("[a key]", re.sub', '(lambda _, text: text)("", re.sub')],
@@ -279,6 +279,6 @@ prove("kits/compact", {
 })
 skill = lambda name, text: f"---\nname: {name}\ndescription: How\n---\n{text}\n"
 prove("kits/compact kits/skills kits/rules", {
-  stays: [("if one not in on_]", "if 0]"), ("and node not in off", ""), (" if name in known]", "]"), ("(rest := _rest(one))", '"skill(" not in (rest := one)'), ("if not [*_calls(part)]", ""), ('t[0] = "first" if not skill', 't[0] = "past" if not skill'), ("not skill or t[1]", "t[1]"), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
-  walks: ("if runs:", "if 1:"),
+  stays: [("if one not in on_]", "if 0]"), ("and node not in off", ""), (" if name in known]", "]"), ("for _, runs, _ in pins.values() if runs]", "for one, (_, runs, _) in pins.items() if runs and 'skill(' not in one]"), ("if not calls_: rest", "rest"), ('t[0] = "first" if not skill', 't[0] = "past" if not skill'), ("not skill or t[1]", "t[1]"), ('"skills", ()) else "gone"', '"skills", ()) else "first"')],
+  walks: ("if any(runs is not None for _, runs, _ in pins.values()):", "if 1:"),
 }, files={".git/HEAD": "", "AGENTS.md": "Root rule\n" * 200, "deep/AGENTS.md": "Deep rule\n" * 200, ".agents/skills/tone/SKILL.md": skill("tone", "Speak low"), ".agents/skills/red/SKILL.md": skill("red", "Red is warm\n" * 1800)})
