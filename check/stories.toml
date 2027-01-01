@@ -5603,7 +5603,7 @@ gone Asking for the page
 send http://127.0.0.1:9/v1
 see The key, its file
 gone Make a key on this page
-type sk-lent-to-nobody-at-all
+type  sk-lent-to-nobody-at-all
 see ••••••••
 gone sk-lent
 wait 2
