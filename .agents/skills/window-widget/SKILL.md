@@ -5,7 +5,6 @@ description: Use before you write or change code of the window of furb, such as 
 
 # A widget of the window
 
-Read `window` first for what it should look like, and see each change by `window-judge`.
 Begin a view from a copy of `ran/window.py` in the folder of this skill, a whole one in some 60 lines with each door that a view needs. `kits/README.md` lists every door, part and event. Read the function that you call in `crates/furb-client/widgets/window.py`.
 
 ## Where it goes
@@ -27,7 +26,7 @@ It gets `below` and its item, reads the session, and gives a node. It keeps no c
 - The `value` of a `bash` in `view.talk.acts` is the text that it wrote, with `exit` beside it, and `out` what came so far. A `read` has `lines`, and a `write` `lines` and `gone`. `commands()` holds each command of furb and its kits, with its words, their defaults and what it is about. What your kit tells a call by `tell()` stands in `printed` of that call, and in no row.
 - `page()` is what the talk shows now, each row one thing or a list of several, so ask `in_row(row)`. `view.talk.log` is all of it that is here.
 - The row of a call shows the last line that its command wrote, while it runs too, cut to the room that is there. So what a program of a kit must tell the person in that row is short and comes last.
-- When `look.py` fails, a line says `KIT cannot look: ..`. What a press depends on is looked at when the thing that he can press is drawn, and not at the press.
+- What a press depends on is looked at when the thing that he can press is drawn, and not at the press.
 - While the window draws it, a `look()` is asked again 10 seconds after its answer, or 2 once a command or a write of the session ended. Give `every=30` for a program that needs the network. One with no end in 10 seconds leaves what stood there and says nothing.
 - To ask a `look()` again after a command, give its entry in `seen` `["at"] = 0`: once popped, a key before the answer finds `None`. Pop only one whose old answer misleads, as the list of what he sent, and draw `None` as not here yet.
 - What a hook changes with no act of his shows within 0.2 s, and at once when it stands in `state()`.
@@ -51,8 +50,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 
 - The answer to a command of your view stands in the talk behind the sheet, so a refusal looks like a press that did nothing. Give `run()` or `send()` a `then=f`: `f(value, why)` hears it, and shows why at the row that he pressed. A verb that does several things raises `Refused` when none was done, or it counts as done.
 - Beside a `Page` or a `Sheet` neither the input nor the card of a question shows. So what must stay in sight then is a `notice()` or a view with `floats = True`.
-- What a `Page` does not know does nothing, and in a `Sheet` a letter seeks, so none falls into the draft behind it.
-- A view comes back over a new version of its file, a restart and a kill, by its name, since `keys.on` is kept. What it shows must stand in `state()` too: its own attributes begin anew, also at each `show_view()`.
+- A view comes back by its name, since `keys.on` is kept, but its own attributes begin anew, also at each `show_view()`: what it shows stands in `state()`.
 - `esc` takes one step back, by an `ends()` of yours that ends with `super().ends()`, and its word stands in `keys()`.
 - In a list of your own keep the first row that shows as a state, and move it only when the chosen row would leave the screen. Else the second press meets another thing.
 - What your kit adds by `hints` shows only while the input has the keys.
@@ -78,7 +76,7 @@ A dict that `@on("row")` fills is empty after each save of the file, since no ro
 
 A `send()` that speaks for him, and each `run()`, goes out only in the step of a key or a press of his, or in the `then=` of one. What he typed himself goes by `hands_on(python, words)`, which keeps its order while his session still opens.
 Before you change words, look for each old one in all of the repository, in any case, since a menu begins it with a capital: a play waits for it, `window.py` compares it with what the daemon or a program of its kit said, and a short word in quotes can also be a key of `state()` or an attribute. Such a one stays, or what it is compared with changes in the same commit.
-A command of your kit's `agent.py` does what the session must do. The widget runs the command and shows what comes back, by `then=`. What must follow the command, such as a new look at the changes after a commit, the verb of `agent.py` does before it returns.
+What must follow a command of your `agent.py`, such as a new look at the changes after a commit, the verb of `agent.py` does before it returns.
 A command of `window.py` hides the one of `agent.py` with the same name, and its signature gives the words that complete. So give it the same words, `def schedule(what="", every="", off="")`: with some it runs the verb, and with none it opens the view.
 A view can open with no key of his. So one that asks the session for something shows then what stands already, and says which key looks. What a hook such as `@on("view")` has to send, keep in `state()` until the next `@on("strikes")`.
 
@@ -87,8 +85,7 @@ A view can open with no key of his. So one that asks the session for something s
 All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls. A window that computes for too long begins again without the views of the kits, and says so.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. What calls `look()` or `given()` takes none of it, or nobody asks again.
-- With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`: `if key != cache.key: cache.key, cache.rows = key, sorted(...)`.
-
+- With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`.
 - **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
 - The first draw of a thing counts too, for a turn of the wheel brings it. Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
 - Slice a list to the rows that fit before you make nodes. A table that a file of furb works out as it loads costs a window nothing, since it stands in the snapshot of the widgets.
@@ -97,7 +94,7 @@ All widgets run again at each key, each move of the wheel, each second and each 
 ## A wrap meets other kits
 
 - The menu of a person joins those of all kits, and a command or a key belongs to the one that came last.
-- A `@draws` changes only what is asked by `show()`. `found()` and others are called by name, so no kit changes them. All kits share the names of `show()`: `git grep 'draws("NAME"'` before you take a new one.
+- A `@draws` changes only what is asked by `show()`. All kits share the names of `show()`: `git grep 'draws("NAME"'` before you take a new one.
 - `below()` can be `None`, and another kit can have made it something else. Look at `below()[0]` before you go into it, and give it back untouched when it is not what you know.
 - An offer that matters is short: where the foot has no room, what a kit added goes first. A word about work stands in `top` or in `standing`.
 - To change a node inside, search it by its kind and its value, as the node `"e"` whose value is the draft, and never by its place: a new frame around the input hid the words of a kit that counted places.

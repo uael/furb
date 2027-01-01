@@ -484,13 +484,14 @@ def talk(below, s):
   about = [(f" about {short(s.about, 60) if " " in s.about else tailed(homed(s.about), 60)}", "dim")] if not re.fullmatch(r"([a-z]+\d+)?", s.about) else []
   if is_name(s.who):
     (said, things), edge = parted_in(said_), edged("you" if mine else "dim")
+    shots_ = [thing[1:] for thing in things if thing[0] == "picture"]
     if mine and me.parts: edge["right"], right = pieces(right), None  # beside his words
     said, more_ = beyond(said, s.key)
     head = [("you" if mine else s.who, "bold you" if mine else "bold"), *to, *about] if to or about or not mine else None
     beside_ = None if head else right
     if s.plain and said[:1] != "/": body = column(*[text(*(row_ or [""]), role="code", right=None if n else beside_) for n, row_ in enumerate(by_line(python(said)))])
     else: body = text((said, "bold"), right=beside_) if s.plain else text(*inline(said), right=beside_) if "\n" not in said and "[" not in said else markdown(said) if head else hour_beside(said, right)
-    return column("", plate(column(head and text(*head, right=right, cut=True), dressed(body, things, s.key), more_), "fill", **edge))
+    return column("", plate(column(head and text(*head, right=right, cut=True), show("with words", shots_) if shots_ else None, dressed(body, things, s.key), more_), "fill", **edge))
   if not own or s.to and not is_name(s.to):  # what agents say to each other is one row, and a press opens it
     open_ = is_more(s)
     names = [(s.who, "", f"goes {s.who}"), (" asks " if s.ask else " to ", "faint"), (s.to or s.talk.name, ""), *about]

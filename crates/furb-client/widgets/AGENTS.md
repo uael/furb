@@ -1,6 +1,6 @@
 # crates/furb-client/widgets/: the widgets of furb
 
-Load `window-widget` before you write a widget, and `window`, `window-feel` and `window-judge` before you change what a person sees or does. A docstring says what its function does: here stands what no function shows.
+A docstring says what its function does: here stands what no function shows.
 
 | File | It holds |
 |---|---|
@@ -30,7 +30,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - `right` gets what the text of its row leaves, or two thirds of the row beside a long one: what can be long is text. What ends at the right edge is `text(.., end="right", grow=True)`. A `column(grow=True)` that parts two things keeps three rows, and so does the talk: the painter cuts them off the tallest part with no caret, so a field of choices lost its keys. What fills the height leaves them, or it says `yields`, as the gap of the side and a feed do. A row in a row takes all of the width.
 - A row that is one choice gets a `fill`, and lights whole. A ground that takes a press and has named rows in it gives them `on="tell NAME"`. A wheel over such a row reaches it only where a cell of it stands left of the row.
 - `room`, `over`, `floats`, `was`, `writes` and `since` of a view are words that `screen()` reads: a page that counted its rows in `self.over` lay over the talk.
-- In a `Sheet` a field or a notice takes its rows from the list. The field for a change stands at the bottom of the plate (80, in its row 60: the rows below it would move). A row stands under the heading of what it is now: one that a press, another window or a fault turned goes there at once, and he with it (90; in its old group until the list opens anew 40). So give a list that a press divides its headings. `sets()` shows a value before the daemon answers, since a frame that no act of his brought comes up to 0.2 s later.
+- In a `Sheet` a field or a notice takes its rows from the list. The field for a change stands at the bottom of the plate (80, in its row 60: the rows below it would move). A row stands under the heading of what it is now: one that a press, another window or a fault turned goes there at once, and he with it (90; in its old group until the list opens anew 40). A list that a press divides has headings. `sets()` shows a value before the daemon answers, since a frame that no act of his brought comes up to 0.2 s later.
 - A page of more than some hundred rows draws the parts near the screen alone, as `Context.draw()`, and of one tall row of the talk `afar()` does: `top` of a feed lays out all that it is given, and what stands above the screen is laid out below it once, so the way up knows its height. Each turn of the wheel runs `draw()` anew, so keep what it makes of a part, as `once()` there, and ask for the texts at its end before he goes to them, or the page jumps as each one comes.
 - A place that can be pressed may have no call behind it: ask first whether `view.talk.acts.get(name)` is there. What can be pressed only sometimes bears its press always, or its 0.4 s begin anew there and his press is refused.
 - What stands in a row only while the pointer is anywhere on it is `over=[[at its begin], [at its end]]`, which the painter lays there with no step: `me.rests` comes 0.35 s late, is empty between two things of a row, and serves for a tip alone.
@@ -55,7 +55,7 @@ Load `window-widget` before you write a widget, and `window`, `window-feel` and 
 - A row that stands for a call inside of a program folds under `PROGRAM|LINE`, or under `PROGRAM|CALL` where one line made several.
 - `kits/questions` is on by default and draws the card of a question over `question`, `asked` and `choices`: play these with it and without.
 - A file is read once, into an image that each window with the same texts begins from, with no session, no size, no state and `me.now` 0: what needs them waits for `@on("open")`.
-- What is worked out from a text of the session has a bound by its size and is kept, as `differs()`. That of each call stays on the call, as `ways_of()`: a session has more of them than a list of the last thousand holds, which then works out all anew at each frame, and a step that computes too long ends the window. Lines go through `aligned()`, since `difflib` computes in the product of its input.
+- What is worked out from a text of the session has a bound by its size and is kept, as `differs()`. That of each call stays on the call, as `ways_of()`: a session has more of them than a list of the last thousand holds, which then works out all anew at each frame. Lines go through `aligned()`, since `difflib` computes in the product of its input.
 - What a past held is what the last reply before its cut read, `read_around()`. Where no reply of it is here none stands: a size worked out from its letters can be wrong by a third.
 
 ## The sessions of a person, in the side and in `/sessions`

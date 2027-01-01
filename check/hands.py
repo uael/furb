@@ -9,6 +9,7 @@ ROOT = pathlib.Path(os.environ.get("STILL") or pathlib.Path(__file__).resolve().
 Widgets = "crates/furb-client/widgets"
 Input, Views, Parts, Window, Work, Side, News, Stops, Rests, Context, Ways, Tips, App, Settings = (f"{Widgets}/{name}.py" for name in "input views widgets window work side news stops rests context ways tips parts settings".split())
 APP = {"opens": {"parts": True}}
+PICTURE = {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORwAAAAAAAAAAAAAAAAAABiAAAAI2", "sha": "1"}}
 Choose, Images, Setup, Providers, Imports = (f"kits/{name}/window.py" for name in ("questions", "images", "setup", "providers", "import"))
 LAWS, compiles = [], builtins.compile
 def drawing(): return [*sorted((ROOT / Widgets).glob("*.py")), *sorted(ROOT.glob("kits/*/window.py"))]  # each file that draws
@@ -2112,18 +2113,20 @@ def app_words(h):
 @law((f"{Widgets}/parts.py", "    if whole_: said", "    if 0: said"), (Choose, '(q.talk.id != view.id)', '0'), (Choose, '"later", "", "key ctrl+l', '"", "'), (App, "v.none_()[2]", "[v.nothing()]"), (App, "_()\n", "_() if v.seen is None else v.seen\n"), (Choose, 'me.parts else unmarked', '0 else unmarked'), (App, "has_keys(q) or not page()", "1"), kits=("questions", "images"), **APP)
 def app_card(h):
   """An app shows pictures, its card turns to each question and puts one off, and an open list takes what comes."""
-  h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB"}}
+  h.gives |= PICTURE
   h.says("![A](a)").asks("b"); h.asks("c"); h.step(["click", "view projects"]).stands("b").knows(1); assert "2 sessions" in str(h.parts()); h.deaf = True; h.step(["seeks", "besi"]); said = str(h.parts()); assert all(one in said for one in ("['i', ", "turns main ask3", "key ctrl+l", "looking for besi"))
   h.goes("two"); card = lambda: h.parts()["card"]; assert "near main" in str(card())
   h.says("Go", to="two"); assert "answers" not in card(); h.clicks(card()["ways"][0][2]); assert "answers" in card()
   h.asks("d", to="two"); assert "'two" in str(card()["tabs"]) and "main: c" in str(card()["tabs"])
 
-@law((Images, "me.height // 5", "me.height"), (Choose, ' + tall(column(show("with words")), within() - 4)'), (Input, 'show("with words"), '), (Images, "(within() - 6) // fit - 2", "24"), kits=("questions", "images"), wide=100, high=34)
+@law((Images, "me.height // 5", "me.height"), (Choose, ' + tall(column(show("with words")), within() - 4)'), (Input, 'show("with words"), '), (Images, "(within() - 6) // fit - 2", "24"), (f"{Widgets}/widgets.py", "if shots_ else None", "if 0 else None"), (Images, "sent or [thing", "[thing"), (Images, "if sent else unseen()", "if 0 else unseen()"), (Images, "(sent or me.height", "(me.height"), kits=("questions", "images"), wide=100, high=34)
 def answers_with_picture(h):
-  """A picture in his own answer stands whole on the paper of his words, right above them, as large as it has room, and the card gives way."""
-  h.gives |= {"images shown": {"frames": ["a"]}, "bytes": {"data": "iVBORwAAAAAAAAAAAAAAAAAABiAAAAI2", "sha": "1"}}
+  """A picture stands whole on the paper of his words, right above them, as large as it has room. In his answer the card gives way, and a message keeps it once it is sent, by anybody and in a low window too."""
+  h.gives |= PICTURE; cells = lambda part: [n for row in drawn(h.show(part)) if (n := sum(p[0].count("\U0010eeee") for p in row))]
+  h.brings(words='@draws("model now")\ndef _(below): return {"name": "words", "takes": []}')
   h.asks("Which?\n\nOne\n\nTwo\n\nThree", *[{"value": n, "label": n, "weight": 50, "said": "why"} for n in "abcd"], free=True); h.rest(3); h.step(["paste", "/a.png"]).types("odd"); h.rest(3); h.rest(3)
-  assert [sum(p[0].count("\U0010eeee") for p in row) for row in drawn(h.show("input"))][1:8] == [33] * 6 + [0] and h.tall(h.show("question", h.on_card()[0], 1), 100) < 12, h.page
+  assert cells("input") == [33] * 6 and h.tall(h.show("question", h.on_card()[0], 1), 100) < 12, h.page
+  h.says("![b.png](/b.png) Hi", "@bob"); h.clears(); h.step(["size", 100, 24]).rest(3).rest(3).sees("⊡ b.png Hi", no=["sees no images"]); assert cells("room") == [22] * 4 and h.page.index("bob") < h.page.index("\U0010eeee") < h.page.index("⊡")
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):

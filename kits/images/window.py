@@ -41,10 +41,10 @@ def unseen():
   return [text((f"{own['name'].rpartition('/')[2]} sees no images and reads only the name   ", "warn"), ("another model", "link", "view model"))] if own.get("takes") is not None and "image" not in own["takes"] else []
 
 @draws("with words")
-def _(below):
-  """They stand on the paper of his words, so they are a part of his message or his answer."""
-  those = [thing[1:] for thing in things()]
-  return column(*unseen(), *[strip(those)] * bool(me.cell and me.height >= 30)) if those else below()
+def _(below, sent=None):
+  """They stand on the paper of his words, in the input and once they are sent."""
+  those = sent or [thing[1:] for thing in things()]
+  return column(*[] if sent else unseen(), *[strip(those)] * bool(me.cell and (sent or me.height >= 30))) if those else below()
 
 @draws("call look")
 def looked(below, b):
