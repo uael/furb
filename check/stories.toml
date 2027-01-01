@@ -4093,7 +4093,9 @@ press Install it
 see The code that the page shows
 send wrong
 see not signed in Invalid code
-key enter
+key esc
+see Sign in with Claude Code
+press Sign in with Claude Code
 see The code that the page shows
 send good
 see claude is signed in

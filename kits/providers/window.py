@@ -9,7 +9,8 @@ here_ = lambda kit: kit in me.kits or kit == took.kit and me.now - took.at < 30
 apart = lambda: {name: its for name, its in OUTSIDE.items() if not here_(its[1]) and name not in served()}
 def outside():
   """What this machine has for him that furb does not use yet, by service: its name, and which program keeps a key of it."""
-  return {of: (NAMES.get(of) or OUTSIDE.get(of, [of.capitalize()])[0], whose) for of, whose in (look("providers", "here", *OUTSIDE, every=60) or {}).items() if of in apart() or whose and of not in served()}
+  waits = {a["of"] for a in me.accounts} - {a["of"] for a in his()}  # its kit is here, and nobody is signed in
+  return {of: (NAMES.get(of) or OUTSIDE.get(of, [of.capitalize()])[0], whose) for of, whose in (look("providers", "here", *OUTSIDE, every=60) or {}).items() if of in {*apart(), *waits} or whose and of not in served()}
 def services():
   keys = {of: [of, name, f"Your key from {whose}" + ", billed by use" * (of in ("anthropic", "openrouter"))] for of, (name, whose) in outside().items() if whose}
   return [[of, title, "Add another account" if serving(of) and of != "chatgpt" else about] for of, title, about in [keys.pop(one[0], one) for one in KNOWN] + [*keys.values()] + [[of, its[0], "Your Claude plan"] for of, its in OUTSIDE.items() if of not in served()] + [[of, OUTSIDE.get(of, [NAMES.get(of, of)])[0], "Not signed in yet"] for of in served() if of not in (*(k[0] for k in KNOWN), "local", "another")] + [["another", "Other service", "Any service with an API key"]]]
