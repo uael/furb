@@ -8,15 +8,15 @@ description: Use before you begin a change of the window of furb, and before you
 ## The loop
 
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
-2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant. A new power goes first into a row, a menu or a view that he knows.
-3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers. When a new look can go more than one good way, its owner decides by what these readers do with two to four real screens at full size, and the person sees it finished.
+2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant.
+3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision. Turn a word of taste, such as heavy, into things to count, and count them on ours and on another program.
+5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision.
 6. **Then move**: play the flow and leave the path. Take one film of many acts in a row, since a fault often stands between two acts.
-7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen. Then a fresh one looks at the whole, with real images of the best others beside it, until one names no fault.
+7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
 
-**Tell a poor execution from a wrong idea**: did the person refuse what it is, or how it does it, such as slow, badly spaced or hidden at first? The second gets one short round of polish that measures and repairs each fault that was named, and no new design. After the first, or when he refuses the whole window a second time, begin from the empty screen with each named screen, one set of colors and your way of work: a list of small repairs answers nothing.
-**A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it. An explanation on the screen is the last way.
+**Tell a poor execution from a wrong idea.** When he refused how it does it, repair each fault that was named, with no new design. When he refused what it is, or the whole a second time, begin from the empty screen: small repairs answer nothing.
+**A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it.
 
 ## Commands
 
@@ -28,8 +28,6 @@ $look 'model say("It is done")' 'open 120x40' 'send Go' 'see It is done' look 'p
 ```
 
 All steps stand at the head of `check/play.py`. Each `model` is for the next reply of any session, so one that you `begin` takes one too. `\n` in it begins a line of that program, also within a text of it: write `chr(10)` there.
-
-A window of now on a program of before lies: build first, or name in `FURB_PLAYED` the program that was built from these widgets.
 
 A second window on a session that goes on now shows a change as he will see it. All windows of one person share the draft and the view of a session, and the draft is his: what you type stands in his own input. So open a view by its press, send nothing, and put all views away before your first step and after your last one.
 
@@ -47,16 +45,14 @@ A second window on a session that goes on now shows a change as he will see it. 
 At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault: `png` draws one of 15 by 33.
 
 - **Each detail that the change touches gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
-- **A smaller image only finds where to look**, and never ends in "good".
 - **One with a side of more than 1,568 pixels**, a screen of 104 columns by `png`, is made smaller before a model sees it.
 
 A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
 
 **Think before you capture.** Write the doubts, in a line each:
-1. What can be wrong in what I changed? What else is drawn by the same part, and could be worse now?
-2. Which of these does a number or a text settle, better than an eye? Read these first. `look` gives each word with its row and its column, so edges and gaps too, the steps above tell of contrast and motion, and the milliseconds behind each step how late it came.
-3. Which one rich scene shows most of the rest together, in place of four poor ones? A long name, an open question, a command that runs and a thing under the pointer fit in one frame. Ask of it: if this fault were there, would I see it here, at this size?
-4. What must stand alone? The balance of the whole, the first and the empty screen, and a motion: a crowded scene hides them.
+1. What can be wrong in what I changed, and in what else the same part draws?
+2. What does a number settle better than an eye? `look` gives each word with its row and its column, and each step the milliseconds behind it. Read these first.
+3. Which one rich scene shows most of the rest at once, at a size at which I would see the fault? Only the whole, the first and the empty screen, and a motion stand alone.
 
 A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours.
 
@@ -68,7 +64,7 @@ Do this in this order and write each answer down, since an answer with no place 
 
 **Then measure.** For each plate, box and block write its left and its right column and its first and last row. For each hue write all that it says. For each fact write where else it stands.
 
-**Then answer.** Each answer is yes or no with the place and what should stand there. It is no when any part of the question is no, and also when the image shows the thing and leaves you in doubt. `not seen` is only for what no still image of this screen can show, and names what would. A question about a part that this screen does not have, as the input in a view without one, is yes. A fault counts once, at the first question that it breaks, and the later ones are answered without it. Judge what stands there and do not excuse it by a cause that you guess.
+**Then answer.** Each answer is yes or no with the place and what should stand there. In doubt it is no, and about a part that this screen does not have it is yes. `not seen` is only for what no still image can show, and names what would. A fault counts once, at the first question that it breaks. Do not excuse it by a cause that you guess.
 
 | | Question | Weight |
 |---|---|---|
@@ -102,18 +98,17 @@ Say the verdict first. Then the faults, the heaviest first, one for each cause, 
 
 Film from before the input until all rests, and look at the frames that differ, with their times. A judge sees no film: give him what `film` says and its image, and claim nothing of a frame that is not in it. Film one minute with no key and no pointer too: the seconds go on, and a pause, a lost link or a silent provider shows and leaves within a second.
 
-Hold it against `window-feel`. Each of these is a fault of weight A: an answer later than its bound, a row that he did not move, a frame that is empty or half drawn, a thing that leaves the pointer or does not light as a whole, and work that looks still or rest that looks alive. A motion or a loader that is not as that skill measures it is one of weight B.
+Hold it against `window-feel`. Each of these is a fault of weight A: an answer later than its bound, a row that he did not move, a frame that is empty or half drawn, a thing that leaves the pointer or does not light as a whole, and work that looks still or rest that looks alive.
 
 ## Judge a flow
 
-1. Write what a person wants to get done, in his words. Play it from the first screen to the end, on the real program, at the pace of a person too: press a thing as its loader goes, and see that the press counts. Read the steps and their times first, and look at the steps where he may hesitate.
+1. Write what a person wants to get done, in his words. Play it from the first screen to the end, on the real program, at the pace of a person too: press a thing as its loader goes, and see that the press counts. Read the steps and their times first.
 2. Before each step write what he expects to happen. What surprised you is a fault, also when it worked.
-3. Count the steps and the seconds in which nothing changed on the screen. Take one step out.
-4. Give it to an agent that has never seen the window, with the goal alone. Where it stops to think, the window did not say enough.
+3. Count the steps and the seconds in which nothing changed on the screen.
 
 ## Leave the path
 
-Draw the states as a graph: at each state, all that he can press, type and turn. Keep for each view one list of its acts and states, each with the run and the build that showed it: a change opens again those that it can reach, and an act with no run is named. Walk the edges, the odd ones first, with no wait between two acts, on five fresh starts:
+Draw the states as a graph: at each state, all that he can press, type and turn. Walk the edges, the odd ones first, with no wait between two acts, on five fresh starts:
 
 - an act in the middle of another: change the model while it answers, stop while a list is open, scroll while text comes, answer a question while another opens;
 - the same press twice, a press beside it, a press on what just moved, a press and then a drag away;
@@ -130,15 +125,12 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself. For each name the program that solves it best, and what furb does beyond it.
 
-- **Who is in it.** The best apps of this month, sought anew before each round and never from memory. Take the finish of their details, and never a layout or a number of views.
-- **Before you draw a view**, go through the acts of the best graphical program for it, and say for each whether the window has it and answers as well. A limit of the terminal, the sandbox or the session is moved first, and excuses a poorer one only after a try that failed.
+- **Who is in it.** The best apps of this month, sought anew before each round and never from memory.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine. Keep the moment of each step beside the frames of a film, and count from there how late an answer came.
 
 ## Before you say that it is right
 
-- Each state, paper and width that you name was looked at, by an eye or by the number that settles it. Say which.
 - Each message in which the person spoke of this part was read again, and each demand has the run that shows it, or is open.
-- A verdict on the look rests on the living session, at its end and at three places of its past, and never on a scene that its maker wrote.
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
 - What a script cannot show, such as the feel of a real mouse and the font of a real terminal, you tried once in one, or you say that nobody did.

@@ -102,7 +102,7 @@ Shades of grey carry the screen, and one violet is its accent. Other hues are ra
 | a part that adds power | kit | plugin, extension |
 | the column beside the talk | sidebar | side, panel |
 - An empty view says what comes there and what brings it. A view with nothing to say is not drawn.
-- A view longer than one screen stands in groups with short titles, in the same order at each opening, and typing narrows it. It opens with what belongs to this session or project, and one row says what it leaves out. A list by which he leaves this session begins with who waits for him. An entry of the past shows its first words, its time and a small picture if any.
+- A view longer than one screen stands in groups with short titles, in the same order at each opening, and typing narrows it. It opens with what belongs to this session or project, and one row says what it leaves out. A list by which he leaves this session begins with who waits for him.
 
 ## What he expects at each place
 

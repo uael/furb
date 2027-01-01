@@ -430,9 +430,11 @@ def arrives(shot, data="", sha="", why=""):
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
     shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
 held_for = types.SimpleNamespace(images=60)  # seconds
-def forgets():
-  """Let go of what nobody saw for a minute, in the terminal and here."""
-  for n in [n for n, at in painted.items() if me.now - at > held_for.images]: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
+def forgets(tree):
+  """Let go of what no page showed for a minute, in the terminal and here."""
+  for n in [n for n, at in painted.items() if me.now - at > held_for.images]:
+    if f"#{n:06x}" in str(tree): painted[n] = me.now  # a row that is kept draws none anew
+    else: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text colored as one, since a line within a long string says nothing of that
   made = [[]]
@@ -663,7 +665,7 @@ def whole_note():
   return {k: v for k, v in there.items() if k not in own_} | {k: v for k, v in mine.items() if k in own_}
 def waits():
   """What has no answer stands on this disk too, with what he writes over a cut link: the window after a kill says it again by its keys."""
-  those = [s.line for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
+  those = [led(s.line) for s in sent.values() if s.line["do"] in ("say", "ask", "answer", "run", "note") and not s.got]
   if me.linked and all(line["do"] == "note" for line in those): those = [line for line in those if line in (me.waits or ()) or line["name"][:7] == "window." and "later" in (line["value"] or {})]  # kept, but what he sent and no session has yet
   if me.waits not in (None, those): me.waits = those; out[:] = [["waits", those, None], *[o for o in out if o[0] != "waits"]]  # goes first
 def is_off(command=""):
@@ -1389,7 +1391,13 @@ def send(do_, to=None, then=None, **words_):
   me.count += 1
   line = {"key": f"{me.id}.{me.count}", "do": do_, **({"in": to} if (to := view.id if to is None else to) else {}), **words_}
   if do_ not in ("close", "here"): waits_for_it(line, then, me.acting)
-  if me.linked: do("send", line)
+  if me.linked: do("send", led(line))
+ats = {}  # the machine of a session, as long as no row says it
+def whole_id(id):
+  """How a line names a session: one of another machine by that too, so it waits for it also where nobody knows its list yet."""
+  at = stands.get(id, {}).get("at") or ats.get(id)
+  return f"{id}@{at}" if at else id
+def led(line): return {**line, "in": whole_id(line["in"])} if line.get("in") else line
 def note(name, value):
   """Keep something for him. Each window of his has it in me.notes, also after a restart."""
   me.notes[name] = value
@@ -1467,7 +1475,7 @@ def goes_to(id, back=False):
   elif not back and not first: view.was.append(stood())
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
   view.id, view.talk, view.older = id, t if (t := talks.get(id)) and t.come else follows(id), 0
-  do("session", id)
+  do("session", whole_id(id))
   me.filed = first  # whether its settings came: those of before are of another session
   asks_settings(); takes_kits(); takes_state(first)
   if words_: state("past").said = [*state("past").said, words_]  # up brings back what he wrote to one that is gone
@@ -1667,7 +1675,7 @@ def hears(said):
       t = talks.setdefault(x["id"], Talk(x["id"]))
       t.stand(x)
       if x["commands"] and is_here(x): his(goes_next)
-      if me.opens in (x["id"], x["name"]) and me.opens: me.opens = ""; goes_to(x["id"])
+      if me.opens in (x["id"], x["name"], whole_id(x["id"])) and me.opens: me.opens = ""; goes_to(x["id"])
     case "rows" if x["in"] not in left: pages(x)
     case "grows" if x["in"] in talks: talks[x["in"]].grows(x["name"], x["from"], x["text"], x.get("thinks", False))
     case "sessions": lists(x)
@@ -1726,7 +1734,7 @@ def links():
   if view.id and me.why and me.now - me.since >= 2: notice(f"The session is back after {seconds(me.now - me.since)}{', and its work went on' * (knows('does') in ('works', 'waits') or any(a.kind not in PROGRAMS and str(*a.words[:1])[:1] != '@' for a in running()))}. What stopped it: {me.why}", "dim", 20)
   me.linked, me.why, me.told = True, "", 0
   for k, s in [*sent.items()]:
-    if s.line["do"] not in ("open", "sessions", "settings"): do("send", s.line)
+    if s.line["do"] not in ("open", "sessions", "settings"): do("send", led(s.line))
     else: sent.pop(k)
   for id in talks: follows(id)
   asks_all()
@@ -1761,7 +1769,10 @@ def receive(kind, *x):
     case ["open", about]:
       me.built, me.opens = about.pop("root", None), about.pop("session", None) or ""
       vars(me).update({k: v for k, v in about.items() if v is not None}, wide=about["width"], off=about.get("off") or {}, bare=me.now + about["bare"] if about.get("bare") else 0.0, began=me.now, since=me.now, heard=me.now, held=me.now + 0.6 if me.opens else 0.0)
-      for line in me.waits or (): waits_for_it(line)
+      for line in me.waits or ():
+        id, _, at = line.get("in", "").partition("@")
+        if at: ats[id], line = at, {**line, "in": id}
+        waits_for_it(line)
     case ["linked"]: links()
     case ["lost", why]: me.since = me.now if me.linked else me.since; me.linked, me.why = False, why
     case ["told", said]: me.heard = me.now; me.seq += "grows" not in said; guarded("furb", "a line of the session", hears, said)
@@ -1824,7 +1835,7 @@ def draw():
   if (wide := me.wide - (side[1].get("w", 0) if side else me.sided)) != me.width: me.width = wide; me.laid.clear()
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over and not show("side at") else side][::-1 if side_at() == "left" else 1])
-  if painted: forgets()
+  if painted: forgets(tree)
   if status and status[:2] != me.status:
     me.status = status[:2]
     do("act", {"status": [status[0], base64.b64encode(homed(status[1]).encode()).decode()]})

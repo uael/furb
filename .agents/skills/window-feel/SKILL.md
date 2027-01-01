@@ -51,7 +51,6 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | `pageup` `pagedown` | half a screen |
 | a letter | writes. It is an act only in a view where nobody writes |
 
-- What ended while he looked elsewhere keeps its mark until he has seen it.
 - `ctrl+p` finds each command by a few letters of its name. One key loads the window anew with the draft kept, and stands beside that command there.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
 - A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
@@ -77,14 +76,13 @@ Go over the screen word by word. For each noun answer: what does it show when he
 ```
 
 - What only listens, or sleeps until an hour, is drawn as waiting with that hour, and never with a sign of work.
-- A long work names its steps as they come, with the ones that are done. A press on its spinner opens them all: done, running and left. Of a program that works longer than 10 seconds the next steps stand in `faint` below the one that runs. A result that is ready shows at once, before the others.
+- A long work names its steps as they come, with the ones that are done. A press on its spinner opens them all: done, running and left. A result that is ready shows at once, before the others.
 - One message gets one answer on the screen. While text streams, the same words never stand twice, and two answers never seem to come side by side.
 - What is there stays until the new one is ready. Never an empty frame, never a blink, never a thing that goes and comes back. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
-- A loader that shows for less than 300 ms is a flash: begin it after that time. What can still turn out in two ways shows neither until then, or he sees the first one fold away. Two kinds of loader mean two kinds of work, or one is wrong. A loader ends with the work, also a stopped one, and from that frame on the thing takes a press.
-- A state that ends, such as a pause, leaves each place that shows it in one frame, with no key pressed. What he changes, such as the model, changes in one frame too, with all that follows from it.
+- A loader that shows for less than 300 ms is a flash: begin it after that time. What can still turn out in two ways shows neither until then, or he sees the first one fold away. A loader ends with the work, also a stopped one, and from that frame on the thing takes a press.
+- A state that ends, such as a pause, leaves each place that shows it in one frame, with no key pressed.
 - What failed or was refused stays at its place with its reason, through time and a restart, until it is settled or he puts it away by its button. A press folds it, or a notice of furb, to one row that keeps its sign, and the next one opens it. When what failed works again, one quiet line says so and what had stopped it. A line that goes by itself is only for what he need not know.
-- He can always go on: write, scroll, open and stop, whatever runs. What only tells somebody something holds up no work and never looks as if an answer were awaited.
-- A view takes the form that fits its count: a few things stand open, many as a small row each whose press shows the state before and after, and very many come with a search.
+- He can always go on: write, scroll, open and stop, whatever runs.
 
 ## Motion
 
@@ -103,7 +101,7 @@ Motion tells that something works or changed for him, in one small language:
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
 - A thing opens downward from the row that he pressed, and that row stays. Closed at the end of the talk, it goes down with the page over the empty rows, since none may stand there. What is open and long closes from any of its rows, by a sign that stays in sight.
 - When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame, and the words and the seconds say the rest.
-- Before you add a motion, answer three questions. What does it tell? How often does he see it: a hundred times a day means none, once an hour means it may be seen. Does the screen still say it when it stands still?
+- What he would see a hundred times a day gets no motion, and the screen says it also when it stands still.
 
 ## What follows the hand
 
@@ -111,11 +109,10 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 - **No easing, no glide of your own.** The system already slows a fling down.
 - **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together.
-- **Whole rows.** A cell cannot show half a row. One turn moves as far as the fingers went: a terminal may send one turn for each row of a trackpad and three for each notch of a wheel, so try both by hand.
+- **Whole rows.** A cell cannot show half a row. Terminals send one turn for each row of a trackpad and three for a notch of a wheel, so try both.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
 - **Only the text moves**, and no row lights up because it passes under a pointer that rests: the light comes when the text rests.
-- **What lies over the text**, such as a selection, a found word, an image or a menu, is drawn in the same frame as the text below it.
-- The view of the changes shows its first rows within 100 ms and follows the wheel as the page does, with 10,000 changed lines in 200 files.
+- **What lies over the text**, such as a selection or an image, is drawn in the same frame as the text below it.
 
 **A fast action is judged by its worst frames, never by the mean.** `check/smooth.py` plays turns of the wheel and a menu in a long session, and `never-lags.key` in `check/stories.toml` a key and the wheel in one of 4,000 rows:
 
@@ -130,9 +127,8 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 - Each view that he opens has a way back at the place where he looks, and it takes him where he was: the same row, the same scroll, the same fold.
 - After an act he stands where the next one is likely: on the next question, on the row that he opened, in the input.
-- What destroys, sends or spends says so before, on the button itself, and can be undone or asks once. An act that can hit more than one thing says which, this one, the chosen ones or all, with their count. Before work that costs money he reads its steps, the price of each and a sum that adds up. What only looks changes nothing.
+- What destroys, sends or spends says so before, on the button itself, and can be undone or asks once. An act that can hit more than one thing says which, this one, the chosen ones or all, with their count. Before work that costs money he reads its steps, the price of each and a sum that adds up.
 - What can be undone comes back whole and by the same act everywhere: a setting, a message, a change, an agent that was ended.
-- What was made once is kept: a second press on a finished act shows its result, and a new try repeats only what failed.
 - A session that is opened again shows what he left: the scroll, the folds, the draft. What he closed or threw away stays away.
 
 ## Sources

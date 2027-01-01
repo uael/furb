@@ -40,7 +40,7 @@ class Hand:
   """A window on one session, `main`, whose clock moves by steps, and its daemon, which answers at once but while `deaf`."""
   deaf, first = False, None  # first: its first page
   def __init__(self, change=(), kits=(), notes=None, waits=(), wide=120, high=40, opens={}, **stands):
-    self.change, self.now, self.n, self.row, self.tree, self.said, self.did, self.faults = change, 1.8e9, 0, 0, None, [], [], []
+    self.change, self.now, self.n, self.row, self.tree, self.said, self.did, self.faults, self.to = change, 1.8e9, 0, 0, None, [], [], [], []
     self.notes, self.rows, self.sessions, self.gives, self.settings = {} if notes is None else notes, {}, {}, {}, []
     self.gives["models"] = [{"name": name, "kit": "furb", "efforts": levels, "window": 200000, "version": "", "by": "ada", "why": ""} for name, levels in (("opus", ["low", "medium", "high", "max"]), ("swift", ["low", "high"]), ("tiny", []))]
     self.stands("main", **stands)
@@ -196,7 +196,10 @@ class Hand:
     self.state(to, does="asks", asks=[*self.sessions[to]["asks"], {"name": one, "to": "@people", "text": text, "at": self.now, "form": form}])
     return one
   def hears(self, line):
-    do, key, name = line["do"], line["key"], line.get("in") or "main"
+    do, key, name = line["do"], line["key"], (line.get("in") or "main").partition("@")[0]
+    self.to.append((do, line.get("in")))
+    if name not in self.sessions and "@" in line.get("in", ""): return []  # on a machine that nobody has reached yet
+    line = {**line, **({"in": name} if line.get("in") else {})}
     given = lambda value: [{"given": {"key": key, "value": value}}]
     noted = lambda row: {"kept": {"key": key, "row": row}}
     last = lambda: [{"rows": {"in": name, "rows": self.rows[name][-1:]}}, {"state": self.sessions[name] | {"row": self.row}}, noted(self.row)]
@@ -664,7 +667,7 @@ def one_page(h):
   begins(); h.step(far=0.6); assert h.tree
   begins(); h.types("a"); assert h.tree
 
-@law((Work, "a.asked if t[3] is None else t[3]", "t[3] is not False"), (Work, "s.row < a.row and "), (Work, "not any(AGENT.match(code_, n, ends_) for n in commas)", "True"), (Work, "(full) and ", "(full) or "), (Parts, 'dim" * bool(s.quiet)', '"'), (Work, 'SAID.sub("", code_)', "code_"), (Work, '= never_sure(a, t)', '= True'), (Window, 'not state("place").key', "0"), (Parts, "([a-z]+\\d+)?"))
+@law((Work, "a.asked is not False if t[3] is None else t[3]", "t[3] is not False"), (Work, "s.row < a.row and "), (Work, "not any(AGENT.match(code_, n, ends_) for n in commas)", "True"), (Work, "(full) and ", "(full) or "), (Parts, 'dim" * bool(s.quiet)', '"'), (Work, 'SAID.sub("", code_)', "code_"), (Work, '= never_sure(a, t)', '= True'), (Window, 'not state("place").key', "0"), (Parts, "([a-z]+\\d+)?"))
 def comes(h):
   """A long text that a program says later comes quietly, as the answer once its say() stands. One seen half still begins the page."""
   one = h.begin(); text = "# A cart\nA picture helps **a person** see that this is the right thing, and\nthen he reads `price` and all that stands beside it in the row.\n"
@@ -678,7 +681,7 @@ def comes(h):
   h.says("Go", "@ada"); two = h.begin(); h.makes("said", who="core", about="", text="Hi", ask=""); h.tells().grows(two, 'say("And so on').sees("And so")
   two = h.begin(); h.grows(two, "# A row").shows(no=["A row"]).grows(two, 'page = """def area(x):\n  return cost(x) + 1\n\nclass Row:\n  high = area(3)\n  wide = area(high)\n"""\n').sees("Writing code", "return cost(x)")
 
-@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
+@law((Work, "FROM_ROOT.sub(lambda m: tailed(m[0], 26), ", "str("), (Window, '[max(0, kept.find("/", 0, -1)):]'), (Work, 'some[0].kind == "look"', "0"), (Work, ' if isinstance(b.value, dict) and b.value.get("was") == "" else "Changed"'), (Work, '"Added to" if isinstance(b.value, dict) and b.value.get("was") == "" else '), (Work, 'b.words[0]: "Read", '), (Work, 'if verb == "Used" else ""', ""), (Work, 's[0][1] == "kit" or '), (Work, 'sort_of(b)[0] == "Read" and b.what', "id(b)"), (Work, 'or re.search', 'or 0 and re.search'), (Work, 're.sub(r"\\[\\d[\\d;:]*m(?!\\])", "", plain(said)', "plain(said"))
 def in_words(hand):
   """A row of finished work speaks as a person: no shell, no command of a kit and no failure where a pipe had enough."""
   def did(kind, program_, *words, **ended):
@@ -695,6 +698,7 @@ def in_words(hand):
   h.ends(one).shows("Used skills")
   for name, was, said in ("tasks", "", "Read tasks: Logo"), ("change", "", "Added to tasks: Logo"), ("change", "open", "Changed tasks: Logo"): assert said in did("look", "x", "tasks", name, ["Logo"], value={"was": was})
   assert "Read tasks:" not in did("look", "x", "tasks", "tasks", [])
+  h = hand(); one = h.replies("x"); [h.ends(h.begin(*words, by=one), value="") for words in (("look", "tasks", "tasks", []), ("bash", "make", "", 600, ".", None), ("look", "tasks", "change", ["Logo"]))]; h.done(one).sees("Ran make, changed tasks: Logo", no=["ead tasks"])
 
 @law((Work, 'click twice to stop it", acts=True', '"'), (Window, " and sure.of != name"), (Window, 'x[0] not in ("enter", sure.of)', "0"), (Window, '; sure.of = ""'))
 def just_moved(h):
@@ -1274,6 +1278,15 @@ def far_asleep(h):
   h.sessions["far"]["why"] = lost("/remote is off there"); h.knows(1).sees("mini is out of reach", "/remote is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini", no=["Waits for you"])
   h.key("esc"); h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"])
 
+@law((Window, 'do("send", led(line))', 'do("send", line)'), (Window, 'do("send", led(s.line))', 'do("send", s.line)'), (Window, '[led(s.line) for', '[s.line for'), (Window, 'do("session", whole_id(id))', 'do("session", id)'), (Window, "if at: ats[id]", "if 0: ats[id]"), (Window, 'x["name"], whole_id(x["id"]))', 'x["name"])'))
+def waits_by_machine(hand):
+  """Each line to a session of another machine names that too, so after a new start of furb on either side it waits for the machine: a name alone was refused as one that no session has."""
+  h = hand(); h.stands("far", at="mini").knows(1).goes("far").rest(3); h.deaf = True; h.sends("Still here?").rest(1); kept = [one for kind, one, _ in h.did if kind == "waits"][-1]
+  assert ("open", "far@mini") in h.to and any(act[:2] == ["session", "far@mini"] for act in h.did) and [line["in"] for line in kept if line["do"] == "say"] == ["far@mini"]
+  h.to.clear(); h.links(); assert ("say", "far@mini") in h.to
+  new = hand(waits=kept, opens={"session": "far@mini"}); assert {("open", "far@mini"), ("say", "far@mini")} <= {*new.to}
+  new.hears = lambda line: []; new.stands("far", at="mini").state("far").rest(3).sees("Still here?"); assert new.view.id == "far"
+
 @law((Parts, ' if w["of"] != "setting"'), (Parts, "not those[1:] ", "1 "), (Parts, "*map(json.dumps, json.loads(x))", "x"))
 def many_wrong(h):
   """Several mistakes in his settings are one row: how many, in which file, and the way to all. What he put away stays away."""
@@ -1821,7 +1834,7 @@ def late_look(h):
 
 # Once nothing runs.
 
-@law((Rests, "or rested.called"), (Rests, "before(rested.at + 2)", "0"), (Rests, " any(not still(s) for s in works_here()", " works_here("), (Rests, 'if looks(): rested.called = False', 'pass'))
+@law((Rests, "or rested.called"), (Rests, "before(rested.at + 2)", "0"), (Rests, " any(not still(s) for s in works_here()", " works_here("), (Rests, 'if looks(): rested.called = False', 'pass'), (Rests, 'unreached(in_view()) and knows("runs") or '))
 def calls_him(h):
   """Once all work ended or none can go on while he looks elsewhere, the terminal calls him once with the last words."""
   called = h.called
@@ -1830,6 +1843,7 @@ def calls_him(h):
   h.rest(6)
   h.begin("bash", "make"); h.ends(h.working[-1]["name"]).rest(6)
   h.looks("1"); works("It is shut"); h.rest(6); assert called()[1:] == ["furb is done: It is shut"]
+  h.looks("1").looks(); one = h.begin("bash", "make"); h.state(at="mini", does="halted", why="furb tries again by itself").rest(6); assert len(called()) == 2; h.sessions["main"].update(at="", why=""); h.ends(one)
   h.looks("1").looks().state(does="works", last=h.now, why="Not logged in").rest(6).rest(6); assert "main can't go on: Not logged in" in called()[-1]
 
 @law((Rests, "unsent() or "), (Rests, " not held_now() and"), (Rests, " or unheard()"), (Rests, 'a.kind != "reply" or '))
@@ -2141,6 +2155,12 @@ def answers_with_picture(h):
   h.asks("Which?\n\nOne\n\nTwo\n\nThree", *[{"value": n, "label": n, "weight": 50, "said": "why"} for n in "abcd"], free=True); h.rest(3); h.step(["paste", "/a.png"]).types("odd"); h.rest(3); h.rest(3)
   assert cells("input") == [33] * 6 and h.tall(h.show("question", h.on_card()[0], 1), 100) < 12, h.page
   h.says("![b.png](/b.png) Hi", "@bob"); h.clears(); h.step(["size", 100, 24]).rest(3).rest(3).sees("⊡ b.png Hi", no=["sees no images"]); assert cells("room") == [22] * 4 and h.page.index("bob") < h.page.index("\U0010eeee") < h.page.index("⊡")
+
+@law((Window, 'if f"#{n:06x}" in str(tree)', "if 0"), kits=("images",), wide=100, high=34)
+def keeps_a_picture(h):
+  """A picture in a session at rest stays on the screen: nothing draws its row anew, so the terminal let go of it after a minute."""
+  h.gives |= PICTURE; h.says("![b.png](/b.png) Hi", "@bob"); one = h.replies("1"); h.says("Ok"); h.done(one).state(does="rests"); h.rest(9); h.hears = lambda line: []
+  for _ in range(99): h.step(far=1); assert h.painted
 
 @law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):

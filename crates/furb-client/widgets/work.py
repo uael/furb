@@ -269,16 +269,16 @@ def whom(names_):
 def comma(those): return [piece for n, some in enumerate(those) for piece in [(", ", "dim")] * bool(n) + some]
 def helper(b): return str((b.words[0].get("name") or "itself") if b.kind == "furb" else b.words[0])
 def telling(those):
-  """The calls that a row names: no read before a change, no begin and end of an asked agent, and none of itself."""
-  way_ = lambda b: (b.kind, {"read": file_of, "furb": helper}.get(b.kind, id)(b))
-  known_ = {("read", file_of(b)) for b in those if b.kind == "write" and not b.error} | {("furb", agent_of(b)) for b in those}
+  """The calls that a row names: no read before a change, also of what a kit holds, no begin and end of an asked agent, and none of itself."""
+  way_ = lambda b: (b.kind, {"read": file_of, "furb": helper, "look": lambda b: sort_of(b)[0] == "Read" and b.what}.get(b.kind, id)(b))
+  known_ = {("read", file_of(b)) for b in those if b.kind == "write" and not b.error} | {("look", b.what) for b in those if b.kind == "look" and sort_of(b)[0] != "Read"} | {("furb", agent_of(b)) for b in those}
   return [b for b in those if (b.error or way_(b) not in known_) and not (b.kind == "ask" and b.what == b.talk.name)]
 def summed(those, own=""):
   """What some calls did, as entries: by programs, files, agents and numbers, and one alone by its words."""
   if len(those) == 1: return lit_words(those[0], own)
   sorts, made_ = {}, []
   for b in those: sorts.setdefault(("Decided for you", "answer") if for_him(b) else ("You answered", "answer") if b.kind == "ask" and b.who == me.who and not b.error else sort_of(b), []).append(b)
-  for (verb, thing), some in sorted(sorts.items(), key=lambda s: s[0][0] not in ("Decided for you", "You answered", "Changed", "Could not change")):  # what he has to look at stands before what was only read
+  for (verb, thing), some in sorted(sorts.items(), key=lambda s: s[0][1] == "kit" or s[0][0] not in ("Decided for you", "You answered", "Changed", "Could not change")):  # what he has to look at stands before what was only read
     of_ = {file_of(b): b for b in some} if thing == "file" else dict(enumerate(some))
     if thing == "file" and len(of_) < 4:
       tail = lambda path, n: "/".join(path.rstrip("/").split("/")[-n:])
@@ -651,8 +651,8 @@ SAID = re.compile(r"\A(?:\s|#.*)*+\Z")  # nothing but remarks is no code yet, or
 def key_in(a, t): return a.talk.kept.get(key_ := f"{a.name}~{t[0]}", key_)
 def for_people(a, t):
   """Whether people read these words. Until the `to` of a call has come they show only where a person was the last to speak."""
-  if a.asked is None: a.asked = next((is_name(s.who) for s in a.talk.log[::-1] if s.row < a.row and is_a("talk", s) and (is_name(s.who) or is_step(s))), True)
-  return a.asked if t[3] is None else t[3]
+  if a.asked is None: a.asked = next((is_name(s.who) for s in a.talk.log[::-1] if s.row < a.row and is_a("talk", s) and (is_name(s.who) or is_step(s))), None)  # none when that row has not come yet
+  return a.asked is not False if t[3] is None else t[3]
 def unsaid(a): return [t for t in texts_of(a.code) if for_people(a, t) and key_in(a, t) not in a.said]
 @draws("key")
 def key_said(below, a, said):
