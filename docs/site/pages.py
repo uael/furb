@@ -27,11 +27,12 @@ def lay(name, title, about, inner, image="share.png"):
   """One page in the frame of the first one, with what a shared link of it shows."""
   if raw := re.search("[^\n]*`[^\n]*", re.sub(r"<!--.*?-->|<(pre|code|button)\b.*?</\1>|<[^>]+>", "", inner, flags=re.S)): sys.exit(f"{name}.md: this stands on the page with its signs, and not as code: {raw[0][:200]}")
   here, says = f"https://uael.github.io/furb/{name}.html", html.escape(about)
-  head = first[:first.index("<section")]  # what the first page lays around its header is its own
+  head = first[:first.index("<section")].replace('<link rel="stylesheet" href="first.css">\n', "")  # the look of the first page is its own
   for old, new in [(r"<title>.*?</title>", f"<title>{html.escape(title)}</title>"), (r'(rel="canonical" href=|og:url" content=)".*?"', rf'\1"{here}"'), (r'(name="description" content=|og:description" content=)".*?"', rf'\1"{says}"'),
                    (r'(og:title" content=)".*?"', rf'\1"{html.escape(title)}"'), (r'(og:image" content=".*/)[^/"]+"', rf'\1{image}"')]: head = re.sub(old, new, head)
   top = header.replace(f'href="{name}.html"', f'href="{name}.html" aria-current="page"')
-  (out / f"{name}.html").write_text(f"{head}{top}\n<main class=\"doc\">\n{inner}\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n</html>\n")
+  h1 = re.search(r"<h1.*?</h1>", inner, re.S)[0]
+  (out / f"{name}.html").write_text(f"{head}<div class=\"band\">\n{scene}\n{top}\n{h1}\n</div>\n<main class=\"doc\">\n{inner.replace(h1, '', 1)}\n</main>\n{frame('footer')}\n<script src=\"copy.js\"></script>\n<script type=\"module\" src=\"mark.js\"></script>\n</html>\n")
 
 def block(found):
   of, text = found[1], html.unescape(found[2]).rstrip("\n")
@@ -81,11 +82,11 @@ def blog(files):
 
 posts = [*pathlib.Path(__file__).resolve().parent.glob("blog/????-??-??-*.md")]
 if posts: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
-header = frame("header")
+header, scene = frame("header"), re.search(r'<div class="scene".*?</div>', first, re.S)[0]
 if posts: blog(posts)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("functions", "Turn a recurring task into a function", "How a task that comes back every few weeks becomes a function, then a skill that furb finds by itself, then a weekly run.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
 for one in sorted(out.glob("*.html")):  # a window and what a program said are looked at, and all else that stands alone is there to take
-  for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre)|<blockquote>', one.read_text(), re.S):
+  for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre|(?:(?!</div>).)*?class="copy")|<blockquote>', one.read_text(), re.S):
     if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")

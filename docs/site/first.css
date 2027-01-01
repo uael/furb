@@ -1,0 +1,343 @@
+/* The first page alone. What each page has stands in page.css */
+/* The poster */
+.first { position: relative; height: calc(100svh - 70px); min-height: 720px; max-height: 1180px; background: var(--ground); overflow: hidden }
+.first .say { position: absolute; z-index: 2; left: calc(50vw - var(--wide) / 2); bottom: 74px; width: min(46%, 760px) }
+.first .say > p { max-width: min(27em, 36vw); margin: 26px 0 24px; font-size: clamp(19px, 1.5vw, 24px); line-height: 1.42 }
+.first .say > .small { font-size: 15.5px; color: color-mix(in srgb, var(--ink) 82%, transparent); margin: 18px 0 0; max-width: min(35em, 38vw) }
+
+.first .say > .mind { margin: 18px 0 0; font-size: clamp(17px, 1.25vw, 20px); font-weight: 500; max-width: none } .first .say > .mind + .small { margin-top: 8px }
+.first .scene { --x: .56; --s: 1.06 }
+.first .plate { font-size: clamp(14px, 1.15vw, 20px) }
+
+.first h1 { max-width: 6em; font-size: clamp(54px, min(7.4vw, 14svh), 132px) }
+
+/* A sheet of deep green, which rises over what stands before it */
+.deep { position: relative; z-index: 3; color: #f2ffd8; background: var(--deep); border-radius: 36px; padding: 0 calc(50vw - var(--wide) / 2) 110px; --soft: #0c1607; --line: #2d4220; --dim: #b1c299; --run: #47631c; --call: #7d3219; --warm: #ff9a76; --ink: #f2ffd8 }
+.runs { margin-top: -46px }
+.head { display: grid; grid-template-columns: 7fr 5fr; gap: 24px 64px; align-items: end; margin-bottom: 64px }
+.head p { max-width: 31em; color: var(--dim) }
+.tape { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 14px clamp(32px, 5vw, 88px); align-items: center; min-height: 116px; font-size: 18px; white-space: nowrap; border-bottom: 1px solid var(--line); margin-bottom: 110px }
+.tape output { display: block; font: 400 .84em/1.9 var(--mono); color: var(--lime); overflow: hidden; text-overflow: ellipsis }
+.tape p { font-size: 16px; line-height: 1.5; color: var(--dim); margin: 0 } .tape .ran p { color: var(--ink); font-size: clamp(19px, 1.6vw, 26px); font-weight: 500; line-height: 1.3; letter-spacing: -.015em; text-wrap: balance }
+.tape .paid { color: var(--coral) } .tape .free { color: var(--lime) } .tape b + b { margin-left: .3em }
+.tape b { font-size: clamp(25px, 2.5vw, 42px); line-height: 1.15; font-weight: 500; letter-spacing: -.03em; font-variant-numeric: tabular-nums }
+.tape .going { background: linear-gradient(90deg, #7d9440 30%, #f4ffc9 50%, #7d9440 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: glow 1.5s linear infinite }
+@keyframes glow { from { background-position: 125% 0 } to { background-position: -125% 0 } }
+
+/* Two runs on one scale */
+.race { display: grid; grid-template-columns: 250px 1fr 150px; gap: 36px; align-items: center; padding: 30px 0; cursor: pointer }
+.who p { font-size: 16px; line-height: 1.4; color: var(--dim); margin-top: 6px }
+.lane { position: relative; height: 104px }
+.lane::before { content: ""; position: absolute; inset: 51px 0 auto; height: 2px; background: var(--line) }
+.lane i { position: absolute; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--deep) }
+.lane .m { top: 12px; bottom: 12px; background: var(--coral) }
+.lane .c { top: 34px; bottom: 34px; min-width: 4px; background: var(--lime) }
+.lane span { position: absolute; top: -18px; font-size: 16px; color: var(--dim) }
+.lane .head { all: unset; position: absolute; z-index: 1; top: 0; bottom: 0; width: 3px; margin-left: 3px; border-radius: 2px; background: #fff; opacity: .9; box-shadow: 0 0 22px 5px rgb(233 255 160 / .5) }
+.lane::after { content: ""; position: absolute; inset: 0 -4px 0 var(--at, 100%); background: color-mix(in srgb, var(--deep) 78%, transparent); opacity: 0 }
+.playing .lane::after { opacity: 1 }
+.sum b { font-size: 46px; line-height: 1; font-weight: 500; letter-spacing: -.04em; font-variant-numeric: tabular-nums }
+.sum p { font-size: 16px; color: var(--dim); margin-top: 6px; font-variant-numeric: tabular-nums }
+[data-run=second] .sum b { color: var(--lime) }
+.key { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 16px; color: var(--dim) }
+.key i { width: 16px; height: 16px; border-radius: 4px; background: var(--lime) }
+.key .m { background: var(--coral) }
+.key i:not(:first-child) { margin-left: 16px }
+.lanes .key { margin: 10px 0 0 286px } .lanes .key span { margin-left: 16px; color: var(--ink) }
+
+/* Code that runs */
+.code, .does { font-family: var(--mono) }
+.code code, .does code { display: block; font-size: 15.5px; line-height: 1.68; padding: 0 20px 0 calc(20px + (var(--i) * 4 + 2) * 1ch); text-indent: -2ch; white-space: pre-wrap; overflow-wrap: break-word }
+.code i, .does i, .wish i { font-style: normal }
+.runs .live { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 24px; margin-top: 64px }
+.code { position: relative; background: var(--soft); border-radius: 22px; padding: 26px 6px }
+.code > .copy, .top .copy { font: 500 15px/24px Words; color: var(--dim); padding: 6px 12px; border-radius: 8px }
+.code > .copy { position: absolute; top: 12px; right: 12px; z-index: 1 }
+.code > .copy:hover, .top .copy:hover { color: var(--ink); background: var(--line) }
+.live .code code { font-size: 15.5px; transition: opacity .25s; border-radius: 8px; margin: 0 8px; padding-left: calc(12px + (var(--i) * 4 + 2) * 1ch) }
+.playing .code code { opacity: .74 }
+.playing .code .on { opacity: 1; background: var(--run) }
+.playing .code .on.asks { background: var(--call) }
+.packs { background: var(--soft); border-radius: 22px; padding: 14px 14px 20px; display: flex; flex-direction: column }
+.pick { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--deep); margin-bottom: 12px }
+.pick button { padding: 10px; border-radius: 10px; font-size: 17px; font-weight: 500; color: var(--dim) }
+.pick button:hover { color: var(--ink) }
+.pick .on { color: #141a0d !important; background: var(--lime) }
+.packs ul { flex: 1; display: grid; grid-auto-rows: minmax(50px, 1fr) }
+.packs li { display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-content: center; padding: 6px 12px; border-top: 1px solid var(--line); font-size: 17px; line-height: 1.35; transition: opacity .3s }
+.packs li:first-child { border: 0 }
+.packs li span { grid-column: 1; font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums }
+.packs li span i { font-style: normal }
+.packs em { grid-column: 2; grid-row: 1 / 3; align-self: center; font-style: normal; font-size: 16px; color: var(--lime) }
+.packs .wait { opacity: .38 }
+.packs .off { display: none }
+.packs .asks em, .packs .fixed em { color: var(--warm) }
+.packs .going em, .packs .asks em { background: linear-gradient(90deg, #7d9440 30%, #f4ffc9 50%, #7d9440 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: glow 1.5s linear infinite }
+.packs .asks em { background-image: linear-gradient(90deg, #c4562f 30%, #ffe0d2 50%, #c4562f 70%) }
+
+.own { display: grid; grid-template-columns: 1fr 1fr; gap: 40px 64px; margin-top: 72px }
+.own > div { min-width: 0 }
+.own p { margin-bottom: 16px }
+.own .small { margin: 16px 0 0; font-size: 17px }
+.said .hid { opacity: 0 } .said .here::after { content: ""; display: inline-block; width: 1ch; height: 1.2em; margin: 0 -1ch 0 .5ch; vertical-align: text-bottom; background: var(--ink); animation: caret 1.1s steps(2, jump-none) infinite }
+@keyframes caret { from { opacity: 1 } to { opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .said .here::after { display: none } }
+.own .panel, .own .plate { width: 100%; justify-content: space-between }
+
+/* A skill beside its function */
+.part { width: var(--wide); margin: 0 auto; padding-top: 160px }
+.wish { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; font-size: clamp(18px, 2vw, 28px); margin-bottom: 22px }
+.wish .s { color: inherit } .wish small { display: block; font-size: 16px; line-height: 1.4; letter-spacing: 0; font-weight: 400; color: var(--dim); text-align: right }
+.wish > b { text-align: right; font-size: 46px; font-weight: 500; letter-spacing: -.04em; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums }
+.steps { position: relative; background: linear-gradient(90deg, transparent 36%, var(--soft) 36%); border-radius: 22px; overflow: hidden; border: 1px solid var(--line) }
+.top, .sign, .steps li { display: grid; grid-template-columns: 36% 64% }
+.top { font-size: 16px; color: var(--dim); align-items: center; min-height: 54px }
+.top > span { padding: 0 20px 0 26px; display: flex; justify-content: space-between; align-items: center }
+.top em { white-space: nowrap; font-style: normal; color: var(--ink); margin: 0 auto 0 28px; padding-left: 12px; box-shadow: inset 4px 0 var(--coral) }
+.sign .does { padding-bottom: 16px }
+.steps li { position: relative; border-top: 1px solid var(--line); transition: opacity .3s }
+.want { padding: 17px 26px; position: relative }
+.want h3 { font-size: 25px; padding-right: 60px }
+.want p { font-size: 16px; line-height: 1.45; color: var(--dim); margin-top: 7px; transition: opacity .4s, translate .4s }
+.want b { position: absolute; top: 20px; right: 22px; font-size: 16px; font-weight: 500; color: var(--dim); font-variant-numeric: tabular-nums }
+.does { padding: 15px 6px; align-content: center; background: linear-gradient(var(--run), var(--run)) no-repeat 0 0 / 0 100% }
+.asks .does { background-image: linear-gradient(var(--call), var(--call)) }
+.steps .asks .want b { color: var(--warm) }
+.asks .does code.asks { box-shadow: inset 4px 0 var(--coral) }
+.playing .steps li .want b { opacity: 0; transition: opacity .3s } .playing .steps li.past .want b { opacity: 1 }
+.playing .steps li.on .does { background-size: 100% 100% }
+.steps li.on::after { content: ""; position: absolute; left: 36%; right: 0; bottom: 0; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: var(--ink) } .steps li.on.asks::after { background: var(--coral) }
+.playing .steps li:not(.past) .want p { opacity: 0; translate: 0 6px }
+.tdd .key { margin-top: 20px }
+
+/* The page that a job writes */
+.desk { display: grid; grid-template-columns: 5fr 7fr; align-items: center; margin-bottom: 20px }
+.desk .code { padding: 56px 20px 56px 90px; margin-left: -60px } .desk .code code { font-size: 15px; padding-right: 0 }
+.sheet { position: relative; z-index: 1; color: #1d1f1a; background: #fff; border-radius: 16px; padding: 34px 36px 30px; min-height: 420px; display: flex; flex-direction: column; box-shadow: 0 2px 4px rgb(38 60 10 / .08), 0 24px 60px rgb(38 60 10 / .2) }
+.job .sheet h3 { font-size: 31px; font-weight: 600; letter-spacing: -.02em; margin: 12px 0 20px }
+.crumb { font-size: 15px; color: #74786c }
+.sheet ul { font-size: 17px; line-height: 1.42 }
+.sheet li { padding: 7px 0 7px 20px; position: relative }
+.sheet li::before { content: ""; position: absolute; left: 3px; top: 17px; width: 6px; height: 6px; border-radius: 50%; background: currentColor }
+.at { margin-top: auto; padding-top: 20px; font-size: 15px; color: #5a664b; font-family: var(--mono) }
+.sheet li, .at, .job .sheet h3 { transition: opacity .35s, translate .35s }
+.writing .sheet .hid { opacity: 0; translate: 0 8px; transition: none }
+h2.mid { font-size: clamp(32px, 3.6vw, 56px); margin: 110px 0 32px }
+.can { width: 100%; border-collapse: collapse; font-size: 20px; text-align: left; margin-bottom: 20px }
+.can th, .can td { padding: 22px 20px; border-top: 1px solid var(--line); font-weight: 400; vertical-align: top; line-height: 1.35 }
+.can thead th { font-size: 16px; color: var(--dim); border: 0; padding-bottom: 12px }
+.can th:first-child { padding-left: 0; width: 34%; font-weight: 500 }
+.can td { color: var(--dim) }
+.can :is(th, td):nth-child(2) { color: var(--ink); font-weight: 600 }
+
+/* What ten tasks cost */
+.cost { margin-top: 160px; padding-top: 110px }
+.cost h2 { font-size: clamp(46px, 7vw, 116px) }
+.cost .head { grid-template-columns: 8fr 5fr }
+.told { height: 30px; font-size: 18px; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums }
+.told b { color: var(--ink) } .told span + span { display: inline-block; width: 84px; margin-left: 20px; text-align: left }
+.set { padding: 20px 0 26px; border-top: 1px solid var(--line) }
+.set h3 { font-size: 17px; font-weight: 500; color: var(--dim); margin-bottom: 12px; letter-spacing: 0 }
+.row { display: grid; grid-template-columns: 130px 1fr 90px 84px; gap: 20px; align-items: center; height: 54px; font-size: 20px }
+.row > b { font-weight: 500 }
+.boxes { display: flex; gap: 3px; height: 38px }
+.boxes i { flex: 1 1 0; min-width: 0; border-radius: 5px; position: relative; overflow: hidden; background: #2a3d1c; transition: translate .2s, filter .2s }
+.boxes i::before { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #80956a; transform: scaleX(var(--f, 1)); transform-origin: 0 }
+.us .boxes i::before { background: var(--lime) }
+.boxes .no::before { background: repeating-linear-gradient(-45deg, #80956a 0 2px, transparent 2px 7px); }
+.us .boxes .no::before { background: repeating-linear-gradient(-45deg, var(--lime) 0 2px, transparent 2px 7px) }
+.chart:has(.look) .boxes i:not(.look) { filter: brightness(.55) }
+.boxes .look { translate: 0 -4px }
+.row strong { font-weight: 500; font-size: 26px; letter-spacing: -.02em; text-align: right; font-variant-numeric: tabular-nums }
+.row > span { font-size: 16px; color: var(--dim); white-space: nowrap }
+.us > b, .us strong { color: var(--lime) }
+.key .n { background: repeating-linear-gradient(-45deg, var(--lime) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px #4b652c }
+.notes { columns: 2; column-gap: 64px; margin-top: 64px; font-size: 18px; color: var(--dim) }
+.notes p { break-inside: avoid; padding-bottom: 22px }
+.notes b, .notes a { color: var(--ink) }
+
+/* Snake */
+.game { position: relative; background: var(--lime); color: #141a0d; margin-top: -40px; padding: 116px calc(50vw - var(--wide) / 2) 110px; --ink: #141a0d; --dim: #3c4a22 }
+.game { display: grid; grid-template-columns: 5fr 7fr; gap: 0 clamp(32px, 4.6vw, 84px); align-items: center }
+.game .ask { font-size: clamp(36px, 3.9vw, 68px); line-height: 1.03 } .ask span { display: block; margin-bottom: .1em; color: #4f6325 }
+.wanted p { color: var(--dim); margin-top: 24px; max-width: 27em } .wanted p + p { margin-top: 12px }
+.game figcaption { margin-top: 22px; font-size: 16px; line-height: 1.5; color: var(--dim) }
+.window { container-type: inline-size; color: #d4d4d4; background: #101010; border-radius: 18px; overflow: hidden }
+.window b { font-weight: 700 } .window i { font-style: normal }
+.snake { cursor: pointer; box-shadow: 0 24px 44px -26px rgb(40 60 0 / .7) }
+.snake:focus { outline: 3px solid #141a0d; outline-offset: 4px }
+pre.w { --cell: calc(100cqw / 72); font-size: calc(var(--cell) / .6); line-height: 1.32; padding: calc(2 * var(--cell)) 0; overflow: hidden }
+pre.w.narrow { --cell: calc(100cqw / 44); display: none }
+.game .w i, .game .w b { padding: 1px 0 }
+.start { margin-top: 30px; padding: 12px 26px; border-radius: 10px; font-weight: 600; font-size: 17px; line-height: 24px; color: #f2ffd8; background: #141a0d }
+.start:hover { background: #3a4d1a }
+.pad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px }
+.pad[hidden], .start[hidden] { display: none }
+.pad button { height: 60px; border-radius: 12px; font-size: 24px; color: #f2ffd8; background: #141a0d; touch-action: manipulation }
+
+/* Switch, know, install */
+.from .text { max-width: 34em; color: var(--dim); margin: 24px 0 56px }
+.from .sheet { all: unset; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 48px }
+.from article { display: grid; grid-template-rows: subgrid; grid-row: span 9; align-content: start; scroll-margin: 30px }
+.from h3 { font-size: 34px; letter-spacing: -.03em; padding-bottom: 18px }
+.from h4 { font-size: 16px; color: var(--dim); font-weight: 400; border-top: 1px solid var(--line); padding-top: 14px }
+.from article p { padding: 4px 0 20px; font-size: 18px; line-height: 1.45 }
+.from article h4 + p b:first-child { font-size: 30px; letter-spacing: -.03em; font-weight: 500 }
+.from article :target { outline: none }
+.bad-part { display: grid; grid-template-columns: 5fr 7fr; gap: 40px 64px; align-items: start }
+.bad-part h2 { position: sticky; top: 40px; font-size: clamp(38px, 4.6vw, 72px) }
+.bad-list li { border-top: 1px solid var(--line); padding: 22px 0 26px }
+.bad-list li b { display: block; font-size: 26px; font-weight: 500; letter-spacing: -.02em; margin-bottom: 6px }
+.bad-list li span { color: var(--dim) }
+.try h2 { margin-bottom: 48px }
+/* The end stands on lime again, as the beginning */
+.part.try { width: auto; margin-top: 170px; padding: 130px calc(50vw - var(--wide) / 2) 0; border-radius: 36px 36px 0 0; scroll-margin-top: 0; color: #141a0d; background: var(--lime); --ink: #141a0d; --dim: #3c4a22 }
+footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: #141a0d; background: var(--lime) } .part.try { display: flow-root }
+.then { display: grid; grid-template-columns: 6fr 6fr; gap: 64px; align-items: start }
+.try li { margin-bottom: 26px }
+.try li > p { font-size: 17px; color: var(--dim); margin-top: 10px; max-width: 33em }
+.try li a { color: var(--ink) }
+.try h3 { font-size: 30px; letter-spacing: -.025em; margin: 64px 0 26px; scroll-margin: 40px }
+.hello .frame { background: #101010; border-radius: 18px; padding: 0 }
+.hello .small { margin-top: 12px }
+@media (scripting: enabled) { .hello .frame:not(.live, .plain) .m { visibility: hidden } }
+.hello .live .w { position: relative; z-index: 0 }
+.hello .live canvas { position: absolute; left: 0; top: calc(2 * var(--cell)); z-index: -1 }
+.hello .live .w i, .hello .live .w b { background: none !important }
+.hello .live .w .m { color: transparent !important }
+.hello .w { line-height: round(1.32em, 1px) }
+.hello .w i, .hello .w b { display: inline-block; vertical-align: top }
+
+@media (max-width: 1000px) {
+  .game { display: block } .wanted { margin-bottom: 40px }
+  .head, .cost .head, .game .head, .runs .live, .own, .desk, .then, .bad-part { grid-template-columns: minmax(0, 1fr) }
+  .head { align-items: start; gap: 22px; margin-bottom: 44px }
+  .desk .code { margin: -30px 0 0; padding: 84px 8px 26px } .desk .code > .copy { top: 40px }
+  .from .sheet { grid-template-columns: minmax(0, 1fr); gap: 56px } .from article { display: block }
+  .bad-part h2 { position: static }
+  .race { grid-template-columns: 1fr auto; gap: 14px 20px; padding: 24px 0 }
+  .lane { grid-column: 1 / 3; grid-row: 2; margin-top: 16px }
+  .lanes .key { margin-left: 0 }
+  .tape { padding: 24px 0; grid-template-columns: auto 1fr; white-space: normal } .tape .ran { grid-column: 1 / -1 }
+}
+@media (max-width: 1300px) { .first .scene { --x: .64 } }
+@media (max-width: 1100px) { .first .scene { --x: .78 } }
+@media (min-width: 861px) and (max-height: 800px) { .first { height: calc(100svh - 110px); min-height: 600px } .first .say { bottom: 64px } .first h1 { font-size: clamp(54px, min(7vw, 10svh), 132px) } .first .say > p { margin: 20px 0 18px } .first .say > .small { margin-top: 14px } .first .say > .mind { margin-top: 14px } .first .say > .mind + .small { margin-top: 6px } }
+@media (max-width: 860px) {
+  .first { height: auto; min-height: calc(100svh - 60px); max-height: none; display: flex; flex-direction: column; padding-bottom: 76px }
+  .first .scene { --h: max(40svh, 300px); --x: .22; --s: .73; --sun: 140% 70% at 50% 0%; --glow: 70% 14% at 63% 19%; --dusk: 70% 12% at 90% 26%; inset: calc(64px - .135 * var(--h)) 0 auto; height: calc(1.27 * var(--h)); overflow: visible } .first .scene::before { inset: calc(.135 * var(--h) - 64px) 0 calc(.135 * var(--h) - 100svh) }
+  .first .say { position: relative; left: 0; bottom: 0; width: auto; padding: 0 20px; margin-top: auto; padding-top: max(40svh, 300px) }
+  .first .say > p { margin: 16px 0 18px; font-size: 18px } .first .say > p, .first .say > .small { max-width: none }
+  .first .plate { width: 100%; font-size: 15px; padding-left: 14px; gap: 10px; justify-content: space-between } .install { white-space: pre-wrap }
+  .first h1 { max-width: none; font-size: clamp(46px, 14.4vw, 92px) }
+}
+@media (max-width: 700px) {
+  h1 { font-size: clamp(46px, 14.4vw, 64px) }
+  h2, .cost h2 { font-size: 44px }
+  .deep { border-radius: 26px; padding-left: 20px; padding-right: 20px; padding-bottom: 70px }
+  .runs { margin-top: -40px }
+  .tape { margin-bottom: 70px; font-size: 16px; grid-template-columns: 1fr; gap: 18px; padding: 26px 0 30px; white-space: normal } .tape b { font-size: 31px }
+  .part { padding-top: 110px } .part.try { margin-top: 110px; padding: 76px 20px 0; border-radius: 26px 26px 0 0 } footer { padding: 110px 20px 48px } .cost { margin-top: 110px; padding-top: 70px }
+  .sum { text-align: right } .sum b { font-size: 38px } .who p { max-width: 15em }
+  .lane { height: 72px } .lane::before { top: 35px } .lane .c { top: 22px; bottom: 22px; min-width: 3px } .lane .m { top: 6px; bottom: 6px } .lane span { font-size: 14px }
+  .code code, .does code { font-size: 13px; padding-right: 10px; padding-left: calc(12px + (var(--i) * 2 + 2) * 1ch) } .live .code code { padding-left: calc(6px + (var(--i) * 2 + 2) * 1ch) }
+  .steps { background: none } .steps li.on::after { left: 0 } .top em { margin-left: 14px } .top > span { gap: 10px; line-height: 1.25; font-size: 15px } .top, .sign, .steps li { grid-template-columns: minmax(0, 1fr) } .top > span:first-child, .sign > div:empty { display: none } .top > span { padding: 0 14px; background: var(--soft); min-height: 54px } .does { background-color: var(--soft) } .want { padding: 18px 14px } .want h3 { font-size: 22px } .want b { right: 14px; top: 20px } .does { padding: 14px 0 }
+  .wish { flex-direction: column; gap: 10px }
+  .sheet { padding: 24px 20px; min-height: 380px } .job .sheet h3 { font-size: 26px }
+  .scrolls { overflow-x: visible } .can, .can tbody, .can tr, .can td, .can tbody th { display: block; width: auto } .can thead { display: none }
+  .can tbody tr { border-top: 1px solid var(--line); padding: 18px 0 } .can tbody th, .can tbody td { border: 0 !important; padding: 0 !important; width: auto !important } .can tbody th { margin-bottom: 12px } .can tbody td { display: flex; justify-content: space-between; gap: 16px; padding: 7px 12px !important; border-radius: 10px !important; font-size: 17px } .can td::before { content: "furb"; color: inherit; font-weight: 500 } .can td:nth-child(3)::before { content: "Claude Code" } .can td:nth-child(4)::before { content: "Pi" }
+  .row { grid-template-columns: 1fr auto auto; height: auto; gap: 2px 14px; padding: 7px 0; font-size: 17px } .track { grid-column: 1 / 4; grid-row: 2 } .row strong { font-size: 20px } .boxes { height: 34px; gap: 2px } .boxes i { border-radius: 3px } .told { text-align: left; height: 52px }
+  .notes { columns: 1; margin-top: 44px }
+  .game { padding: 130px 8px 70px } .wanted, .game figcaption { padding: 0 12px } .wanted { margin-bottom: 32px } .game .ask { font-size: 38px } .wanted p { font-size: 18px }
+  pre.w.mid { display: none } pre.w.narrow { display: block }
+  .own { gap: 44px; margin-top: 52px } .try .plate { width: 100%; justify-content: space-between }
+}
+.w .x0 { color:#8bc8ec }
+.w .x2 { background:#242425 }
+.w .x3 { color:#787878 }
+.w .x4 { background:#93d8a8 }
+.w .x5 { background:#f3c57c }
+.w .x6 { color:#fb9b8f }
+.w .x15 { color:#969696 }
+.w .x8 { background:#454647 }
+.w .x27 { color:#97b2c2; background:#1a1a1a }
+.w .x69 { color:#101010; background:#111112 }
+.w .x70 { background:#111112 }
+.w .x71 { color:#111112; background:#101112 }
+.w .x72 { background:#101112 }
+.w .x73 { color:#101112; background:#111213 }
+.w .x74 { color:#111213; background:#131618 }
+.w .x75 { background:#111213 }
+.w .x76 { color:#131618; background:#15191c }
+.w .x77 { color:#15191c; background:#13181a }
+.w .x92 { color:#14191c; background:#151a1d }
+.w .x93 { color:#151b1e; background:#14191c }
+.w .x94 { color:#13181a; background:#151b1e }
+.w .x97 { color:#94a9b6; background:#15191c }
+.w .x114 { color:#13181b; background:#171f24 }
+.w .x115 { color:#151a1d; background:#13181b }
+.w .x117 { background:#15191c }
+.w .x118 { background:#131618 }
+.w .x141 { background:#14191c }
+.w .x142 { color:#92a8b6; background:#15191c }
+.w .x153 { background:#13181b }
+.w .x154 { background:#182126 }
+.w .x155 { background:#171f24 }
+.w .x156 { background:#192228 }
+.w .x157 { background:#172126 }
+.w .x166 { background:#151b1e }
+.w .x167 { background:#13181a }
+.w .x180 { color:#8ab0c7; background:#182126 }
+.w .x184 { color:#192228; background:#171f24 }
+.w .x200 { color:#7490a0; background:#182126 }
+.w .x203 { color:#88adc3; background:#192228 }
+.w .x205 { color:#8cb2c9; background:#171f24 }
+.w .x207 { color:#7fa1b6; background:#171f24 }
+.w .x208 { color:#13181b; background:#182126 }
+.w .x209 { color:#13181b; background:#151a1d }
+.w .x210 { color:#182126; background:#151a1d }
+.w .x223 { color:#14191c; background:#151b1e }
+.w .x224 { background:#151a1d }
+.w .x225 { color:#82a5ba; background:#192228 }
+.w .x230 { color:#182126; background:#171f24 }
+.w .x239 { color:#96a2aa; background:#131618 }
+.w .x242 { color:#13181a; background:#15191c }
+.w .x243 { color:#151b1e; background:#13181a }
+.w .x244 { color:#151a1d; background:#14191c }
+.w .x255 { color:#101112; background:#111112 }
+.w .x261 { color:#15191c; background:#131618 }
+.w .x269 { color:#192228; background:#172126 }
+.w .x270 { color:#171f24; background:#192228 }
+.w .x276 { color:#111112 }
+.w .x341 { background:#1c2930 }
+.w .x342 { background:#1a272f }
+.w .x406 { color:#131618; background:#111213 }
+.w .x407 { color:#111213; background:#101112 }
+.w .x435 { color:#d7e5ee; background:#172126 }
+.w .x440 { color:#14191c; background:#13181a }
+.w .x441 { color:#151a1d; background:#151b1e }
+.w .x442 { color:#13181b; background:#14191c }
+.w .x444 { color:#151b1e; background:#15191c }
+.w .x445 { color:#13181a; background:#131618 }
+.w .x446 { color:#8ec5e6 }
+.w .x447 { color:#747678 }
+.w .x448 { color:#747678; background:#111112 }
+.w .x507 { color:#8da3b1; background:#14191c }
+.w .x580 { color:#9a9d9f }
+.w .x582 { color:#3c3d3e }
+.w .x620 { background: #242425; color: #8ec5e6 }
+.w .x621 { background: #242425; color: #747678 }
+.w .x623 { color: #7da6bf }
+.w .x628 { background: #242425; color: #9a9d9f }
+.w .x632 { color: #f4efff }
+.w .x633 { color: #dce0f2 }
+.w .x634 { color: #adc3d9 }
+.w .x635 { color: #85abc4 }
+.w .x636 { color: #8db0c8 }
+.w .x637 { color: #a5a7ab }
+.w .x638 { color: #a0a2a5 }
+.w .x639 { color: #ff9f8e }
+.w .x640 { color: #f3c57c }
+.w .x641 { color: #93d8a8 }
+.w .x644 { color: #eceafb }
+.w .x645 { color: #abacb1 }

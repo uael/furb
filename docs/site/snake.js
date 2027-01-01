@@ -65,6 +65,8 @@
   pad.onclick = event => { const way = event.target.dataset.way; if (way) turn(way) }
   addEventListener("pointerdown", event => { if (!event.target.closest(".game figure")) leaves() })
   addEventListener("resize", () => { const was = pre; fit(); if (pre !== was) draw() })
-  fit(); draw()
+  fit()
+  for (let n = 0; n < 600 && game.body.length < 14 && !game.over; n++) { game.way = steer(); step() }  // who comes by meets a game that is under way
+  draw()
   new IntersectionObserver(all => { seen = all.at(-1).isIntersecting; if (!seen) leaves(); if (seen) tick(); else clearTimeout(timer) }, { threshold: .3 }).observe(box)
 }

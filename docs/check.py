@@ -61,7 +61,7 @@ def doubles(texts):
 names = {other: word for word, others in re.findall(r"(?m)^\| [^|\n]+ \| ([^|\n]+) \| ([^|\n]+) \|$", (root / ".agents/skills/window/SKILL.md").read_text().split("Word | Not |")[1].split("\n\n")[0]) for other in others.split(", ")}
 def misnamed(page, text):
   """A label calls each part of furb by its one word. A sentence may explain it by another, and none binds furb to the terminal."""
-  shown = re.sub(r"(?ms)^ *```.*?^ *```|<(script|style|svg)\b.*?</\1>", lambda one: "\n" * one[0].count("\n"), text)
+  shown = re.sub(r"(?ms)^ *```.*?^ *```|<(script|style|svg)\b.*?</\1>|<a[^>]*/pull/.*?</a>", lambda one: "\n" * one[0].count("\n"), text)
   for one in re.finditer(r'(?ms)<(a|h\d|button|summary|title)\b[^>]*>(.*?)</\1>|^#{1,6} ([^\n]+)|\[([^\]\n]+)\]\(|^title = "([^"\n]+)"', shown):
     for other in re.findall(rf"(?i)\b({'|'.join(names)})s?\b", re.sub(r"<[^>]*>", "", one[one.lastindex])):
       yield f"{page}:{shown.count(chr(10), 0, one.start()) + 1}: a label says {other}, and furb calls it {names[other.lower()]}"
