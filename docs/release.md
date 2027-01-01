@@ -15,7 +15,7 @@ Linux, Macs with Apple silicon, WSL 2. Run it again to update. `sh -s -- --remov
 
 ## Your other computers
 
-Install furb on a second Mac or Linux machine, run `/remote` on both and type the code of one into the other. This goes through Tailscale as well, and you don't need SSH. The sessions of both are then in one list, and `/new @NAME` starts one over there. Agents can use the other machine too: they send it the files as they are now, and what an agent changes there comes back as a commit. A model that runs there in Ollama, LM Studio or llama.cpp is in the list of F2, as `NAME/qwen3:8b`, and you can use it in a session here.
+Install furb on a second Mac or Linux machine, run `/remote` on both and type the code of one into the other. This goes through Tailscale as well, and you don't need SSH. The sessions of both are then in one list. To start one over there, pick the machine next to the folder before you write your first message, or type `/new @NAME`. Agents can use the other machine too: they send it the files as they are now, and what an agent changes there comes back as a commit. A model that runs there in Ollama, LM Studio or llama.cpp is in the list of F2, as `NAME/qwen3:8b`, and you can use it in a session here.
 
 In `/config` of a computer, "Lend local models" and "Sessions from your other machines" turn off either one.
 
