@@ -66,11 +66,20 @@ def film(found):
   made = found[0].replace("<img ", f"<img {size(wide.read_bytes())} ")
   return f'<picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/{found[1]}-narrow.webp" {size(narrow.read_bytes())}>{made}</picture>' if narrow.exists() else made
 
+INKS = {"#1f2328": "var(--ink)", "#59636e": "var(--dim)", "#8a63e6": "light-dark(#8a63e6, #bfa8ff)", "#9a94aa": "light-dark(#9a94aa, #7f7a90)"}
+
+def chart(found):
+  """A chart of docs/ stands in the page itself, in the colors that the reader chose there, and narrow on a phone."""
+  both = [(docs / f"{found[1]}{form}.svg").read_text() for form in ("", "-narrow")]
+  for old, new in INKS.items(): both = [one.replace(f'"{old}"', f'"{new}"') for one in both]
+  return f'<span class="chart-wide">{both[0]}</span><span class="chart-slim">{both[1]}</span>'
+
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
   made = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>', block, made, flags=re.S)
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/((?:blog/)?\w+)\.webp"[^>]*>', film, made)
+  made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/(\w+)\.svg"[^>]*>', chart, made)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
   return re.sub("<blockquote>(.*?)</blockquote>", lambda found: field("\n\n".join(html.unescape(re.sub("<.*?>", "", one)) for one in re.findall("<p>(.*?)</p>", found[1], re.S))), made, flags=re.S)  # a message to furb is typed too
 
@@ -110,7 +119,7 @@ def blog(files, out_now):
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
   (out / "index.html").write_text(first.replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
 
-HIDDEN = {"saves-the-way-you-work"}  # online for who has the address, and listed nowhere, until its writer says that it is out
+HIDDEN = {"all-i-wanted-was-a-while-loop"}  # online for who has the address, and listed nowhere, until its writer says that it is out
 posts = [*docs.glob("blog/*.md")]
 out_now = [one for one in posts if one.stem not in HIDDEN]
 if out_now: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer

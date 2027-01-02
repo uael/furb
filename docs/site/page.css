@@ -137,3 +137,7 @@ main.doc .posts h2 { margin: 0 0 6px }
   footer { display: block; padding-top: 120px } footer nav { margin: 22px 0 0 !important } footer .by { margin-top: 28px }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } * { animation: none !important; transition: none !important } }
+/* A chart that stands in a page, once for each width */
+.chart-wide svg, .chart-slim svg { display: block; width: 100%; height: auto; margin: 30px 0 }
+.chart-slim { display: none }
+@media (max-width: 700px) { .chart-wide { display: none } .chart-slim { display: block } }
