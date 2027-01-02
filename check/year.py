@@ -3,7 +3,7 @@ Each day a person speaks some twelve times. The model works in programs that bin
 A bound holds on every day, so what grows with the days breaks one: each line shows its worst in every quarter, of a time what three days of it took.
 uv run -q --no-project -p 3.14 python -B check/year.py [--disk] [days] [seed]
 --disk plays it in the closed Python of furb, with its log on the disk, and kills it each ten days."""
-import collections, contextlib, ctypes, gc, json, os, pathlib, random, re, resource, sqlite3, subprocess, sys, tempfile, time, tomllib, types
+import collections, contextlib, ctypes, gc, json, os, pathlib, random, re, resource, runpy, sqlite3, subprocess, sys, tempfile, time, tomllib, types
 import door, engine
 
 DAY, KIT = 86400, engine.HOME.parent.parent / "kits/compact"
@@ -18,7 +18,7 @@ BOUNDS = {  # the worst that a day may show, in this Python: that of the closed 
   "one step, ms": 40,
   "memory, MB": 400,
 }
-BEAT = 5.0  # what beat() says on the quickest machine of GitHub, on which each time above is meant. It said 4.7 to 8.7 there on eight of them, and one step then took 20 to 26 of its ms on each, where the clock had said 20 to 44
+BEAT = 5.0  # what beat() says on the quickest machine of GitHub, on which each time above is meant. Eight of them said 4.7 to 8.7, and a step took 20 to 26 of its ms on each, by the clock 20 to 44
 DISK = {
   "a start with no saved memory, ms": 4_000,
   "one step, ms": 150,
@@ -135,26 +135,24 @@ class Disk(Year):
   """The same year in a test of furb-daemon, which answers each event on stderr with what came of it."""
   def __init__(self, seed):
     self.gone = tempfile.TemporaryDirectory(prefix="fy")
-    self.home, self.child, self.row, self.again, self.size, self.cuts, self.looks = pathlib.Path(self.gone.name), None, 0, 0, 0, 0, {}
+    self.home, self.child, self.row, self.again, self.size, self.cuts, self.looks, self.took = pathlib.Path(self.gone.name), None, 0, 0, 0, 0, {}, []
     self.root = engine.HOME.parent.parent
     made = subprocess.run(["cargo", "test", "-q", "--no-run", "--workspace", "--lib", "--message-format=json"], cwd=self.root, check=True, stdout=-1).stdout  # with `-p furb-daemon` wasmtime bears other features, and 23 crates compile again for 80 s
     self.plays = next(one["executable"] for one in map(json.loads, made.splitlines()) if one.get("executable") and one["target"]["name"] == "furb_daemon"), "--ignored", "--nocapture", "a_year"
     (kit := self.home / "kits/watch").mkdir(parents=True)
     (kit / "agent.py").write_text(engine.KITS["watch"])
     (kit / "kit.toml").write_text('title = "Watch"\nabout = "It looks again by the clock."\n')
-    os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch"), "FURB_PROJECT": str(self.home / "projects/one"), "FURB_OWNER": "@ada", "FURB_SESSION": "one", "FURB_NAME": "one", "FURB_TOP": str(self.root)}  # for each look.py too, which plays in here and can read them as it loads
+    os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch"), "FURB_PROJECT": str(self.home / "projects/one"), "FURB_OWNER": "@ada", "FURB_SESSION": "one", "FURB_NAME": "one", "FURB_TOP": str(self.root)}  # each look.py can read them as it loads
     for path in (self.root / "kits").glob("*/look.py"):
-      self.looks[path.parent.name] = one = types.ModuleType(path.parent.name)
-      one.__file__ = str(path)
       sys.path.insert(0, str(path.parent))
-      exec(compile(path.read_text(), str(path), "exec"), vars(one))
+      self.looks[path.parent.name] = runpy.run_path(str(path))
       del sys.path[0]
     super().__init__(seed)
   def born(self): self.heap = types.SimpleNamespace(furb=types.SimpleNamespace(transcript=[], asks={}))
   def starts(self):
     if self.child: self.child.kill(), self.child.wait()
     if not self.child: subprocess.run(self.plays, env=os.environ | {"YEAR": str(self.home / "first")}, input=json.dumps([self.now, ["say", "@ada", "Hello"]]).encode(), stdout=subprocess.DEVNULL, check=True)  # it compiles the interpreter, which a release brings
-    self.child, self.spent, self.again = subprocess.Popen(self.plays, env=os.environ | {"YEAR": str(self.home)}, stdin=-1, stdout=subprocess.DEVNULL, stderr=-1), 0, self.day + 10
+    self.child, self.spent = subprocess.Popen(self.plays, env=os.environ | {"YEAR": str(self.home)}, stdin=-1, stdout=subprocess.DEVNULL, stderr=-1), 0
     size = sum(one.stat().st_size for one in (self.home / "sessions").rglob("*") if one.is_file())
     if self.day: self.sees("what a day adds to the disk, kB", (size - self.size) / 10240)
     self.size = size
@@ -162,12 +160,17 @@ class Disk(Year):
     if new := self.day >= self.again: self.starts()
     self.child.stdin.write(json.dumps([self.now, event]).encode() + b"\n")
     self.child.stdin.flush()
-    said = json.loads(next(row for row in self.child.stderr if row[:1] == b"{" or print(row.decode(), end="", file=sys.stderr)))  # a note of the daemon and a panic stand there too, and go on to who plays this
+    said = json.loads(next(row for row in self.child.stderr if row[:1] == b"{" or print(row.decode(), end="", file=sys.stderr)))  # a note of the daemon and a panic go on to who plays this
     assert not said["why"], f"{event}: {said['why']}"
-    (spent, memory), was, self.cuts = used(self.child.pid), self.cuts, len(said["stand"]["cuts"])
-    self.sees("a start with no saved memory, ms" if new else "a new memory, ms" if self.cuts > was else "one step, ms", spent - self.spent)
-    self.sees("memory, MB", memory / (1 << 20))
     stand = said["stand"]
+    (spent, memory), was, self.cuts = used(self.child.pid), self.cuts, len(stand["cuts"])
+    if new:  # the quickest of three in a row, since a pause of the machine falls into one
+      self.took.append(spent)
+      if len(self.took) == 3:
+        self.sees("a start with no saved memory, ms", min(self.took))
+        self.again, self.took = self.day + 10, []
+    else: self.sees("a new memory, ms" if self.cuts > was else "one step, ms", spent - self.spent)
+    self.sees("memory, MB", memory / (1 << 20))
     self.spent, self.state = spent, {"asks": stand["owes"], "clock": stand["clock"]}
     with contextlib.closing(sqlite3.connect(self.home / "sessions/0123456789abcdef/log")) as log:
       calls = [(row, json.loads(re.sub(r'{"the text":"(\w{64})"}', lambda one: json.dumps(*log.execute("select text from text where sha = ?", one.groups()).fetchone()), call))) for row, call in log.execute("select row, said from log where row > ? and by is not null order by row", [self.row])]
@@ -179,8 +182,8 @@ class Disk(Year):
     for id in [id for id in self.open if re.search(r"\d+", id)[0] not in stand["open"]]: del self.open[id]
     for id, (kind, *words) in [*self.open.items()]:
       if kind != "look" or id not in self.open: continue
-      try: said = getattr(self.looks[words[0]], words[1])(*words[2]), None
-      except (OSError, SystemExit) as why: said = None, f"{type(why).__name__}: {why}"  # no daemon is at its socket here, a look may refuse, and a real daemon says a fault so too
+      try: said = self.looks[words[0]][words[1]](*words[2]), None
+      except (OSError, SystemExit) as why: said = None, f"{type(why).__name__}: {why}"  # no daemon is here, a look may refuse, and a real one says a fault so too
       self.step("done", id, *said)
   def lives(self, days):
     self.step("say", "@ada", "Hello")
@@ -188,13 +191,14 @@ class Disk(Year):
     self.child.kill()
 
 if __name__ == "__main__":
-  days, seed = ([int(one) for one in sys.argv[1:] if one != "--disk"] + [365, 1][len(sys.argv) - 1 - ("--disk" in sys.argv):])[:2]
-  one, begun = (Disk if "--disk" in sys.argv else Year)(seed), time.perf_counter()
+  disk = "--disk" in sys.argv
+  days, seed = ([int(one) for one in sys.argv[1:] if one != "--disk"] + [365, 1][len(sys.argv) - 1 - disk:])[:2]
+  one, begun = (Disk if disk else Year)(seed), time.perf_counter()
   one.lives(days)
   print(f"{days} days, {one.count} replies, {one.row} rows, {time.perf_counter() - begun:.0f} s. The worst of each quarter:")
   red = 0
-  for what, most in (DISK if "--disk" in sys.argv else BOUNDS).items():
-    quarters = [(sorted(much for day, much in one.worst[what].items() if day * 4 // days == n)[-3 if what[-2:] == "ms" else -1:] or [0])[0] for n in range(4)]  # a time counts once three days of a quarter took it, since a single step can meet a pause of the machine
+  for what, most in (DISK if disk else BOUNDS).items():
+    quarters = [(sorted(much for day, much in one.worst[what].items() if day * 4 // days == n)[-3 if what[-2:] == "ms" else -1:] or [0])[0] for n in range(4)]  # a single step can meet a pause of the machine
     red += (bad := max(quarters) > most)
     print(f"{'RED  ' if bad else 'green'} {what:40} {' '.join(f'{much:12,.0f}' for much in quarters)}   at most {most:,}")
   sys.exit(red > 0)
