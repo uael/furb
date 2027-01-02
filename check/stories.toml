@@ -5308,25 +5308,22 @@ sent And now
 key back
 see heard: Hi'''
 uses = '''engine model | A real model uses other agents well with the text of furb alone'''
-rests = '''core | Agents that nobody uses leave the list by themselves after a time that he sets, their disk goes, and their words can still be read
+rests = '''core | Agents that nobody uses leave the list by themselves after a time that he sets, their disk goes once no helper is open, and their words can still be read
 set kits.agents.rest 3
 wait 2
 run await start_agent("two")
 $LISTS two
-in two: run await bash('echo x > $TMPDIR/left')\nsay('kept words')
-holds ls ../h/sessions/*/tmp/left
+in two: run await bash('touch $TMPDIR/left'); await call("furb", {"do": "begin", "folder": me.cwd, "name": "kid"})\nsay('kept words')
+holds ls $TWO/tmp/left
 holds/60 ! furb sessions | grep two
 holds/40 ! lsof $TWO/log
 kill link
-$ ls $TWO/heap && $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'two'"
-see heap
+$ ls $TWO/heap && $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"
 holds/40 furb sessions > /dev/null; ! ls $TWO/heap
+holds ls $TWO/tmp/left && furb end kid
 kill link
-$ $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"; ls ../h/sessions/*/tmp/left
-see tmp/left
-holds/40 furb sessions > /dev/null; ! ls ../h/sessions/*/tmp/left
-$ furb log two
-see kept words
+holds/40 furb sessions > /dev/null; ! ls $TWO/tmp
+log two "kept words"
 set kits.agents.rest 900
 in two: say Are you there?
 $LISTS two && furb log two | grep "heard: Are you there?"'''

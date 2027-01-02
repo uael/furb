@@ -652,7 +652,7 @@ impl Site {
 
   /// Which sessions were at work and wait for a person now, since nobody asked for the last end and he set it so.
   pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)], projects: &BTreeMap<String, PathBuf>) -> Result<BTreeSet<String>> {
-    // All at once, since each that is away costs its first question two seconds. Of a kit a start knows only what `far` chose.
+    // All at once, since each that is away costs two seconds.
     let kits: Vec<_> = held(&self.marks).keys().cloned().collect();
     drop(self.away(projects.values().chain(&kits).chain(sessions.iter().filter(|one| !one.0.ended).flat_map(|one| [&one.0.folder, &one.0.tree]))));
     let asked = !self.index().notes(ASKED)?.is_empty();
@@ -839,8 +839,8 @@ impl Site {
     self.near(own.iter().flat_map(|(_, at)| inside(at)).filter_map(called).collect(), waits)
   }
 
-  /// Whether a kit lies where a disk can go away. Nobody asks for one in the home, in furb or in a copy, but `../it` or a link leads out of
-  /// these. It goes down from there, since a look at what lies below a link already waits for its disk.
+  /// Whether a disk can take a kit away: one outside of the home, furb and the copies, also by `../it` or a link. A look below a link waits
+  /// for its disk, so it goes down from the top.
   fn far(&self, at: &Path) -> bool {
     let near = [&self.home.0, &self.own, &self.used].into_iter().find_map(|one| Some((one.clone(), at.strip_prefix(one).ok()?)));
     near.is_none_or(|(mut from, rest)| rest.iter().any(|one| { from.push(one); one == ".." || from.is_symlink() }))
@@ -1222,6 +1222,9 @@ impl Index {
     // Words of him stood in both, and the file beside the index holds them until a page of it is written over.
     Ok(self.0.query_row("pragma wal_checkpoint(truncate)", [], |_| Ok(()))?)
   }
+
+  /// Whether one that it began is open.
+  pub(crate) fn helps(&self, id: &str) -> Result<bool> { Ok(self.0.prepare_cached("select 1 from session where by = ? and ended = 0")?.exists([id])?) }
 
   /// Counts that a session is about to open, so a start looks into its log, and knows how often in a row furb ended there.
   pub(crate) fn opens(&self, id: &str) -> Result<Vec<u32>> { self.asks("update session set busy = busy + 1 where id = ? returning busy", [id], |one| Ok(one.get(0)?)) }

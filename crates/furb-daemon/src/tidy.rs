@@ -65,7 +65,11 @@ pub(crate) fn session(site: &Site, info: &Info, stand: &Stand, away: Option<f64>
   }
   if over {
     site.fells(info)?;
-    ["tmp", "going", "writes"].iter().try_for_each(|name| goes(&own.join(name)))?;
+    // An open helper can work in there.
+    if !site.index().helps(&info.id)? {
+      goes(&own.join("tmp"))?;
+      goes(&own.join("going"))?;
+    }
   }
   // To weigh a clone with its build takes seconds of the processor, and a daemon can start many times in an hour.
   let (list, now) = (own.join("going"), SystemTime::now());
