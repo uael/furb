@@ -8,7 +8,7 @@ def side_part():
   for key_, those in places().items():
     own = key_ == spot_of(those[0])
     for s in those: yield f"session {s['id']}", {"name": called(s), "how": how_of(s), "at": now_of(s)[1], "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
-    all_.append({"key": key_, "name": stands_in(those[0]) if own else key_, "folder": where(those[0]) if own else "", "shut": key_ not in are_open(), "rows": [[s["id"], 0] for s in those]})
+    all_.append({"key": key_, "name": stands_in(those[0]) if own else key_, "folder": where(those[0]) if own else "", "shut": not card_open(key_), "rows": [[s["id"], 0] for s in those]})
   yield "side", all_
 def lit_in(those, places, seek):
   """These pieces with each place of what he seeks as some of its own, which `places` gets too."""

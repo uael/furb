@@ -45,7 +45,7 @@ def _(key_):
   those = places().get(key_) or []
   held_ = all(does(s) == "paused" for s in those)
   return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]), at_of(those[0]))),
-    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("close" if key_ in are_open() else "open", lambda: turns_card(key_))]
+    ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("close" if card_open(key_) else "open", lambda: turns_card(key_))]
 def every_session():
   those = {s["id"]: s if s["id"] in stands else chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]

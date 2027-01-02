@@ -174,11 +174,11 @@ def card_of(key_, those, wide, open_, firsts):
   kits_, name_ = show("card", s, open_, firsts.setdefault(s["project"], key_) == key_) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
   return [text(*top_["title"], lead=[own and show("logo", where(s)) or name_, " "], right=[*top_["says"], ("  ", ""), (icon("open" if open_ else "folded")[0].strip(), "dim")], cut=True, on=card),
     text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*by_kits(wide - 3, kits_), lead="   ", cut=True, on=card)] * aside.kits.setdefault((key_, open_), bool(kits_))]
-def are_open():
-  """The card that he opened, and those above it that this closed: they fold once his pointer left the side, so what he pressed stays below it."""
-  if me.parts: return places().keys() - marks_of("shut")  # it has no cards
+def card_open(key_):
+  """He opened it, or it stood above that one and this closed it: such a one folds once his pointer left the side, so what he pressed stays below it."""
+  if me.parts: return key_ not in marks_of("shut")  # it has no cards
   if aside.late and aside.goes and not before(aside.goes): aside.late = set()
-  return {me.notes.get("card", ""), *aside.late} - {""}
+  return key_ in {me.notes.get("card"), *aside.late}
 @on("rest")
 def _(name, x=0, *_):
   aside.goes = 0 if name and (x < breadth() if side_at() == "left" else x >= me.wide - breadth()) else me.now + 0.6 * (not name)  # it says "" between two rows too
@@ -208,7 +208,7 @@ def list_rows(wide):
   if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}  # under his pointer each card keeps its form
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
-    open_, card = key_ in are_open(), f"project {key_}"
+    open_, card = card_open(key_), f"project {key_}"
     ground = "fill" if any(map(is_here, those)) else "quiet"
     of = lambda on: "mark" if on.removeprefix("tell ") == at else ground
     cell = lambda x, s=None: (box(x, edge="none" if out else "level", pad=2, fill=of(on := x[1].get("on", "")), on=on), s)
@@ -244,7 +244,7 @@ def _(below, wide, high=0):
 @press("helps", tip="click to show or hide them")
 def turns_helps(key_):
   turns_marks("helps", key_); opens("side helps", (lambda: turns_helps(key_)) if key_ in marks_of("helps") else None)
-press("project", tip=lambda key_: f"{homed(key_)}   click to {'close' if key_ in are_open() else 'open'} it")(turns_card)
+press("project", tip=lambda key_: f"{homed(key_)}   click to {'close' if card_open(key_) else 'open'} it")(turns_card)
 @press("sees", tip=lambda rest: f"click to see the {rest.split()[0]} there")
 def _(rest):
   """A page, as `sees tasks ID`, of the agent in view, or of the newest one on the card of that session."""
