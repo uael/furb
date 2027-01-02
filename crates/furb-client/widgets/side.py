@@ -161,7 +161,7 @@ def session_row(s, wide, names):
   more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))
   lit_ = busy(s) and begun(s) is s
   return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
-def card_of(key_, those, wide):
+def card_of(key_, those, wide, open_, firsts):
   """A folder in two rows, and one of what the kits say."""
   s = those[0]
   own, git = key_ == spot_of(s), s.get("git") or any(map(is_here, those)) and changed_here() or {}
@@ -173,10 +173,7 @@ def card_of(key_, those, wide):
   sees, card = f"sees changes {s['id']}", f"project {key_}"
   lines_ = [(*p, sees) for p in changed_counts(git) or ([(f"  {many(git['files'], 'file')}", "dim")] if git.get("files") else [])]
   foot = in_room(wide - 3, ("lines", lines_), ("branch", fitting(git.get("branch", ""), "dim", sees, pre=[(icon("branch")[0], "dim", sees)], post="  ")), ("at", fitting(at, "number", f"machine {at}", post="  ")), ("place", fitting("" if place_ == title else place_, "faint", least=8, by=tailed))) if own else {"place": [(many(len(those), "agent"), "faint")]}
-  first = own and s is next(had[0] for k, had in places().items() if k == spot_of(had[0]) and had[0]["project"] == s["project"])
-  open_ = key_ in are_open()
-  if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}
-  kits_, name_ = show("card", s, open_, first) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
+  kits_, name_ = show("card", s, open_, firsts.setdefault(s["project"], key_) == key_) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
   return [text(*top_["title"], lead=[own and show("logo", where(s)) or name_, " "], right=[*top_["says"], ("  ", ""), (icon("open" if open_ else "folded")[0].strip(), "dim")], cut=True, on=card),
     text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*by_kits(wide - 3, kits_), lead="   ", cut=True, on=card)] * aside.kits.setdefault((key_, open_), bool(kits_))]
 def are_open():
@@ -209,7 +206,8 @@ def few(those):
 def list_at(): return f"near {view.id}" if breadth() else one("Beside").at  # where he is in the list
 def list_rows(wide):
   """The rows of the list as (row, its session or those of a closed card), by card."""
-  made, at, out = [], list_at(), int(not breadth())  # over the page the sheet has the margin
+  made, at, out, firsts = [], list_at(), int(not breadth()), {}  # over the page the sheet has the margin
+  if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}  # under his pointer each card keeps its form
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
     open_, card = key_ in are_open(), f"project {key_}"
@@ -217,7 +215,7 @@ def list_rows(wide):
     of = lambda on: "mark" if on.removeprefix("tell ") == at else ground
     cell = lambda x, s=None: (box(x, edge="none" if out else "level", pad=2, fill=of(on := x[1].get("on", "")), on=on), s)
     half = lambda top: (rim(top, wide + 2 + 2 * out, of(on := card * (top or not open_)), left=1 - out, on=on), None)
-    rows = [cell(x, None if n else () if open_ else (*those,)) for n, x in enumerate(card_of(key_, those, wide))]
+    rows = [cell(x, None if n else () if open_ else (*those,)) for n, x in enumerate(card_of(key_, those, wide, open_, firsts))]
     if open_:
       kept_ = few(helps := [s for s in those if begun(s) is not s])
       left = [s for s in helps if s not in kept_]
