@@ -25,8 +25,8 @@ def program(said):
   return "" if needs else code_
 
 def entered(said):
-  """A command of the window, or one that lacks a word. A path that begins with / is words."""
-  return said[:1] == "/" and not program(said) and said[1:].split(" ")[0] in [c["name"] for c in commands()]
+  """An order that the session cannot run: enter does it, or says why not. A path is words."""
+  return bool(an_order(said)) and not program(said)
 
 @key("alt+enter")
 def leaves():
@@ -34,7 +34,8 @@ def leaves():
   if not works(): return False  # the input breaks the line
   said = show("left").strip()
   if entered(said): return strikes("enter")
-  if re.match(r"(@[\w-]+ +){2}", said): return notice("what is for two sessions cannot wait. enter sends it now", "warn")
+  does_, to = show("aims", None)
+  if does_ == "says" and len(to["says"]) > 1: return notice("what is for two sessions cannot wait. enter sends it now", "warn")
   note(f"queue.{view.id}", [*waits(), [int(me.now * 1000), said, *filter(None, [program(said)])]])
   sent[next(reversed(sent))].then = lambda *_: rested()
   past.said = [*(one for one in past.said or [] if one != said), said]
@@ -53,7 +54,7 @@ def does(rest):
   if what == "edit" and draft.text: return notice("send or save first what you write", "warn")
   keeps([one for one in waits() if str(one[0]) != id])
   if what == "edit": emit("edited", said)
-  if what == "now": emit("says", said) or (order(said) if said[:1] == "/" else send("say", text=said))
+  if what == "now": emit("says", said) or (order(said) if an_order(said) else send("say", text=said))
 
 @draws("input")
 def queued(below):
