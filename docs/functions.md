@@ -2,7 +2,7 @@
 
 Every few weeks you want to update the dependencies of a project. To be safe you do it one at a time: update, run the tests, and go back if they break. An agent can do that for you, but next month it has to work out all the steps again, and you have to check that it didn't skip any.
 
-In furb you can turn it into a function that updates the packages, runs the tests and asks the model when something breaks. To follow along you need [furb with a model](start.md) and an npm project with tests. Open a shell in its folder. The output below is from a small blog.
+In furb you can turn it into a function that updates the packages, runs the tests and asks the model when something breaks. To follow along you need [furb with a model](start.md) and an npm project with a lockfile and tests. Open a shell in its folder. The output below is from a small blog.
 
 ## Write down the steps
 
@@ -27,6 +27,8 @@ async def upgrade():
 ```
 
 You don't need to type this. Ask furb to "make a skill called `upgrade` that updates our dependencies one at a time and keeps what passes the tests", and you should get something close to it.
+
+It takes the latest version of each package, also a new major one, and pins it.
 
 You don't have to import anything, because `bash`, `Refused` and modules like `json` and `re` are already there in a session. If a command fails, `bash` stops the function, unless you allow the exit code with `ok`: `npm outdated` returns 1 when it finds something, and `ok=None` allows any code because some of the tests are going to fail. The function also commits everything it finds and deletes what a failed update left behind, so it first checks that none of that is yours.
 
@@ -57,18 +59,26 @@ js-yaml dropped a function that the blog calls in `posts.js`. If you put in the 
 
 ## Let the model fix what broke
 
-Inside a function, `ask` gives the model something to do and waits until it's done. The model can edit files and run commands meanwhile, as in any session. Put this between the first test run and `if r.code == 0`:
+Inside a function, `ask` gives the model something to do and waits until it's done. The model can edit files and run commands meanwhile, as in any session. In the loop it goes between the first test run and `if r.code == 0`:
 
 ```python
-        if r.code != 0:
+    for name in old:
+        update = f"npm install --save-exact {name}@latest 2>&1 && npm test 2>&1"
+        r = await bash(update, ok=None)
+        if r.code != 0:  # new: the model repairs our code
             await ask(str, f"The update of {name} fails. Change our code until "
                 f"it's in and the tests pass. Leave the tests alone and "
                 f"commit nothing:\n{r}")
             r = await bash("git reset -q && git checkout -q -- test && "
                 f"git clean -fdq test && {update}", ok=None)
+        if r.code == 0:
+            await bash(f"git add -A && git commit -qm 'Update {name}'")
+        else:
+            await bash("git reset -q --hard && git clean -fdq && npm ci")
+            broken[name] = r
 ```
 
-`str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and does the update again to find out. If that fails, the package goes back to its old version, along with whatever the model tried.
+`str` is the type of the answer, and the function throws the answer away. The model may say that everything works now, but the function puts your own tests back (they're in `test` here) and does the update again to find out. If that fails, the package goes back to its old version, along with whatever the model tried. It only protects the folder `test`, so have a look at the commit if the model also touched the `scripts` in `package.json`.
 
 Commit your change to `upgrade.py`, run the line with `cat` again to load it, and call `upgrade` once more. Five packages of the blog are up to date by now, so the model gets three jobs, one for each that broke. Next month, whatever passes the tests still goes through without a model.
 
@@ -86,11 +96,11 @@ metadata:
 Call `await upgrade()` and report what was held back, and why.
 ```
 
-Next time, ask it to update your dependencies and it should call the function. If you want to be sure, type `/upgrade`.
+Commit this file too, since `upgrade` refuses to start otherwise. Next time, ask it to update your dependencies and it should call the function. If you want to be sure, press Ctrl+Y, which turns the message box into Python, and type `await upgrade()`.
 
-furb does this by itself too. When it has called a function of its own in four replies or more and the work rests, it decides whether a later session could use it. What it keeps becomes a skill of the project, or a kit when it helps in all your projects. You see a line for each one with `undo` below it, and one that isn't called for 30 days goes away again, unless you committed it. `kits.skills.rest` sets how long it waits, and 0 turns it off.
+furb does this by itself too. When it has called a function of its own in four replies or more and the work rests, it decides whether a later session could use it. What it keeps becomes a skill of the project, in a new folder in `.agents/skills` that you can commit or not, or a kit when it helps in all your projects. You see a line for each one with `undo` below it, and one that isn't called for 30 days goes away again, unless you committed it. `kits.skills.rest` sets how long it waits, and 0 turns it off.
 
-Commit the folder and your team gets the skill as well. The first time they use it, furb asks if the code may run. To have a skill in all your projects, put it into `~/.agents/skills` instead.
+Commit the folder and your team gets the skill as well. The first time furb uses it for them, it asks in the window if the code may run. To have a skill in all your projects, put it into `~/.agents/skills` instead.
 
 ## Run it on a schedule
 
@@ -100,27 +110,28 @@ Type `/install schedule` in furb, then tell it when:
 
 The answer comes in the same session. You can close the window meanwhile, and if the computer was off on Monday at 9, it happens once when it's back.
 
-You can also call it in CI. A new session doesn't know the function yet, so turn the skill on first. Here each run gets its own session:
+You can also call it in CI. A new session doesn't know the function yet, so turn the skill on first. The job needs a name and an email for git, and the right to push. Here each run gets its own session:
 
 ```sh
 set -e  # a refusal fails the job
 id=$(furb begin nightly | cut -d ' ' -f 2)
-furb run "$id" 'await skill("upgrade"); await upgrade()'
-furb end "$id"
+trap 'furb end "$id"' EXIT
+furb run "$id" 'await skill("upgrade"); broken = await upgrade()'
+git push
 ```
+
+It prints which packages were updated and which were held back. A package that was held back doesn't fail the job. If you want that, add `if broken: raise Refused("held back")` to the function.
 
 When the function refuses to start, you get the reason on stderr and exit code 1:
 
 ```
-$ furb run "$id" 'await skill("upgrade"); await upgrade()'
+$ furb run "$id" 'await skill("upgrade"); broken = await upgrade()'
 furb: Traceback (most recent call last):
 ...
 furb.Refused: Commit your own changes first
 ```
 
-[Scripts and CI](drive.md#github-actions) has a GitHub workflow to copy, and says how to give it a key.
-
-For a longer function, look at [the `tdd` that furb wrote for humanize](https://github.com/uael/furb/blob/main/docs/site/tdd.py). It has the model write the test too, and puts it back if the model changes it later to get it to pass.
+[Scripts and CI](drive.md#github-actions) shows how to give a GitHub job the key for a model.
 
 ## What other agents can do here
 
@@ -133,3 +144,7 @@ Claude Code can save a job as a workflow, and Pi has a code mode. This is what t
 | Ask you a question and go on with your answer | Yes | No | With an extension |
 
 This comes from the docs of [Claude Code](https://code.claude.com/docs/en/workflows) and [Pi](https://pi.dev/docs/latest/codemode), read on 1 January 2027. There's also an extension, pi-extensible-workflows, with which a Pi script can ask any model and wait for your approval.
+
+## Where to go from here
+
+For a longer function, look at [the `tdd` that furb wrote for humanize](https://github.com/uael/furb/blob/main/docs/site/tdd.py). It has the model write the test too, and puts it back if the model changes it later to get it to pass.
