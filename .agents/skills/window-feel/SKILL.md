@@ -5,11 +5,11 @@ description: Use before you design, change or judge what the window of furb does
 
 # The window: how it feels
 
-`window` says how it looks. Here is what it does. The aim is a window where each thing that he sees can be asked, opened or changed at its place, by the way that he tries first.
+`window` says how it looks. The aim is a window where each thing that he sees can be asked, opened or changed at its place, by the way that he tries first.
 
 ## Everything on the screen is a thing
 
-Go over the screen word by word. For each noun answer: what does it show when he points at it, what does a press do, what does the second button offer, and what is its key and its command? "Nothing" is an answer for prose alone.
+Go over the screen word by word. For each noun answer: what does it show when he points at it, what does a press do, what does the second button offer, and what is its key and its command? Only for prose is it nothing.
 
 | He sees | He points | He presses |
 |---|---|---|
@@ -17,24 +17,23 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | an act of a program | what it gave, or why it failed | its whole output opens in its place |
 | a call that asks an agent | who answers, since when | the work of that agent, with the way back |
 | a name in code | its name, its type and at most four rows of its value now | its fields open one below the other, each to be opened again. The foot says which line made it |
-| a text that was cut | the whole of it | it opens |
 | a file, a link, a count such as `+3 −1` | the path, the address | the file, the page, the diff |
 | a sign of a state | the word for it, and since when, on the sign alone: the rest of the row tells what a press on it does | what caused it |
 | an identifier that opens nothing, such as a commit or the name of a call | what it is | it is copied, and a notice says so |
 
-- **Three ways to each act: the pointer, a key, and a command with a name.** Each does the same and shows the others. On one screen an act has one button in sight.
-- What looks as if it could be pressed can be pressed, and what cannot looks still. What he can change looks so at rest, by a sign or a word such as `change`. What cannot be pressed yet looks so, and says under the pointer why and what it waits for. A press that does nothing is the worst fault of a window.
-- **One press does one thing**: it opens what its label names, goes to a place or changes a value, and never two of these. What it changes is in sight together with what was pressed. A press that leads somewhere ends with that very thing on the screen, lit once. Only the button that names the end of a question, a request or a thread ends it. A choice that holds already says in one line that nothing changed.
+- **Three ways to each act: the pointer, a key, and a command with a name.** Each shows the others. On one screen an act has one button in sight.
+- What looks as if it could be pressed can be pressed, and what cannot looks still. What he can change looks so at rest, by a sign or a word such as `change`. What cannot be pressed yet looks so, and says under the pointer why and what it waits for.
+- **One press does one thing**: it opens what its label names, goes to a place or changes a value, and never two of these. What it changes is in sight together with what was pressed. A press that leads somewhere ends with that very thing on the screen, lit once. Only the button that names the end of a question, a request or a thread ends it.
 - A change acts on the thing that he chose, at its place, and never leaves the old one beside the new one. From a file, an image or an agent that a session made, one act leads to the lit place in the talk where it was made.
 - Where a list lets him act on a row, such as agents, sessions, files or comments, he chooses several by keys or pointer, takes one out, takes all or none, sees the count, and one act goes to all of them.
 
 ## The pointer
 
-- The whole plate or word under the pointer lights in the next frame, and it alone. A word takes the brightest ink of the screen and its ground stays as it was. A card, and a row on one, raises its ground by one step, whole and with its edges, far below `mark`, which says that something is chosen. Nothing moves, nothing gets longer. It is gone as soon as the pointer leaves. To choose a thing changes its ground or its mark alone, and no word of it.
-- What a thing is and what a press does stands in the foot while he points at it, so it hides nothing. Of what a kit put there it names the kit. What needs more than a row, such as a value or the whole of a cut text, opens after the pointer rests 350 ms, `REST` in `crates/furb-client/src/window/hand.rs`, beside the row or below it and never on it. A press opens it for good. While he drags, nothing comes.
-- A press is a down and an up on one thing. He can leave before the up, and nothing happens. It counts also when the thing was drawn again between the two, and when the pointer slipped by one cell. A press outside of an open dialog, menu or card closes it, and does nothing else.
+- The whole plate or word under the pointer lights in the next frame, and it alone. A word takes the brightest ink of the screen and its ground stays as it was. A card, and a row on one, raises its ground by one step, whole and with its edges, far below `mark`, which says that something is chosen. Nothing moves. To choose a thing changes its ground or its mark alone, and no word of it.
+- What a thing is and what a press does stands in the foot while he points at it, so it hides nothing. Of what a kit put there it names the kit. What needs more than a row, such as a value or the whole of a cut text, opens after the pointer rests 350 ms, `REST` in `crates/furb-client/src/window/hand.rs`, beside the row or below it and never on it. A press opens it for good.
+- A press is a down and an up on one thing. It counts also when the thing was drawn again between the two, and when the pointer slipped by one cell. A press outside of an open dialog, menu or card closes it, and does nothing else.
 - A drag selects text, two presses take the word and three the line. While he drags, the wheel or an edge scrolls on and the mark grows. At its end the text is copied, and lights up once: no words say it, and no row moves. What is copied in another way says so in a notice. Signs, line numbers and bars are not in the copy.
-- The second button opens the acts of the thing below it, right at the pointer. The first row names the thing, then comes the usual act, what destroys comes last and in `bad`, and it shows `esc`. While he points at a row that has such acts, one sign at its end, `⋯`, opens the same menu, in cells kept free.
+- The second button opens the acts of the thing below it, right at the pointer. The first row names the thing, then comes the usual act, what destroys comes last and in `bad`. While he points at a row that has such acts, one sign at its end, `⋯`, opens the same menu, in cells kept free.
 - The wheel moves what is under the pointer. The two side buttons of a mouse, `alt+left` and `alt+right` go back and forward, also from where a name was made, to the very rows of before. A list that scrolls holds all its entries, and no row stands there to show more of them.
 - **What is under the pointer stays there.** Only he moves it. A second press at one place never meets another thing, also while text streams, a list sorts itself or a card ends.
 

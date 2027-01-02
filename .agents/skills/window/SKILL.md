@@ -64,7 +64,7 @@ Shades of grey carry the screen, and one violet is its accent, as in `docs/site/
 - A list of several kinds, as files, folders, agents and persons, gives each kind an ink for the whole name beside its sign, and signs whose outlines differ: a folder has `/`.
 - A stop that he asked for is no failure: a small quiet word at the right end of his message says it for good, with no row of its own. A failure that a later try repaired is one grey row with the word `retried`, or `went on` when another command took its place, and a press leads there. One after which the agent only spoke stays red and open, with its cause: a person has to act.
 - What an agent did between two messages to a person is one row, what a kit asked it, messages with others and compactions too, and a press shows each step. Until the next message each stretch up to a compaction is a row of its own.
-- A plate parts better than a frame, and nothing parts better than one empty row. Dialogs, menus and lists have no frame, and one empty row stands between a filter and the nearest entry. The buttons of a card stand inside its plate, never on a row below it. The bar of a plate is a thin line that touches the plate and is as high as it.
+- Dialogs, menus and lists have no frame, and one empty row stands between a filter and the nearest entry. The buttons of a card stand inside its plate, never on a row below it. The bar of a plate is a thin line that touches the plate and is as high as it.
 - A switch or a chip has two columns of its own ground on each side of its word, and what he presses is three columns wide at least. One function draws each switch: its parts touch, the ground of the chosen one fills it to its edges, and the same press and key change it everywhere.
 - Numbers stand at the right in a column of one width. Times are `9s`, `1m 05s`, `2h 10m`, and under a second there is no time at all. Counts have commas from 1,000 on. A number that an event changed stands as both, `209k to 61k tokens`, or with the word for its moment, `209k tokens before`. A cost has two decimals.
 - When something was stands as short as is clear: the hour today, the weekday for six days, then day and month, with the year when it is another one. The whole date comes under the pointer.
@@ -73,10 +73,9 @@ Shades of grey carry the screen, and one violet is its accent, as in `docs/site/
 
 ## Words
 
-- Use the words that he would say, and the fewest. He himself is `you`, never user or his login. A name of a function, a type, a file or an id of furb is none. An error is told as what happened, whose fault it is (the program of the agent, furb, a kit, or something outside such as the provider), what is kept and what he can do. It names the act that it came from, so that two are told apart.
+- Use the words that he would say, and the fewest. He himself is `you`, never user or his login. A name of a function, a type, a file or an id of furb is none. An error is told as what happened, whose fault it is, what is kept and what he can do. It names the act that it came from, so that two are told apart.
 - No row, tip, warning or message tells him what he sees himself, what everybody knows, what was found out about him or what need not be asked. A warning leaves him something to do.
-- An act tells by its form whether it goes on: `Running 2 commands`, `Thinking`, `Compacting the context`, then `Ran 2 commands`, `Compacted the context`, also side by side in one row, with the accent on what runs. No verb in the third person stands with nobody before it, such as `runs` or `takes it`. Behind the name of an agent it begins small: `ann  running 2 commands`.
-- A row begins with what it is about.
+- An act tells by its form whether it goes on: `Running 2 commands`, `Thinking`, `Compacting the context`, then `Ran 2 commands`, `Compacted the context`, also side by side in one row, with the accent on what runs. Behind the name of an agent it begins small: `ann  running 2 commands`.
 - A fact stands once on the screen: a row says a state by its sign or by its word, never by both. What steers may repeat a name: the agent stands at the top, in the side and at the input, since a press does another thing at each. Of the agent on the page the side says its name, its sign and its time, and the page says the rest.
 - One word for one act, from its button to its notice, and what comes is what this word names. A title has one or two words that are right for one item as for many. It begins with a capital letter, as each entry of a menu does. A copy with no name of its own is called by its source and a number, as `main2`, a hint is the key and the bare verb, as `enter select   esc close`, and nothing ends in "!".
 - Take the word that people know from the other programs of this kind, and one of our own only for what no other has. A word that people here use themselves wins over each of these:
@@ -101,8 +100,8 @@ Shades of grey carry the screen, and one violet is its accent, as in `docs/site/
 | to connect an account | sign in | log in |
 | a part that adds power | kit | plugin, extension |
 | the column beside the talk | sidebar | side, panel |
-- An empty view says what comes there and what brings it. A view with nothing to say is not drawn.
-- A view longer than one screen stands in groups with short titles, in the same order at each opening, and typing narrows it. It opens with what belongs to this session or project, and one row says what it leaves out. A list by which he leaves this session begins with who waits for him.
+- An empty view says what comes there and what brings it.
+- A view longer than one screen stands in groups with short titles, always in one order, and typing narrows it. It opens with what belongs to this session or project, and one row says what it leaves out. A list by which he leaves this session begins with who waits for him.
 
 ## What he expects at each place
 
