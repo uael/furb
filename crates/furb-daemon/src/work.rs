@@ -466,9 +466,8 @@ fn beginning((site, info, now): (&Site, &Info, f64), log: &Log, stand: &mut Stan
   let first = Came::set(format!("me.name, me.model, me.cwd, me.zone = {}, {}, {}, {}", json!(info.name), json!(info.model), json!(info.folder), stand.zone));
   // All with the same kits share one snapshot. A kit that fails there, or whose first turn never ends, comes alone, so its fault is told.
   if fresh(site, log, &born(&held)).is_ok_and(|mut one| one.step(now, 2, &first.said).is_ok()) { kits.clear() } else { held.clear() }
-  let mut all = vec![Came::new(Value::Array(born(&held))), first];
-  all.extend(sets.into_iter().chain(kits).chain(begin));
-  Ok(all)
+  // What crosses at `begin` was packed before `sets` changed.
+  Ok([Came::new(Value::Array(born(&held))), first].into_iter().chain(kits).chain(begin).chain(sets).collect())
 }
 
 /// What an agent hears who could not begin anew, as when that takes longer than a step may. He stays, and what else came now comes again.
