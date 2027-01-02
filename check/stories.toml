@@ -5148,27 +5148,34 @@ wait 14
 $ rm ../m/took*
 set agents.most 9
 log two "heard: Go"'''
-places = '''core | He sets how many agents work at once, for all or one model. Who waits goes on before another reply of the one who had the place, and a person at once
+places = '''core | He sets how many agents work at once, for all or one model. Who waits goes on before another reply of the one who had the place, also after a kill, and a person at once
+file m.py import os\ndef reply(ask):\n  word = [text for who, text in ask["history"] if who in ("@owner", "main")][-1]\n  while not os.path.exists("$P/" + word): yield 0.1\n  yield f"say('after {word}')" + "; print(1)" * (f"after {word}" not in str(ask["history"])) + chr(10)
+set model "scripted/$P/m.py"
 set agents.most 1
 begin two
-model pause 3\nawait bash("touch over")\npause 1\nprint("one")
-model await bash("ls over")\nsay("next is " + me.name)
-say Go
-log main "began reply"
-run say("Work", "two")
-log two "next is two"
-wait 4
+say a
+$LISTS 'main *works'
+run say("b", "two")
+$LISTS 'two *waits'
+$ touch a
+$LISTS 'main *waits'
+$ touch b
+log two "after b"
 set agents.most 0
 set agents.limits {"scripted": 1}
 begin three
-model pause 9\nawait bash("touch more")
-say Again
-wait 2
-in three: say Hi
-log three "heard: Hi"
-model await bash("ls more")\nsay("then " + me.name)
-run say("More", "two")
-log/20 two "then two"'''
+in two: say c
+$LISTS 'two *works'
+say b
+log main "after b"
+run say("c", "three")
+$LISTS 'three *waits'
+$ rm $TWO/heap
+kill daemon
+wait 3
+holds/9 test $(furb sessions | grep ' works' | cut -d ' ' -f 1) = two
+$ touch c
+log three "after c"'''
 aside = '''engine window | /btw asks something aside: the answer stands below his words, and neither turns the work nor stays in what the agent reads
 open 70x34
 sent Hello

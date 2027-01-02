@@ -737,11 +737,12 @@ impl Core {
     all
   }
 
-  /// Whether so many agents work with this model, or at all, that another one has to wait.
-  fn full(&self, model: &str) -> bool {
+  /// Whether so many agents work with this model, or at all, that a reply called at `since` has to wait, as for an older one that
+  /// still opens after a start.
+  fn full(&self, model: &str, since: f64) -> bool {
     let Limits { most, models, names, .. } = &self.limits;
     let real = |word: &str| names.get(word.split('/').next().unwrap_or_default()).map_or_else(|| word.to_owned(), String::clone);
-    let work = |head: &str| self.sessions.values().filter(|one| one.stand.open.iter().any(|(row, open)| open.kind == "reply" && real(&open.text).starts_with(head) && one.works(*row))).count() as u64;
+    let work = |head: &str| self.sessions.values().filter(|one| one.stand.open.iter().any(|(row, open)| open.kind == "reply" && real(&open.text).starts_with(head) && (one.works(*row) || open.since < since && !one.calls.contains_key(row) && matches!(one.phase, Phase::Busy(_))))).count() as u64;
     *most > 0 && work("") >= *most || models.iter().any(|(head, most)| real(model).starts_with(head.as_str()) && work(head) >= *most)
   }
 
@@ -829,7 +830,7 @@ impl Core {
     taken.retain(|name, _| back && !stand.asked.contains_key(name));
     let other = one.stand.model != stand.model;
     let cut = stand.cuts.last() > one.stand.cuts.last();
-    let over = one.stand.open.iter().any(|(row, open)| open.kind == "reply" && !stand.open.contains_key(row));
+    let over = one.stand.open.iter().any(|(row, open)| open.kind == "reply" && !(stand.open.contains_key(row) && one.calls.contains_key(row)));
     for name in gone {
       self.holds(id, "stop", &name, row_of(&name).unwrap_or_default());
     }
@@ -886,7 +887,7 @@ impl Core {
       self.others(id, &call);
     }
     if over {
-      // Who waits longer has a place before the next reply of this one.
+      // Who waits longer has a place before the next reply of this one, and who waited for this one to open hears of it.
       self.places();
       // What it used is off the limit of its account.
       self.offers(now, OFFERS);
@@ -1020,7 +1021,7 @@ impl Core {
     let new: Vec<_> = one.stand.open.iter().filter(|(row, open)| which(**row, open) && open.kind != "run" && !open.waits && !(still && (open.kind == "reply" || open.by.starts_with("reply"))) && matches!(one.calls.get(row), None | Some(Goes::Waits(_)))).map(|(at, open)| (*at, open.clone())).collect();
     for (row, open) in new {
       let name = open.name(row);
-      let waits = open.kind == "reply" && !open.first && self.full(&model);
+      let waits = open.kind == "reply" && !open.first && self.full(&model, open.since);
       let Some(one) = self.sessions.get_mut(id) else { return };
       if waits {
         one.calls.insert(row, Goes::Waits(Stuck { why: "as many agents work as the settings allow".to_owned(), until: None, turn: true }));
