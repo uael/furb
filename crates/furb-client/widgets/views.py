@@ -179,7 +179,8 @@ def begins_in(folder="", name="", other="", takes=False, tree=False):
     if got.get("made") and (left := (stands.get(from_, {}).get("git") or {}).get("files")): notice(f"This folder begins from the last commit. {many(left, 'changed file')} stay{'s' * (left == 1)} in {stands_in(stands[from_])}", "dim", 20)
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_), tree); return True
-  goes(folder or in_view().get("folder") or me.folder, other)
+  s = in_view(); at_ = folder or s.get("folder") or me.folder
+  goes(at_.replace(s["tree"], top_of(s), 1) if s.get("made") and new.to != s.get("at", "") else at_, other)  # no other machine has the folder that furb made
 def own_machine(): return me.at or "this machine"
 draws("machines")(lambda below: [(name, ("", ""), False) for name in (given("settings", 60, "") or {}).get("machines", [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
 class Machines(Sheet):
@@ -192,9 +193,9 @@ class Machines(Sheet):
       if name == at_: keys.on = ""
       elif away: notice(f"{name} doesn't answer: {says[0]}", "warn", of="machine")
       else:
-        if moving.pop(view.id, None): gives_back()  # the one that he waited for begins for nobody
+        if new := moving.pop(view.id, None): gives_back()  # the one that he waited for begins for nobody
         if name == own_: keys.on = ""
-        else: begins_in(in_view().get("folder") or me.folder, f"@{name}", "~" if name else me.folder, True)
+        else: begins_in("", f"@{name}", "~" if name else me.folder, True, new.tree if new else "made" in in_view())
     return [item(f"@{name}", [cell(short(name or own_machine(), wide - 2), wide, "dim" if away else ""), ("current  " * (name == at_), "accent"), says], does=[("enter", "" if away else "start there" if name != at_ else "keep it", lambda each=(name, says, away): picks(*each))]) for name, says, away in those]
 parts_ = lambda to: (to[(n := max(0, to.find("/"))):], "@" + to[:n].removeprefix("@"))  # the name of a machine can stand before the folder
 press("begins", tip="click to start an agent there")(lambda to: begins_in(*parts_(to)))

@@ -573,7 +573,7 @@ def moves_whole(hand):
   h.refused(late[0], "nobody here answers for the model 'opus/high'"); assert late[1]["model"] == ""; h.shows("box has no account for"); comes(); assert h.draft == "red door"
 
 @law((Input, ' * (draft.python or not fresh())'), (Views, 'folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_', 'kits_, folder_(6)'), (Views, 'if moving.get(from_) is not new: got and send("remove", got["id"]); return True', "pass"), (Views, "moving.get(from_) is not new:", "from_ not in moving or moving[from_].to != new.to:"), (Views, 'got and send("remove", got["id"]); '), (Views, 'moving[view.id].to if view.id in moving else '), (Views, "; now_ = whole()"), (Views, 'moves else ""', 'moves else 0'), (Views, "or takes and fresh()"), (Views, ' and (takes or not own_)'), (Views, "if takes: name = own_ + name", "pass"), (Input, "later.sends or later.own or ", ""), (Input, " or draft.other or draft.aside", ""), (Window, 'hands_on(False, ', 'run('), (Window, 'later.sends,', '[each for each in later.sends if each[1] != said],'), (Views, 'if here_: takes_state()', 'pass'), (Views, 'if here_: keeps_state()', 'pass'), (Window, "run(said)", "order(said)"), (Window, '[1])): break', '[1])): later.sends = [*later.sends[1:], later.sends[0]]; return'),
-  (Views, 'True, own=None', 'moves, own=None'), (Views, 'gives_back() if later.waits and view.id not in moving else '), (Views, 'waited.get("sends")', '0'), (Views, ' if k not in ("later", "keys")'), (Views, ' or in_view().get("folder") or me.folder'), (Views, "machine_(16), "), (Views, '[*chosen, ', '['), (Views, "**d,", '**d, "python": False,'), (Views, 'as_sent(his_own_draft())\n', 'whole()\n'), (Views, "now_: switch()", 'now_: pass'), (Input, "if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)", "pass"), (Views, '("quiet", quiet()), '), (Window, ' or line["name"][:7] == "window." and "later" in (line["value"] or {})'))
+  (Views, 'True, own=None', 'moves, own=None'), (Views, 'gives_back() if later.waits and view.id not in moving else '), (Views, 'waited.get("sends")', '0'), (Views, ' if k not in ("later", "keys")'), (Views, ' or s.get("folder") or me.folder'), (Views, "machine_(16), "), (Views, '[*chosen, ', '['), (Views, "**d,", '**d, "python": False,'), (Views, 'as_sent(his_own_draft())\n', 'whole()\n'), (Views, "now_: switch()", 'now_: pass'), (Input, "if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)", "pass"), (Views, '("quiet", quiet()), '), (Window, ' or line["name"][:7] == "window." and "later" in (line["value"] or {})'))
 def sent_meanwhile(hand):
   """What he sends while a new session on another machine is on its way goes out there once and in its order: messages, commands and Python. A machine that never answers, a closed window or another session loses and doubles none of it."""
   h, _, comes = to_box(hand); h.key("ctrl+y").types("for n in [1]:").enter(); assert h.draft == "for n in [1]:\n  ", h.draft
@@ -2224,6 +2224,13 @@ def older_half(h):
   h.brings(ear='@on("row")\ndef _(t, r): t.heard = vars(t).get("heard", 0) + 1\n'); one = h.replies("a = 1\nb = 2\n"); h.writes(one, "await bash('make')\n").view.talk.__init__("main")
   for last in 1, 2, 3: h.pages(h.rows["main"][-last:], first=last > 2)
   h.tells().shows("1  a = 1", "2  b = 2", "make"); assert h.view.talk.heard == 6
+
+@law((Views, 'if s.get("made") and', "if 0 and"), (Views, 'and new.to != s.get("at", "")', ""))
+def made_here(hand):
+  """No other computer has the folder that furb made here, so a new session there begins in the folder of the project. One here begins where he is."""
+  made = "/home/ada/trees/room-2"
+  for line, folder in ("/new @box", "/home/ada/room/src"), ("/new", f"{made}/src"):
+    h = hand(); h.sessions["main"].update(folder=f"{made}/src", tree=made, top="/home/ada/room", made=True); h.state(); late = h.holds(); h.sends(line); assert late[0]["folder"] == folder, late
 
 @law((Window, "600)", "1e9)"), (Window, "me.spent = 0 ", "pass "), (Window, " or alone_"), (Window, "me.now > me.began + 2", "1"), (Window, " and acts_here()"), (Side, ', "strikes"'))
 def untouched(hand):
