@@ -31,6 +31,7 @@ def found(text):
     named = getattr(node, "name", "") or getattr(getattr(node.targets[0], "value", node.targets[0]), "id", "") if isinstance(node, (ast.FunctionDef, ast.Assign)) else ""
     if named in NAMES: passed |= {id(one) for one in ast.walk(node)}
     if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant): passed.add(id(node.value))
+  code = {id(one) for node in ast.walk(tree) if isinstance(node, ast.Call) and any(ast.unparse(each) == "role='code'" for each in node.keywords) for one in ast.walk(node)}  # each face draws it in letters of one width
   for node in ast.walk(tree):
     if id(node) in passed: continue
     match node:
@@ -40,7 +41,7 @@ def found(text):
       case ast.BinOp(op=ast.Mult(), left=one, right=other) if any(isinstance(it, ast.Constant) and isinstance(it.value, str) and len(it.value) == 1 and (it.value == " " or DRAWS.match(it.value)) for it in (one, other)):
         yield "a sign or a blank that is repeated", node.lineno, ast.unparse(node)
       case ast.Call(func=ast.Attribute(attr="ljust" | "rjust" | "center")): yield "a column made of blanks", node.lineno, ast.unparse(node)
-      case ast.FormattedValue(format_spec=ast.JoinedStr() as spec) if re.search(r"[<>^]", ast.unparse(spec)): yield "a column made of blanks", node.lineno, ast.unparse(node)
+      case ast.FormattedValue(format_spec=ast.JoinedStr() as spec) if id(node) not in code and re.search(r"[<>^]", ast.unparse(spec)): yield "a column made of blanks", node.lineno, ast.unparse(node)
       case ast.Call(func=ast.Name(id="sum")) if "len(" in ast.unparse(node): yield "a width counted by len()", node.lineno, ast.unparse(node)
 
 def risen(before, now):
@@ -70,6 +71,7 @@ def main():
   before = held(next(iter(sys.argv[1:]), "HEAD"))
   bad, kit = [*risen(*({path: text for path, text in one.items() if before.get(path) != now.get(path)} for one in (before, now)))], {"kits/planted/window.py": PLANT}
   if missed := [kind for kind in KINDS if not any(f" of {kind} than" in one for one in risen({}, kit))]: bad.append(f"NOT SEEN: {', '.join(missed)} in a new kit")
+  if [*found('text(a, lead=f"{n:>5}", role="code")')]: bad.append("the judge refuses the numbers beside code")
   if [*risen({"kits/old/window.py": PLANT}, kit)] or [*risen(kit, kit)]: bad.append("the judge refuses what only moved, or what stood before")
   print(*bad[:20], f"{sum(before.get(path) != text for path, text in now.items())} of {len(now)} files of the window differ from that commit, {len(bad)} faults. {len(KINDS)} planted ones were refused", sep="\n")
   sys.exit(bool(bad))
