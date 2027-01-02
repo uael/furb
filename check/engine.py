@@ -793,7 +793,7 @@ def _():
   assert "line 2, in <module>\n    bash('b'), open('a')" in w.past(who[32:]) and "Only bash()" in w.past(), "line 1 of him is line 1"
   assert ["raised"] in [more for _, _, *more in w.told], w.told
 also("The row at which a program raised says so", '"", "", "raised"', '"", ""')
-also("A program by hand finds the names of the start, however early it comes", '"first" in running and', "0 and")
+also("A program by hand finds the names of the start, however early it comes", 'if k[:5] == "first" and t', "if 0 and t")
 also("A fault of open() says what reaches a file", 'REACH * ("[Errno"', '0 * REACH * ("[Errno"')
 
 @law("A program that asks the disk hears no wrong no, and what Python asks for itself goes on", '["__builtins__"] is verbs', '["__builtins__"] is None')

@@ -7210,21 +7210,27 @@ log seek@wing "Near me"
 $ furb begin solo; furb end solo; cd ../red; furb begin solo
 holds $WITHIN 9 furb run log@p 'await ask(str, "Hi", "solo")' 2>&1 | grep "solo@p, solo@red"'''
 own-folder = '''core 2 | A new session gets a folder of its own of the project, set up by its script. When nobody was there for a day and all of it stands elsewhere too it goes, and it comes back on its branch, set up anew, once he opens the session
-$ git init -q; echo built > .gitignore; printf '#!/bin/sh\necho up > built\n' > worktree.sh; chmod +x worktree.sh; git add .gitignore worktree.sh; $GIT.c commit -q -m a
+$ git init -q; mkdir .furb sub; echo 'worktree = "./worktree.sh"' > .furb/furb.toml; echo built > .gitignore; printf '#!/bin/sh\nsleep 1; echo up | tee built\n' > worktree.sh; chmod +x worktree.sh; git add .; $GIT.c commit -q -m a
 do {"do": "settings"}
 see ./worktree.sh
-do {"do": "set", "name": "worktree", "value": "./worktree.sh", "place": "private"}
-run for name in "one", "two", "three", "four": await call("furb", {"do": "begin", "folder": me.cwd, "name": name, "tree": True})
+do $TRUST
+run for name in "one", "two", "three", "four": await call("furb", {"do": "begin", "folder": me.cwd + "/sub" * (name == "four"), "name": name, "tree": True})
+$ until furb sessions | grep four; do sleep 0.1; done; furb say four Now
+holds furb log four | grep -o 'ended: up\|began reply' | head -n 1 | grep up
 holds test $(cat ../h/trees/*/*/built | wc -l) = 4 && ! test -e built
 $ cd ../h/trees/*/two; echo mine > note; cd ../three; $GIT.c commit -q --allow-empty -m own; for s in one two three; do furb end $s; done
 holds test "$($SQL ../h/index 'select count(*) from session where ended and not busy')" = 3
 $ kill -9 $DAEMON; $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0)"; git worktree add -q ../own; touch -t 202001010000 ../own $(ls -d ../h/trees/*/.[oft]*); furb sessions
 holds test ! -e $(echo ../h/trees/*)/one
 holds test "$(echo $(ls ../h/trees/*))" = "four three two" && test -e ../own/worktree.sh
-$ furb run one 'print("it is", me.cwd)'
-see /one
+$ furb run one 'print("it is", me.cwd, await bash("cat built"))'
+see /one up
 holds cat ../h/trees/*/one/built && git -C $(echo ../h/trees/*)/one branch --show-current | grep furb/one
-holds furb log one | grep 'began run.*\(worktree.sh\|it is\)' | tail -n 2 | head -n 1 | grep worktree.sh && test $(furb log one | grep -c 'began bash.*worktree.sh') = 2'''
+holds furb log one | grep 'began run.*\(worktree.sh\|it is\)' | tail -n 2 | head -n 1 | grep worktree.sh && test $(furb log one | grep -c 'began bash.*worktree.sh') = 2
+$ furb end one
+holds test "$($SQL ../h/index 'select count(*) from session where ended and not busy')" = 3
+$ kill -9 $DAEMON; $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0)"; touch -t 202001010000 $(ls -d ../h/trees/*/.o*); furb sessions
+holds test ! -e $(echo ../h/trees/*)/one'''
 own-folder-cut = '''core 2 | A kill while git still lays out the new folder of a session leaves one whole folder with one name, and a repository with no commit is refused by a word that says what to do
 $ mkdir -p ../plain ../early/.furb; git init -q ../early
 run print("it is in", (await call("furb", {"do": "begin", "folder": me.cwd + "/../plain", "name": "plain", "tree": True}))["tree"])

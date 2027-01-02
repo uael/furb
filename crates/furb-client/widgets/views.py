@@ -130,27 +130,30 @@ def gives_back(n=0):
   if those: notice("What you sent did not go out, so it is back in the input" + f", the {'words' if draft.python else 'Python'} behind {keyed('ctrl+y')}" * (len({each[0] for each in those}) > 1), "warn", 20)
 @on("view")
 def _(_): gives_back() if later.waits and view.id not in moving else his(goes_next)
+def there_for(folder, name):
+  """The name with its machine, that machine, and the folder there. No other machine has one that furb made."""
+  s = in_view(); name = name if "@" in name else name + at_of(s); at = name.rpartition("@")[2]; folder = folder or s.get("folder") or me.folder
+  return name, at, folder.replace(s["tree"], top_of(s), 1) if s.get("made") and at != s.get("at", "") else folder
 def begins_apart(folder="", name="", other=""):
   """Begin in a new folder of that project, set up by its script once he said yes."""
-  own_ = in_view(); at = name.rpartition("@")[2] if "@" in name else own_.get("at", "")
-  s = next((s for s in [own_, *every_session()] if s and s.get("at", "") == at and folder in ("", where(s), top_of(s))), None)
-  goes = lambda: begins_in(folder, name, other, tree=True)
+  to, at, place = there_for(folder, name)
+  s = next((s for s in [in_view(), *every_session()] if s and s.get("at", "") == at and place in (s.get("folder"), where(s), top_of(s))), None)
+  goes = lambda: begins_in(folder, to, other, tree=True, place=place)
   def asks_(script):
     if not script: return goes()
     def sets(does_): send("set", s["id"], lambda _, why: notice(why, "bad") if why else goes(), name="worktree", value=does_, place="private")
     asks_at([s], f"Run {script} in each new folder of {project_name(s)}?", sets, those=[(script, "yes, it sets up each one"), ("", "no")])
   if not s or view.id in moving: goes()
-  elif s is own_: asks_(me.script)
   else: send("settings", s["id"], lambda got, why: asks_((got or {}).get("script")))
 @draws("standing")
 def _(below):
   new = moving.get(view.id)
   return [("Making a new folder", "dim")] if new and new.tree and not before(new.at + 0.3) else below()
-def begins_in(folder="", name="", other="", takes=False, tree=False):
+def begins_in(folder="", name="", other="", takes=False, tree=False, place=""):
   """One in view with no word yet makes place, and his draft and his model come along. What he types from now on is for the new one. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
   keys.on = ""
   if view.id in moving: return notice(f"A session on {moving[view.id].to or own_machine()} is starting already", "warn")
-  name = (name if "@" in name else name + at_of(in_view())).removesuffix("@"); own_ = called_by_him()
+  name, _, at_ = there_for(folder, name); name = name.removesuffix("@"); own_ = called_by_him()
   if takes: name = own_ + name
   from_, was, there_ = view.id, is_bare() and (takes or not own_), name.rpartition("@")[2] or own_machine()
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
@@ -179,8 +182,7 @@ def begins_in(folder="", name="", other="", takes=False, tree=False):
     if got.get("made") and (left := (stands.get(from_, {}).get("git") or {}).get("files")): notice(f"This folder begins from the last commit. {many(left, 'changed file')} stay{'s' * (left == 1)} in {stands_in(stands[from_])}", "dim", 20)
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_), tree); return True
-  s = in_view(); at_ = folder or s.get("folder") or me.folder
-  goes(at_.replace(s["tree"], top_of(s), 1) if s.get("made") and new.to != s.get("at", "") else at_, other)  # no other machine has the folder that furb made
+  goes(place or at_, other)
 def own_machine(): return me.at or "this machine"
 draws("machines")(lambda below: [(name, ("", ""), False) for name in (given("settings", 60, "") or {}).get("machines", [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
 class Machines(Sheet):

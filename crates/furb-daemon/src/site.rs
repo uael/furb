@@ -46,8 +46,9 @@ pub(crate) fn trash(path: &Path) -> Result<()> {
   } else {
     (env::var_os("XDG_DATA_HOME").map_or_else(|| home.join(".local/share"), PathBuf::from).join("Trash"), path)
   };
-  let (name, files, notes) = (path.file_name().unwrap_or_default(), trash.join(if mac { "" } else { "files" }), trash.join(if mac { "" } else { "info" }));
+  let (own, files, notes) = (path.file_name().unwrap_or_default().to_string_lossy(), trash.join(if mac { "" } else { "files" }), trash.join(if mac { "" } else { "info" }));
   fs::create_dir_all(&files).and_then(|()| fs::create_dir_all(&notes)).at(&trash)?;
+  let name = &(1..).map(|n| if n < 2 { own.to_string() } else { format!("{own} {n}") }).find(|name| fs::symlink_metadata(files.join(name)).is_err()).unwrap_or_default();
   if !mac {
     // The desktops of Linux take from this note where it stood and when it went.
     let (from, sql) = (from.display().to_string().replace('%', "%25").replace(' ', "%20"), "select strftime('%FT%T', 'now', 'localtime')");
@@ -501,7 +502,9 @@ impl Site {
   /// Takes the yes to what one folder brings over to another one that brings the very same.
   pub(crate) fn trusts_as(&self, was: &Path, new: &Path) -> Result<()> {
     let [was, new] = [was, new].map(|at| at.join(".furb/furb.toml"));
-    if let Some(yes) = self.index().notes(TRUST)?.remove(&*was.to_string_lossy()) && let Some(text) = there(reads(&new)).at(&new)? && self.brought(&new, &text).is_ok_and(|(all, _)| yes == *all) {
+    // In the condition its lock would last until `note`.
+    let said = self.index().notes(TRUST)?.remove(&*was.to_string_lossy());
+    if let Some(yes) = said && let Some(text) = there(reads(&new)).at(&new)? && self.brought(&new, &text).is_ok_and(|(all, _)| yes == *all) {
       self.index().note(TRUST, &new.to_string_lossy(), &yes)?;
     }
     Ok(())

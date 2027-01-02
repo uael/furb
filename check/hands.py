@@ -212,7 +212,7 @@ class Hand:
         few = rows if line["after"] else rows[-line["most"]:]
         return [{"state": self.sessions[name]}, {"rows": {"in": name, "rows": few, "first": len(few) == len(rows)}}, *given(None)]
       case "note": self.notes[line["name"]] = line["value"]; return [noted(0)]
-      case "settings": return given({"in": name, "keys": self.settings, "machines": self.others, "wrong": []})
+      case "settings": return given({"in": name, "keys": self.settings, "machines": self.others, "wrong": [], "script": self.gives.get("script", "")})
       case "say":
         self.makes("said", name, key=key, who="@ada", about="", text=line["text"], ask=""); own = self.sessions[name]
         if own["does"] == "rests": own |= {"does": "works", "since": self.now, "began": self.now}
@@ -541,7 +541,13 @@ def begins_beside(hand):
     h.rest(); n.told(notes=json.loads(json.dumps(h.notes))); assert (h.draft, n.draft) == ("typed", old) and bool(h.of("remove")) == (not old and not talk), (h.draft, n.draft)
     if old or talk: h.goes("main"); assert h.draft == old
 
-@law((Views, 'bool(far_ or me.machines)', '1', "away:", "0:", "else_ ", "0 ", 's.get("made") and', '0 and', ' else "made" in in_view())', ')', "if at_of(s) == at: ", "", ' + at_of(in_view())', "", "* (not self.sought)", "", '.removesuffix(f"@{far_}")'))
+@law((Views, 'and place in (s.get("folder"), where(s), top_of(s))', ""))
+def asks_where_it_begins(hand):
+  """The question for the script of a new folder, his yes and the session are about one project, also on another computer where he has several."""
+  h = hand(); h.machines("box"); h.stands("lone", name="lone@box", at="box", folder="/home/ada/lone").stands("far", name="far@box", at="box").knows(1); h.gives |= {"script": "./set.sh", "begin": h.brief("main")}
+  h.sends("/new @box"); h.shows("./set.sh in each new folder of room?").enter().rest(); assert (h.last("set")["in"], h.last("begin")["folder"]) == ("far", "/home/ada/room"), h.said
+
+@law((Views, 'bool(far_ or me.machines)', '1', "away:", "0:", "else_ ", "0 ", 's.get("made") and', '0 and', ' else "made" in in_view())', ')', "if at_of(s) == at: ", "", 'else name + at_of(s)', 'else name + "@"', "* (not self.sought)", "", '.removesuffix(f"@{far_}")'))
 def picks_machine(hand):
   """He picks the machine in the row of the input, once he has a second one. His draft goes there with what he typed and sent meanwhile, one that is away says so, and one that can't have his folder begins in his home. A new session stays on the machine in view."""
   def with_two(**how):
@@ -2243,7 +2249,7 @@ def types_fast(hand):
     sorts, groups = [], h.in_groups; h.own["in_groups"] = lambda: sys._getframe(1).f_code.co_name == "places" and sorts.append(h.n) or groups(); h.types("bc")
     assert len({*sorts}) == len(sorts) > 1 and h.draft == "abc" and (("3 letters" in h.page) if reads else a.drawn == had), (a.drawn, had, sorts, h.page)
 
-@law((Views, 'if s.get("made") and', "if 0 and", 'and new.to != s.get("at", "")', ""))
+@law((Views, 'if s.get("made") and', "if 0 and", 'and at != s.get("at", "")', ""))
 def made_here(hand):
   """No other computer has the folder that furb made here, so a new session there begins in the folder of the project. One here begins where he is."""
   made = "/home/ada/trees/room-2"

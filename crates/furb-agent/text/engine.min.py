@@ -166,11 +166,12 @@ def ask_model():
 	a=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a say()"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks on older words: stop it if new ones change that)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}");loop.create_task(run(a))
 	if owes:news.add('@'+a.id)
 	me.sent,me.reply=len(transcript),a.id
-async def run(a,text='',who='',did='',space=names):
+async def run(a,text='',who='',did='',sets=False,space=names):
 	id=a.program=a.id;program.set(id);hand.set(who);running[id],code,own=current.get(),source(id),Sure()if who else None
 	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n"+(did and f"#· {did}\n")+python(text)])
 	try:
-		if'first'in running and id[:5]!='first':await asyncio.wait([running['first']])
+		if sets:running['first-'+id]=current.get()
+		while id[:5]!='first'and(before:=[t for(k,t)in running.items()if k[:5]=='first'and t!=current.get()]):await asyncio.wait(before)
 		while(part:=await a.parts.get()):
 			row,line,code=0,code.count('\n'),source(id,code+part)
 			while(late:=[b for b in calls.values()if'reply'in b.id and b.at>a.at and not(line or b.done())]):await asyncio.wait(late)
@@ -184,7 +185,7 @@ async def run(a,text='',who='',did='',space=names):
 		if row==loop.row:
 			for one in[*calls.values()][before:]:one.cancel()
 		tell(id,fault(x),'','','raised')
-	a.cancel();del running[id]
+	a.cancel();running.pop('first-'+id,0);del running[id]
 
 # My setup: what follows I write myself
 def span(lo=1, hi=-1):

@@ -558,7 +558,7 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>, damage: Opt
   }
   if let Some((key, code, did)) = site.sets_up(info)? && body.log.holds(&key)?.is_none() {
     // Before the words that wake it, since what they ask for needs the folder.
-    queue.insert(own, Came::keyed(key, json!(["run", code, if info.by.starts_with('@') { &info.by } else { &site.owner }, did])));
+    queue.insert(own, Came::keyed(key, json!(["run", code, if info.by.starts_with('@') { &info.by } else { &site.owner }, did, true])));
   }
   Ok(body)
 }
