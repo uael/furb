@@ -316,8 +316,8 @@ def full(world):
   save(w.known, dict(load(w.known), tried=0))  # a minute later
   time.sleep(1.5)
   holds(len(w.asked()) == 2, len(w.asked()))
-  for one in every: one.until(lambda one: one.last("until") < time.time() + 1900)
-  one.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in every))  # a limit that comes late is lifted too
+  for one in every: one.until(lambda one: (one.last("until") or 9e9) < time.time() + 1900)
+  one.until(lambda _: save(w.known, {}) or all(one.last("done") is not None for one in every))
   [one.done() for one in every]
 
 
