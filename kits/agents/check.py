@@ -7,6 +7,9 @@ class Furb:
   def __init__(self): self.lines, self.stand, self.held = [], [], {"3"}
   def __call__(self, line):
     self.lines.append(line)
+    if line["do"] == "send" and line["in"] == getattr(self, "lost", ""):
+      self.lost = ""  # its session is gone
+      raise Exception(f'no session is named "{line["in"]}"')
     row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "why": "", "question": "", "first": "Paint the door", "said": None}
     if line["do"] == "begin":
       far = line["folder"] == "/far/wing"  # a worktree, whose agents bear its folder for those elsewhere
@@ -47,6 +50,8 @@ def far(w):
   assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')")
   assert len(w.furb.did("begin")) == 2
   assert [*map(len, w.heap.furb.me.there.values())] == [2]
+  w.furb.lost = next(iter(w.heap.furb.me.there.values()))[-1]
+  assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')") and [*map(len, w.heap.furb.me.there.values())] == [1] and len(w.furb.did("begin")) == 2, w.past()
   done, w.do_furb = w.do_furb, lambda id, line: None if line["do"] == "run" else done(id, line)
   w.go("a = start(lambda: bash_at('box', 'sudo make'))")
   w.go("+400")
@@ -181,7 +186,7 @@ prove("kits/agents", {
   others: [(' if on or one["id"] in me.paused', ""), ('one["id"] != own', "1")],
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("[*those][:3]", "those"),
-  far: [("  if name in me.began: me.began.remove(name)  #", "  #"), ("    free.append(name)", "    0"), ("while True", "for _ in '1'"), ('one["does"] == "asks"', "0"), ("return tell(", "tell("), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
+  far: [("  if name in me.began: me.began.remove(name)  #", "  #"), ("if name: free.append(name)", "0"), ("while True", "for _ in '1'"), ('one["does"] == "asks"', "0"), ("return tell(", "tell("), ("free.pop() if old", "free[0] if old"), ("if not (old and", "if True or not (old and"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
   full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max"), ('if files else ""', 'if 1 else ""'), (', default=""', "")],
   bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],

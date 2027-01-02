@@ -62,15 +62,20 @@ async def _there(machine, command, timeout, files=True):
   """files lays those of now over what is there."""
   top, _, rest = str(await bash("git rev-parse --show-toplevel --show-prefix")).partition("\n")
   free = me.there.setdefault(f"{machine} {top}", [])
-  name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next
+  old = bool(free)  # each runs one at a time, and what it built stays for the next
+  name = free.pop() if old else await start_agent(f"{me.name}-runs@{machine}")
   if name in me.began: me.began.remove(name)  # it asks no model, so it takes the place of no agent
   asks = asyncio.ensure_future(_asks(name))
   try:
     lays = f'git update-ref HEAD {await _furb("send", name)} && git read-tree --reset -u HEAD && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n' if files else ""  # a guard holds --hard
     got = await _furb("run", name, code=f"a = await bash({lays + command!r}, timeout={timeout}, ok=None)\nprint(a.code)\nprint(a)", did=f"for {me.name}")
+  except Refused as x:
+    if not (old and f'no session is named "{name}"' in str(x)): raise
+    name = ""  # it is gone, so another takes its place
+    return await _there(machine, command, timeout, files)
   finally:
     asks.cancel()
-    free.append(name)
+    if name: free.append(name)
   code, _, text = got.partition("\n")
   if code != "0": raise Refused(f"$ {command}, exit {code} at {machine}\n{text}")
   return Out(f"{machine}: {command}", text, 0)
