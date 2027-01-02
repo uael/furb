@@ -10,7 +10,7 @@ Just ask, such as `Show the failed tests of each day as a chart` or `Give me thr
 
 | In an answer | What you can do |
 | --- | --- |
-| a table | click the head of a column to sort by it. A second click turns the order around, a third one brings back the first order |
+| a table | click the head of a column to sort by it. A second click turns the order around, and a third one brings back the first order |
 | a table to choose from | click a row to answer with it |
 | buttons | click one to send the words behind it as your message |
 | a curve | point at it to see the label and the number at that spot |

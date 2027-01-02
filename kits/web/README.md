@@ -21,5 +21,5 @@ An address in your own network, or one with a key in it, is never sent. To load 
 
 ## Limits
 
-- It reads pages but can't click or sign in. The kit [browser](https://github.com/uael/furb-browser) does that.
+- It reads pages but can't click or sign in. For that there's the kit [browser](https://github.com/uael/furb-browser).
 - A page can have 10 MB at most.

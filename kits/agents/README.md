@@ -6,6 +6,6 @@ Lets an agent start others that work at the same time, each in a session that yo
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Ask for something where a second opinion helps, such as `Have another model judge this change`. The agent starts others, asks them and waits, and you see each at work. Click its row to open it. With Fleet on, an agent on another of your computers starts the same way, with your files as they are, and what it changes comes back as a commit.
+Ask for something where a second opinion helps, such as `Have another model judge this change`. The agent starts others, asks them and waits for their answers, while you see each of them at work and can click its row to open it. With Fleet on, an agent can start on another of your computers in the same way. It gets your files as they are, and what it changes comes back as a commit.
 
-An agent can have 12 others at work, and they can start more down to 3 levels. One that is unused for an hour is closed, and a message opens it again. `/config` changes all three.
+An agent can have 12 others at work, which can start more themselves, down to 3 levels. An agent that is unused for an hour is closed until a message opens it again. `/config` changes all three.

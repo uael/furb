@@ -6,4 +6,6 @@ Connects furb to your models. Use your ChatGPT plan, an Anthropic API key, OpenR
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Type `/login` to sign in and `/logout` to sign out. `/usage` shows how much of each limit is used and when it resets. With several accounts, furb takes the next one when one is full. If you haven't signed in through furb, it uses the sign-in of Codex and the API keys in your environment. `/login` also offers the keys that OpenCode and Pi keep.
+Type `/login` to sign in and `/logout` to sign out. `/usage` shows how much of each limit is used and when it resets. If you have several accounts and one is full, furb takes the next one.
+
+You may not have to sign in at all, because furb uses the sign-in of Codex and the API keys in your environment as long as you haven't signed in through furb itself. `/login` also offers the keys that OpenCode and Pi keep.

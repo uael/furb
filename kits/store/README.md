@@ -6,4 +6,4 @@ Finds, installs and updates kits from GitHub.
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Type `/kits` to see your kits and those that you can install. The official ones install at once, except for one whose terms you should read first. For any other, you read what it can do before you say yes. `/update` updates furb and your kits, and an update keeps your own changes.
+Type `/kits` to see your kits and those that you can install. The official ones install at once, except for one whose terms you should read first. For a kit from anybody else, you see what it can do before you say yes. `/update` updates furb and your kits, and if you changed a kit yourself, the update keeps your changes.

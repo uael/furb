@@ -1,6 +1,6 @@
 # Scripts and CI
 
-You can also use furb from a shell script or a CI job, with the `furb` command. It works with the same sessions as the window, so you can start one from a script and open it in the window later.
+You can also use furb from a shell script or a CI job, with the `furb` command. It works with the same sessions as the window, which means that you can start one from a script and open it in the window later.
 
 If the machine doesn't have furb yet, install it and sign in:
 
@@ -10,11 +10,11 @@ export PATH="$HOME/.local/bin:$PATH"  # new terminals have this already
 furb login codex
 ```
 
-`furb login codex` is for a ChatGPT plan. The [other services](start.md#connect-a-model) work the same way, for example `furb login openrouter`. In CI you use an API key instead, see [GitHub Actions](#github-actions).
+`furb login codex` is for a ChatGPT plan. The [other services](start.md#connect-a-model) work the same way, for example `furb login openrouter`, but in CI you use an API key instead, as shown under [GitHub Actions](#github-actions).
 
 ## Start a session
 
-Each question goes to a session, so start one first and give it a name. It works in the folder you're in, or in another one with `--in path/to/project`:
+Each question goes to a session, so start one first and give it a name. It works in the folder you're in, unless you name another one with `--in path/to/project`:
 
 ```sh
 furb begin review
@@ -26,7 +26,7 @@ This prints the name and an id:
 review 8c3163964c66e152
 ```
 
-In a script, keep the id. If there's already a session called `review`, the next one is called `review2`, and `furb ask review` would still go to the first:
+In a script you should keep the id, because the name can be taken: if there's already a session called `review`, the next one is called `review2`, and `furb ask review` would still go to the first.
 
 ```sh
 id=$(furb begin review | cut -d ' ' -f 2)
@@ -34,7 +34,7 @@ git diff | furb ask "$id" "Find the worst problem in this change." -
 furb end "$id"
 ```
 
-`furb end` ends the session but keeps its history. The examples below use the name, because that's easier to read and to type.
+`furb end` ends the session but keeps its history. The examples below use the name because that's easier to read and to type.
 
 ## Ask it something
 
@@ -42,7 +42,7 @@ furb end "$id"
 furb ask review "Which tests take over a second?"
 ```
 
-This waits until the agent is done and prints the answer, however long that takes. If your script can't wait forever, put `timeout 600` in front (on a Mac it comes with `brew install coreutils`). The agent doesn't notice that and goes on with the question, which also costs money, until you `furb end review`.
+This waits until the agent is done, however long that takes, and then prints the answer. If your script can't wait forever, put `timeout 600` in front (on a Mac it comes with `brew install coreutils`). The agent doesn't notice when your script gives up, so it goes on with the question, which also costs money, until you run `furb end review`.
 
 To send a file or the output of another command along, add `-` and pipe it in:
 
@@ -79,11 +79,11 @@ git diff | furb ask review "List every problem in this change." \
 furb say review "Look at the failing build when you're done"
 ```
 
-This returns right away, and the agent gets the message even if it's in the middle of something.
+This returns right away. The agent gets the message even if it's in the middle of something.
 
 ### Run Python in the session
 
-The agent works in a Python session, with functions such as `bash` and `read` to reach your files. You can run some code in there yourself. This example doesn't ask the model, so it costs nothing. If your code calls `ask`, it does:
+The agent works in a Python session, with functions such as `bash` and `read` to reach your files, and you can run code in there yourself. This example doesn't ask the model, so it costs nothing, while code that calls `ask` does:
 
 ```sh
 furb run review 'print(await bash("git status --short"))'
@@ -97,7 +97,7 @@ Pass `--model` when you start the session. After `furb login openrouter` this on
 furb begin second --model openrouter/anthropic/claude-sonnet-5.6
 ```
 
-To look up the name of a model, run this in any session. It lists those of the accounts that you're signed in to:
+To look up the name of a model, run this in any session. It lists the matching models of the accounts that you're signed in to:
 
 ```sh
 furb run review "print(await models('sonnet'))"
@@ -105,7 +105,7 @@ furb run review "print(await models('sonnet'))"
 
 ### Errors
 
-The exit code is 1 if something went wrong, or if the agent says that it can't do what you asked. The reason is printed to stderr:
+If something went wrong, or if the agent says that it can't do what you asked, the exit code is 1 and the reason is printed to stderr:
 
 ```
 $ furb ask nobody "Are you there?"
@@ -136,7 +136,7 @@ furb --at my-server begin review --in my-project
 > [!WARNING]
 > furb runs commands without asking, with everything the job may do. Don't run it on pull requests from forks: they can contain instructions for the model, and your key is right there in the environment.
 
-This one reviews the pull requests from your own repository, and the answer is in the log of the job. Save it in the folder `.github/workflows`, for instance as review.yml. Your key goes into a repository secret with the name `OPENROUTER_API_KEY`, which you add in the settings of the repository under "Secrets and variables", then "Actions".
+This one reviews the pull requests from your own repository, and the answer is in the log of the job. Save it in the folder `.github/workflows`, for instance as review.yml. Your key goes into a repository secret with the name `OPENROUTER_API_KEY`. You can add that in the settings of the repository, under "Secrets and variables", then "Actions".
 
 ```yaml
 on: pull_request
@@ -172,7 +172,7 @@ ok=$(git diff "origin/$GITHUB_BASE_REF" |
 test "$ok" = true
 ```
 
-Other CI systems work too, furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes`, furb itself never gives up on an answer.
+Other CI systems work too, because furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes` or something like it, since furb itself never gives up on an answer.
 
 To pin a version, put it into the address: `https://github.com/uael/furb/releases/download/v0.5.2490/install.sh`.
 

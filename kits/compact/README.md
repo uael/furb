@@ -6,6 +6,6 @@ Shortens the context when it gets too long. The agent chooses what to keep.
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-It starts by itself at 250,000 tokens, or at 60% of what the model can read if that is less. An idle one of over 150,000 is compacted too, right before the provider drops it from its cache. `/config` changes both numbers.
+It starts by itself when the context reaches 250,000 tokens, or 60% of what the model can read if that is less. An idle context of over 150,000 tokens is compacted too, right before the provider drops it from its cache, because the next reply would have to pay for all of it again. `/config` changes both numbers.
 
-Type `/compact` to do it now. You can add what it has to keep, such as `/compact keep the list of open bugs`. The agent can still look up what was said before.
+To do it now, type `/compact`, and add what it has to keep if you like, such as `/compact keep the list of open bugs`. The agent can still look up what was said before.

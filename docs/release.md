@@ -30,7 +30,7 @@ A question from an agent no longer interrupts what you're typing. It waits in on
 
 ## Functions that furb keeps
 
-The model writes small functions for its own work all the time. When it has called one in four replies or more, furb looks in the next break whether a later session could use it, and saves it for this project or for all of yours. You see a line for each, with an undo. This is brand new, and how much it helps hasn't been measured.
+The model writes small functions for its own work all the time. When it has called one in four replies or more, furb looks in the next break whether a later session could use it. If so, it saves the function for this project or for all of yours and shows you a line with an undo. This is brand new, so how much it helps hasn't been measured.
 
 ## Also new
 

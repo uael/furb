@@ -6,7 +6,7 @@ All of this goes through [Tailscale](https://tailscale.com/download), a private 
 
 ## On your phone
 
-Type `/fleet` in furb. That turns it on, and the page says if Tailscale still needs something. Then pick "Add a phone". It shows a code, and you point the camera of your phone at it. Your sessions are there in the browser, and you can read along, write to an agent, or answer a question that it asked. With [Dictation](https://github.com/uael/furb-dictation) you can speak there too.
+Type `/fleet` in furb, which turns it on and tells you if Tailscale still needs something. Then pick "Add a phone" and point the camera of your phone at the code. Your sessions open in the browser, where you can read along, write to an agent, or answer a question that it asked. With [Dictation](https://github.com/uael/furb-dictation) you can speak there too.
 
 To talk with an agent out loud, with the phone in your pocket, use [Voice](https://github.com/uael/furb-voice).
 
@@ -16,7 +16,7 @@ Say you sit at your laptop and have a PC at home. Install furb on the PC too and
 
 To start a session on the PC from your laptop, pick the PC next to the folder before you write your first message, or type `/new @PC`, with the name that the PC has in `/fleet`. It can use the Claude or ChatGPT account that you signed in to on the laptop, so you don't have to sign in on the PC. Its requests then go through the laptop, which has to stay on.
 
-You can also stay in a session on the laptop and ask the agent to use the PC, such as `Run the tests on PC`. It sends the files as they are now, with what you haven't committed. If an agent over there changes them, its changes come back as a commit.
+You can also stay in a session on the laptop and ask the agent to use the PC, such as `Run the tests on PC`. It sends the files as they are now, including what you haven't committed. If an agent over there changes them, its changes come back as a commit.
 
 A model that runs on the PC in Ollama, LM Studio or llama.cpp is in the laptop's list of models, which `F2` opens, as `PC/qwen3:8b`.
 

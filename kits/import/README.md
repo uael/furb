@@ -6,4 +6,6 @@ Brings in rules and MCP servers of other tools, such as Cursor, and your session
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Type `/import`. Each row says what it adds. You can undo imported rules and servers there, and remove an imported session. A session of Claude Code goes on in furb from where it was. `Set up this project for furb` lets the agent read how you work there and suggest skills and kits, and you choose.
+Type `/import`, and each row says what it would add. Rules and servers that you imported can be undone in the same place, and an imported session can be removed. A session of Claude Code goes on in furb from where it was.
+
+With `Set up this project for furb` the agent reads how you work in the project and suggests skills and kits, from which you choose.

@@ -6,4 +6,4 @@ Gives the agent the rules in AGENTS.md and CLAUDE.md. It also tells the agent wh
 
 It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Put what every agent should know into `AGENTS.md`, in your project, in a folder of it or in `~/.agents/`. `AGENTS.opus.md` is only read by models with opus in their name. Say `From now on, ...` and the agent writes the rule down itself. `/config` adds other rule files.
+Put what every agent should know into `AGENTS.md`, in your project, in a folder of it or in `~/.agents/`. `AGENTS.opus.md` is only read by models with opus in their name. When you say `From now on, ...`, the agent writes the rule down itself. You can add other rule files in `/config`.

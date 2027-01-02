@@ -1,6 +1,6 @@
 # Kits
 
-A kit is an extension of furb. Most of what you see in furb is one: nineteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
+A kit is an extension of furb. Most of what you see in furb is one: nineteen of them [come with it](#come-with-furb) and are already on, but you can turn those off as well. You install the others by name:
 
 ```
 /install browser
@@ -8,7 +8,7 @@ A kit is an extension of furb. Most of what you see in furb is one: nineteen of 
 
 If you add only one, take [Guard](https://github.com/uael/furb-guard), so that it asks before `git push` or `sudo`. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
-A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb lists what it finds in its code, such as running commands or writing files, and then asks. The list is for you to judge by: nothing holds an installed kit to it. An agent that wants to install a kit always has to ask you.
+A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb first lists what it finds in its code, such as running commands or writing files, and then asks you. Judge by that list before you say yes, because nothing holds an installed kit to it. An agent that wants to install a kit always has to ask you.
 
 ## Your code
 
@@ -78,4 +78,4 @@ A kit can do everything you can do on your machine. The ones on this page come f
 
 Ask for it: `Make a kit that shows the weather in the window`. The agent knows how to write one and try it. If you'd rather write it yourself, start with [kits/README.md](../kits/README.md).
 
-To share a kit, select it in `/kits` and press Ctrl+G. furb lists the files, searches them for keys and private paths, and once you say yes publishes them as a public repository in your GitHub account, and others find it with `/kits`.
+To share a kit, select it in `/kits` and press Ctrl+G. furb lists the files and searches them for keys and private paths. Once you say yes, it publishes them as a public repository in your GitHub account, and others can find the kit with `/kits`.
