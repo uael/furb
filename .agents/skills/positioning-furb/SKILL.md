@@ -18,7 +18,7 @@ Before an idea leads any page, read what each rival can do in its own documentat
 
 1. *What am I missing with the one I have?* A row for each rival, gains and losses.
 2. *Will I lose my Claude account?* Facts with their links, and no guess: the kit starts your own unmodified `claude`. Anthropic says that `claude -p` and third-party apps draw from the limits of your plan ([source](https://support.claude.com/en/articles/15036540)). It does not permit developers to offer a Claude.ai login in their own apps, or to route requests on behalf of users ([source](https://code.claude.com/docs/en/legal-and-compliance)). It has not approved furb, and the page says so.
-3. *It asks for nothing?* One sentence at the place where he installs, and the container beside it, not many lines before the first use.
+3. *It asks for nothing?* One sentence at the place where he installs, said as a choice: YOLO by default, in a container otherwise. An announcement tells no accident of furb.
 4. *Is this not Pi, mods, workflows or a code mode?* They share the thought. A workflow of Claude Code reaches no shell and no file, so an agent runs the test and tells it. A mod runs programs, as a plugin beside the talk. Pi and Codex have a code mode to turn on. Say so first, then what differs.
 5. *What did you compute to look good?* Print also the number in which furb does not win, such as the cost for a solved task.
 
