@@ -93,4 +93,4 @@ The window shows what a session says about itself. It's made of Python that a ki
 
 ## What stays out
 
-Sessions of furb before 0.5, a second language, furb as a library that a program links, a wider wall around commands, MCP and web in the core, and a native build for Windows. A program runs furb through the command `furb` or through its socket, as `crates/furb-protocol` says. Every stored format carries its version from the start, so a reader for an older one has a place to go.
+Sessions of furb before 0.5, a second language, furb as a library that a program links, a wider wall around commands, MCP and web in the core, and a native build for Windows. No plan mode either, also not as an official kit: whoever wants to talk first says so, and the agent plans in its own program, with a loop where the plan has to hold, so a mode adds a switch and no power. Who wants one makes a kit of his own, and nobody proposes it here again. A program runs furb through the command `furb` or through its socket, as `crates/furb-protocol` says. Every stored format carries its version from the start, so a reader for an older one has a place to go.
