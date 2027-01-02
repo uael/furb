@@ -23,13 +23,14 @@ if (!still) for (const part of all("section:has([data-film])")) {
   new IntersectionObserver(async (now, eye) => { if (now.at(-1).isIntersecting) { eye.disconnect(); (await loaded).forEach((film, n) => { one("source", films[n].parentNode)?.remove(); films[n].src = film }) } }, { rootMargin: "0px 0px -35% 0px" }).observe(films[0])
 }
 
-// The skill by tests, step by step
-{
-  const box = one(".tdd"), steps = all(".steps li", box), secs = one(".wish .secs", box), end = +steps.at(-1).dataset.to
-  play(one(".steps", box), { end, rest: 7, draw(at) {
+// The skill by tests and one reply, step by step. data-slow plays what is over too fast to see that many times slower
+for (const table of all(".steps")) {
+  const box = table.closest("section"), steps = all("li", table), secs = one(".wish .secs", box), end = +steps.at(-1).dataset.to, slow = +(table.dataset.slow ?? 1)
+  play(table, { end: end * slow, rest: 7, draw(now) {
+    const at = now === null ? null : now / slow
     box.classList.toggle("playing", at !== null)
     for (const step of steps) { const from = +step.dataset.from, to = +step.dataset.to; step.classList.toggle("on", at !== null && at >= from && at < to); step.classList.toggle("past", at === null || at >= to); step.style.setProperty("--p", Math.max(0, Math.min(1, ((at ?? end) - from) / (to - from)))) }
-    const text = Math.round(at ?? 27) + ""; if (secs.textContent !== text) secs.textContent = text
+    const text = Math.round(at ?? end) + ""; if (secs && secs.textContent !== text) secs.textContent = text
   } })
 }
 

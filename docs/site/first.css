@@ -66,7 +66,7 @@
 .playing .steps li.on .does { background-size: 100% 100% }
 .steps li.on::after { content: ""; position: absolute; left: 36%; right: 0; bottom: 0; height: 3px; transform: scaleX(var(--p, 0)); transform-origin: 0 50%; background: var(--ink) } .steps li.on.asks::after { background: var(--model) }
 .playing .steps li:not(.past) .want p { opacity: 0; translate: 0 6px }
-.tdd .key { margin-top: 20px }
+.steps ~ .key { margin-top: 20px } .limit { margin-top: 16px; max-width: 46em }
 
 /* What ten tasks cost */
 .cost { margin-top: 160px; padding-top: 110px }
