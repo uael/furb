@@ -117,12 +117,12 @@ fn what_a_model_read_is_folded_from_its_requests() {
   keeps(&mut log, &[
     step(1, &json!(["say", "@ada", "Hi"]), &[json!(["reply", "m", 0, [["a", "1".repeat(3000)], ["b", "2"]]])]),
     step(3, &json!(["clock"]), &[json!(["reply", "m", 2, [["c", "3"]]])]),
-    step(5, &json!(["clock"]), &[json!(["reply", "m", 1, [["d", "50%_\"x"]]])]),
+    step(5, &json!(["done", "furb2", vec!["a"; 9000]]), &[json!(["reply", "m", 1, [["d", "50%_\"x"]]])]),
   ]);
   let names = |top: i64| log.sent(top).unwrap().into_iter().map(|(name, _)| name).collect::<String>();
   assert_eq!((names(6), names(4), names(2)), ("ad".to_owned(), "abc".to_owned(), "ab".to_owned()));
   Connection::open(&path).unwrap().execute("delete from text", []).unwrap();
-  assert_eq!(log.before(7, 9, 1, 0, |one| Some((one.said.len(), 0, None))).unwrap(), (vec![3, 2, 2, 2], true), "a page reads what was sent");
+  assert_eq!(log.before(7, 9, 1, 0, |one| Some((one.said.len() + one.said.get(2).and_then(|list| list.as_array()).map_or(0, Vec::len), 0, None))).unwrap(), (vec![3, 2, 2, 129, 2], true), "a page reads too much");
   fs::remove_dir_all(folder).unwrap();
 }
 

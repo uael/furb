@@ -260,8 +260,11 @@ impl Log {
   /// At most `most` rows before one, the oldest first, and whether none is left: down to `until` in any case, and within 1 MB at most `more`
   /// on to where their first program began. `look` gives a row as it shows, its size and that beginning.
   pub fn before<T>(&self, row: i64, most: usize, until: i64, more: i64, look: impl Fn(&Entry) -> Option<(T, usize, Option<i64>)>) -> Result<(Vec<T>, bool)> {
-    // What no face draws can be a whole past, as what a reply sends, so it is not read.
-    let mut find = self.asks("select row, at, cause, key, by, line, case kind when 'reply' then json_array(kind, said -> '$[1]') else said end from log
+    // What no face draws can be a whole past, as what a reply sends, so it is not read. Nor is all of a long list of furb or a kit:
+    // 1,000 signs of it show, 8 at least a value, and one more tells that some are left.
+    let mut find = self.asks("select row, at, cause, key, by, line, case when kind = 'reply' then json_array(kind, said -> '$[1]')
+      when kind = 'done' and octet_length(said) > 32768 and substr(said, 10, 4) in ('furb', 'look') and json_type(said, '$[2]') = 'array' then json_array(kind, said -> 1,
+        json((select json_group_array(said -> fullkey) from json_each(said, '$[2]') where key < 126))) else said end from log
       where row < ? and (kind in ('say', 'wrote', 'back', 'done') or by is not null and kind not in ('commands', 'begin')) order by row desc")?;
     let mut rows = find.query([row])?;
     let (mut got, mut all, mut size, mut from, mut least) = (Vec::new(), true, 0, i64::MAX, 0);
