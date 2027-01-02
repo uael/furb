@@ -45,7 +45,7 @@ async def _busy(asked):
   return float(re.search(r"\d+[.,]\d+", said)[0].replace(",", ".")), int(said.split()[-1])
 
 async def bash_at(machine, command, timeout=600):
-  """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays."""
+  """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays. Never ssh: a wall there opens by his yes."""
   if not machine:
     asks = {asyncio.ensure_future(_busy(_there(one, _LOAD, 20, False) if one else bash(_LOAD))): one for one in ["", *(await _furb("settings"))["machines"]]}
     done, late = await asyncio.wait(asks, timeout=20)  # one that sleeps holds up nothing
