@@ -65,7 +65,6 @@ A row holds the question, what was taken, its weight, and the strongest other wi
 reader needs: it tells him when the decision no longer holds.
 
 Good is "At the event `call`, in the step that made it, so the command never began: 90. A wrapper of `bash()` (48): `call("bash")` passes it", since who doubts it knows what he must show.
-Bad is "In a robust hook, 90": it can neither be checked nor taken back.
 
 - Keep the refused ways. One that is not named comes back as a new idea.
 - Give the number that was measured, with what it was measured on. Say [inferred] where nobody measured.
