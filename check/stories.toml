@@ -7617,8 +7617,7 @@ see it is log@wing and tui@wing
 log log@wing Mine
 $ cd ../wing; furb say log "Behind it"
 log log@wing "heard: Behind it"
-kill link
-$ $SQL ../h/index "alter table session drop column tree"; cd ../side; furb say log "Behind an old furb"
+$ $SQL ../h/index "alter table session drop column tree"; kill -9 $DAEMON; cd ../side; furb say log "Behind an old furb"
 log log@side "heard: Behind an old furb"
 $ mkdir ../red; cd ../wing; furb begin seek; furb run log@p 'me.cwd = "'$P'/../red"; await start_agent("seek")'; furb say log@p "@seek Near me"
 log seek@wing "Near me"
