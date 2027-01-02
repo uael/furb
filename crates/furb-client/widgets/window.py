@@ -108,7 +108,7 @@ def box(x, title=None, edge="round", style="", pad=0, **o):
   none_, in_ = [" ", "on:none aside"], side(" " * (pad - 1))
   ends = [*in_, none_] if pad > 1 else in_  # where the bar of the feed stands
   if edge == "bar": return framed(before=side("▕", " on:none" * ("fill" in o)) + side(" "), after=ends)
-  if edge == "level": return framed(before=[none_, *in_], after=ends)
+  if edge == "level": return framed(before=[none_, *in_], after=[*in_, none_])
   if edge == "none": return framed(before=air, after=air)
   rule = lambda start, said, end: text(*pieces(said), lead=(start, style), right=(end, style), rest=("─", style), cut=True)
   return column(rule("╭─", title, "╮"), ["b", {"before": side("│ "), "after": side(" │")}, *nodes([x])], rule("╰─", None, "╯"), **o)

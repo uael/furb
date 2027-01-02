@@ -2333,6 +2333,13 @@ def slash_is_skill(hand):
   h = box().types("/model").rest(2).enter().rest(); assert "$" not in h.draft
   h = box(); h.deaf = True; h.step(["paste", "/learn it"]).enter(); assert h.draft == "/learn it" and "no command" not in h.page; h.links().rest(); assert h.draft == "$learn it", h.page
 
+@law((Window, "after=[*in_, none_])", "after=ends)"))
+def ends_alike(hand):
+  """The lit row of the command menu ran a cell past the box of the input, where each other ground ends."""
+  h = hand().says("Hello").types("/mo"); h.shows("/model")
+  those = [o for _, o, *_ in nodes(h.tree, "b") if o.get("before") and "on:none" in o["before"][0][1]]
+  assert len(those) > 2 and all("on:none" in o["after"][-1][1] for o in those), those
+
 @law("id(self) in read_ and ", "", "if me.drawing: read_.add(id(self))", "pass", "@framed\ndef places", "def places")
 def types_fast(hand):
   """A letter draws no row anew where a kit keeps something at each one, as a dictation does. A row that reads it shows it at once, and a frame sorts the sessions once."""

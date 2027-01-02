@@ -428,9 +428,9 @@ def listed(below):
     o = {"fill": "mark" if on_ else "", "on": taking(name, about)}
     if kind := sort(about):
       told_ = f"{about}, {HOW.get(does(stands[id_[0]]) if id_[0] in stands else '', 'idle')}" if kind == "agent" and id_ else ""
-      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - measured(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=measured(told_)), text(" ", w=2), **o)
+      return row(text("  ", icon(kind), w=4), text(*named(tailed(name, room_ - 4 - measured(told_)), kind, low, on_, sign=False), grow=True, cut=True), text((told_, "dim"), w=measured(told_)), text(" "), **o)
     look_, key_ = "rose " * (sign == "$") + "bold" * on_, (key_for(name) or command_of(name).get("kit", "furb") * bool(low)) if sign == "/" else ""
-    return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "dim"), grow=True, cut=True, right=(f"  {key_}" * bool(key_), "faint")), text(" ", w=2), **o)
+    return row(text(" ", w=2), text((sign, look_), *lettered(tailed(name, wide - 2 - len(sign)), low, look_, look_), w=wide - 2, cut=True), text(" ", w=2), text((says(about), "dim"), grow=True, cut=True, right=(f"  {key_}" * bool(key_), "faint")), text(" "), **o)
   cut_ = lambda w: not sort(w[1]) and measured(says(w[1])) > room_ - wide
   all_, seen_ = says(got[at][1]), got[lo:lo + fit]
   long_so = me.now - named_so.since > 0.3

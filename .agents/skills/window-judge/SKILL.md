@@ -11,9 +11,8 @@ description: Use before you begin a change of the window of furb, and before you
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant.
 3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed.
-6. **Then move**: play the flow and leave the path.
-7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
+5. **Look, write, repair.** Write down each fault, repair all in one go, and look again, with the image of before beside it. Then play the flow and leave the path.
+6. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
 
 **Tell a poor execution from a wrong idea.** When he refused how it does it, repair each fault that was named, with no new design. When he refused what it is, or the whole a second time, begin from the empty screen: small repairs answer nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it.
@@ -42,23 +41,15 @@ A second window on a session that goes on now shows a change as he will see it. 
 
 ## What you look at
 
-- **Each detail that the change touches gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
-- **One with a side of more than 1,568 pixels**, a screen of 104 columns by `png`, is made smaller before a model sees it.
+**Each detail that the change touches gets a crop at double size**, since an image with a side of more than 1,568 pixels is made smaller before a model sees it. A sign that JetBrains Mono lacks comes from another font there, so its form is no fault.
 
-A sign that JetBrains Mono lacks comes from another font there, so its form is no fault of the window.
-
-**Think before you capture.** Write the doubts, in a line each:
-1. What can be wrong in what I changed, and in what else the same part draws?
-2. What does a number settle better than an eye? `look` gives each word with its row and its column, and each step the milliseconds behind it. Read these first.
-3. Which one rich scene shows most of the rest at once, at a size at which I would see the fault? Only the whole, the first and the empty screen, and a motion stand alone.
+**Think before you capture.** Write each doubt in a line, also on what else the same part draws. What a number settles comes first: `look` gives each word with its row and its column, and each step its milliseconds. Then take the one rich scene that shows most of the rest at once, at a size at which you would see the fault.
 
 A detail that somebody shows on a picture of his own: crop his picture there first and name what stands at each point, from left to right, then the same place on yours.
 
 ## Judge an image
 
-In this order, each answer written down:
-
-**First where the eye goes.** Name the three things that pull most, by size, contrast and hue: the largest bright area, the loudest color, the boldest text. Then write what he must know at this moment. One that matters and does not pull is a fault too.
+**First where the eye goes.** Name the three things that pull most: the largest bright area, the loudest color, the boldest text. Then write what he must know at this moment. One that matters and does not pull is a fault too.
 
 **Then measure.** For each plate, box and block write its left and its right column and its first and last row. For each hue write all that it says. For each fact write where else it stands.
 
@@ -82,15 +73,11 @@ In this order, each answer written down:
 | S14 | Is it beautiful: would he show this very screen to a friend with nothing explained, and does a fresh agent that never saw it say from the image alone what each thing is, why it stands there and what he can do there? One that it names wrong or passes over is a no | A |
 | S15 | While several requests go on, does he see at one look which program and which answer belong to which message, what is done and what is open? | A |
 
-**The verdict follows from the answers**:
-- a "no" with weight A: **not ready**;
-- three or more "no" with weight B: **not ready**;
-- one or two "no" with weight B: **nearly**, with the list;
-- none: **show it to the owner**, once what is `not seen` was seen too.
+**The verdict follows**: a "no" with weight A or three with weight B is **not ready**, one or two with weight B **nearly**, with the list, and none **show it to the owner**, once what is `not seen` was seen too.
 
 Give a judge, unnamed, a window that was refused among the images, and take no verdict of one who lets it pass.
 
-Say the verdict first. Then the faults, the heaviest first, each with its place, what stands there, what should stand there, and the smallest change that gives it. Then what nobody looked at.
+Say the verdict, then the faults, the heaviest first, each with the smallest change that repairs it, then what nobody looked at.
 
 ## Judge a film
 
@@ -121,7 +108,7 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 ## Beside others
 
-Put the same moment of the best apps of this month, sought anew and never from memory, beside yours, all from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself.
+Put the same moment of the best apps of this month, sought anew, beside yours, all from a real terminal and with no name, with films of a scroll, a menu and a streamed answer, and judge use, steps, feel, coherence and beauty each by itself.
 
 No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine.
 
