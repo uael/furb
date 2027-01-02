@@ -42,4 +42,4 @@ A `consult` that is stopped while its agent begins leaves that agent here.
 
 ## A long wait
 
-- `_late` is the one timer of this kit, for a command that runs long and for an agent that nobody needs. One more reason to wake is one more line there, since a second timer asks a second time.
+- `_late` is the one timer of this kit, for a command that runs long and for an agent that nobody needs. One more reason to wake is one more line there. Only `_asks` stands beside it, for a command on another machine.
