@@ -99,13 +99,15 @@ def follows(site):
   while not site.over:
     hears = news.wait(2)
     is_ = []
-    with contextlib.suppress(FileNotFoundError): is_ += (os.stat(one).st_mtime for one in (KEPT.parent / "furb.toml", KITS, *KITS.iterdir()))  # one that goes right now is seen at the next turn
-    if not hears and is_ == stood and time.time() < at + 60 or not (KEPT.parent / "lock").exists(): continue
-    news.clear()
-    stood, at = is_, time.time()
+    with contextlib.suppress(FileNotFoundError): is_ += (os.stat(one).st_mtime for one in (KEPT.parent / "furb.toml", KITS, *KITS.iterdir()))  # gone now: seen next turn
+    if not (KEPT.parent / "lock").exists(): continue
     try:
-      takes(site)
       peers = {label(one): one for one in (status().get("Peer") or {}).values() if one["Online"]}
+      is_ += peers
+      if not hears and is_ == stood and time.time() < at + 60: continue
+      news.clear()
+      stood, at = is_, time.time()
+      takes(site)
       for one in WAYS.glob("[!.]*"):
         to = kept(f"machines/{one.name}")
         if one.name not in peers or not to.get("url") or not may(to["id"]) or met.get(one.name) == (own := shared()): continue
@@ -115,5 +117,5 @@ def follows(site):
           if not takes(site, door):
             met[one.name] = {key: it for key, it in own.items() if it in (said.get(key), theirs.get(key))}
             if met[one.name] != own: news.set()  # he changed it here while it was asked
-    except Exception as why:  # one that ends here would end it for good and in silence
+    except Exception as why:  # else it ends for good, unsaid
       print(f"The settings of his computers wait: {type(why).__name__} {why}", file=sys.stderr, flush=True)
