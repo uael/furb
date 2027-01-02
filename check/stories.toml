@@ -7268,9 +7268,11 @@ repair = '''dx | A planted fault becomes a repair that runs in the open session 
 set outside [{"what": "/"}]
 kit tally It adds up
 kit tally/agent.py """tally: sums."""\ndef total(rows):\n  """The sum of rows, where None counts as 0."""\n  return sum(rows)\n
-file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/tally/agent.py").read(), kit)\nassert kit["total"]([1, None, 2]) == 3\nprint("it holds")\n
+file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/tally/agent.py").read(), kit)\nassert kit["total"]([1, None, 2]) == 3\n
 $ shasum check.py > ../judge; python3 check.py
 see TypeError
+begin main
+holds furb log main | grep tally:
 run say("before " + str(total([4, 5])))
 see before 9
 model t = await read("$FURB_HOME/kits/tally/agent.py")\nawait write(t.replace("sum(rows)", "sum(one or 0 for one in rows)"))
