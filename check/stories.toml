@@ -2529,8 +2529,8 @@ see a new version is here
 kit tried/window.py @$FOOTa new door"))
 wait 3
 see/0 an old door
-gone/60 a new version is here
-see a new door
+see/60 a new door
+gone a new version is here
 see row 110 of it
 type X
 see keep thXis
