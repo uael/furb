@@ -500,6 +500,13 @@ def apart(hand):
     for h in ws: assert not (gone := {*wrote} - words(h.own["draft"], h.past_, sent) - free), (seed, gone)
     for said in one.values(): assert said in free or said not in [s.removeprefix("/run ") for s in sent], (seed, said)
 
+@law((Input, " or len(a) > 19 and n < min(a.values())", ""))
+def deletes_beside(hand):
+  """What he deletes stays deleted in both of his open windows, also in a session in which more windows wrote before than a draft remembers."""
+  h = hand().types("one two").rest(); copy = lambda it: json.loads(json.dumps(it)); note, n = copy(h.notes["window.main"]), h.beside()
+  note["drafts"]["marks"]["words"] |= {f"old{n}": h.now - 99 + n for n in range(25)}; [w.told(notes={"window.main": copy(note)}).rest() for w in (h, n)]
+  for left in "one tw", "one t", "one ": h.key("backspace").rest(); n.now = h.now; n.told(notes=copy(h.notes)).rest(); h.now = n.now; h.told(notes=copy(n.notes)).rest(); assert h.draft == n.draft == left, (h.draft, n.draft)
+
 @law((Window, 'came.get(q.key, [0, True])[1] and writes_now()', "0"), (Window, 'had[1] and not said: had[:] = [me.now, False]', 'not said: had[1] = False'), (Window, ' or show("speaks"))', ")"), (Window, ' or q.form.get("stops")'), (Input, 'if not choice.back: '), (Input, ' * (1 + draft.python)'), (Input, 'not draft.aside', 'True'), (Input, 'show("speaks"): choice', '0: choice'), (Input, "  elif q and choice.back: stands_again()\n"), (Input, "came[q.key] = [0, True]", "pass"), (Input, "choice.back and not asked_here()", '0'), (Input, ' and not on_way("answer")'), (Input, "stands_again() if choice.back else "), (Input, 'hand.ran = draft.text, me.now ', '0 '), (Input, "len(on_card()) - 1", "0"), (Input, "held(far_) or "), (f"{Widgets}/parts.py", " and not held(q)"))
 def waits_while_he_writes(hand):
   """A question that comes while he writes or speaks waits in one row, and his words stay a message. It opens once he is through, or by a press or tab, for which his draft steps aside until no question has his keys."""

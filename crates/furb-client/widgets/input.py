@@ -99,7 +99,7 @@ def stamps(d, was):
   d["marks"] = {**d["marks"], **{at: stamped(d["marks"].get(at, {})) for at, p in in_places(d).items() if not same(p, had[at])}}
 @on("keeps")
 def _(): stamps(draft, me.had.get("drafts"))
-def covers(a, b): return all(a.get(w, 0) >= n for w, n in b.items())
+def covers(a, b): return all(a.get(w, 0) >= n or len(a) > 19 and n < min(a.values()) for w, n in b.items())  # a full one let go of older ones
 def meets(mine, other, after=0):
   """Take another note of his into mine, place by place, and say whether mine gained by it, and whether the other lacks what stands then. after: his last act here."""
   d, o, his = whole_draft(mine), whole_draft(other), mine.setdefault("past", {})
