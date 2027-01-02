@@ -5143,7 +5143,7 @@ typed-in = '''engine window | A function that he types is a command at once, wit
 open
 key ctrl+y
 send async def goal2(goal: str): "Reach a goal"; print("so it is", goal)
-send def away(): "Gone for lunch"; print("he is out")
+send def away(): "Gone for lunch"; print("he is", "out")
 key ctrl+y
 type /goal2
 see /goal2 Reach a goal
