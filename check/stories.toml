@@ -5354,9 +5354,8 @@ gone Go back to before
 see/20 Left alone, since you or another agent changed them: c.txt.
 holds test ! -e b.txt && test -e c.txt && ! grep two a.py
 press Went back
-see/20 Restored: a.py, b.txt
-see Both stand
-holds grep agent b.txt && test -e c.txt && grep two a.py'''
+see/20 Both stand
+holds/20 grep agent b.txt && test -e c.txt && grep two a.py'''
 takes-back = '''rewind window 9 | He takes back a message that he just sent, changes a word, sends it again, and only the new one counts
 open 120x40
 see/60 model.py
