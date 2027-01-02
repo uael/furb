@@ -20,7 +20,7 @@ pub(crate) struct Lets {
 }
 
 /// The real name of a path, also of one that is not there yet.
-fn real(path: &Path) -> PathBuf { path.ancestors().find_map(|one| Some(fs::canonicalize(one).ok()?.join(path.strip_prefix(one).ok()?))).unwrap_or_else(|| path.to_owned()).components().collect() }
+pub(crate) fn real(path: &Path) -> PathBuf { path.ancestors().find_map(|one| Some(fs::canonicalize(one).ok()?.join(path.strip_prefix(one).ok()?))).unwrap_or_else(|| path.to_owned()).components().collect() }
 
 impl Site {
   pub(crate) fn lets(&self, counts: &Counts, his: bool) -> Lets {

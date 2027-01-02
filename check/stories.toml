@@ -6941,9 +6941,11 @@ see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
-$ cd ../u/app; git clone -q . ../side; cd ../side; echo aside > new.txt; furb begin side; furb run side 'print(await bash_at("box", "cat new.txt; git rev-parse --git-common-dir"))'
-see aside
+model answer(await bash("echo back > back.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../merged; cat new.txt; git rev-parse --git-common-dir"), [*asks][-1])
+$ cd ../u/app; git clone -q . ../side; cd ../side; furb begin side; furb run side 'await start_agent("aside@box")'; echo later > new.txt; furb run side 'print("got", await ask(str, "Read it", "aside@box"))'; furb log side --json
+see got later
 see /app/.git
+see changed 1 file there: back.txt
 $ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 5) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
 see /tree/app/sub
 see u/app/sub

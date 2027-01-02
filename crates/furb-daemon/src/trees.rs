@@ -4,7 +4,7 @@
 //! In both repositories the names below `refs/furb` hold these commits, each with the id of the session there: `to` what went, and there
 //! `in` what came and `out` what it gives back. What came back stands under the name of its session, as `refs/furb/judge@box`.
 
-use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{Info, Site, shared, top}};
+use crate::{core::fleet::grown, kits::runs, pool::held, settings::text, site::{Info, Site, shared, top}, wall::real};
 use furb_machine::{At as _, Fault, GIT, Result, files::{digest, replace, there}};
 use furb_protocol::{Git, Line, Origin, What, key};
 use serde_json::{Value, json};
@@ -127,8 +127,9 @@ impl Site {
 
   pub(crate) fn git(&self, info: &Info) -> Option<Git> { self.repository(info, &[])?.says() }
 
-  /// Brings the files of who says a line to another machine, and gives the line as it goes there, with their commit.
-  pub(crate) fn sends(&self, at: &str, info: &Info, mut line: Line) -> Result<(Line, String)> {
+  /// Brings the files of who says a line to another machine, and gives the line as it goes there, with their commit,
+  /// or without them where `to` is another repository.
+  pub(crate) fn sends(&self, at: &str, info: &Info, to: Option<&Path>, mut line: Line) -> Result<(Line, String)> {
     if let What::Begin { folder, origin, .. } = &mut line.what {
       let here = Info { folder: folder.clone(), ..info.clone() };
       let short = |path: &Path| self.roots().short(path);
@@ -146,8 +147,12 @@ impl Site {
       }
       return Ok((line, String::new()));
     }
-    let tree = self.repository(info, &[]).ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?;
-    let commit = tree.goes(at, &line.session, &self.roots().short(&home(&tree, &info.folder)))?;
+    let tree = self.repository(info, &[]);
+    let home = tree.as_ref().map_or_default(|tree| home(tree, &info.folder));
+    if to.is_some_and(|to| real(&home) != real(to)) {
+      return Ok((line, String::new()));
+    }
+    let commit = tree.ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?.goes(at, &line.session, &self.roots().short(&home))?;
     // Each question says it, since one of before can have been lost with its words.
     if let What::Ask { text, .. } = &mut line.what {
       *text = format!("{text}\n\nMy files as they stand now are the commit {commit:.12} in your repository: `git merge {commit:.12}` takes them.");

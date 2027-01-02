@@ -302,7 +302,8 @@ impl Core {
       (What::Send, _) => true,
       _ => false,
     };
-    far.said.insert(key.clone(), Said { whom, line, goes: if brings { Goes::Files } else { Goes::Line }, brings, holds: Vec::new() });
+    let goes = if brings || matches!(line.what, What::Ask { .. }) { Goes::Files } else { Goes::Line };
+    far.said.insert(key.clone(), Said { whom, line, goes, brings, holds: Vec::new() });
     if matches!(far.is, Is::Lost(..)) { self.late(at, &[key]) } else { self.goes(at) }
     Ok(())
   }
@@ -319,21 +320,20 @@ impl Core {
         continue;
       }
       let one = if let Whom::Call(id, _) = &said.whom { self.sessions.get(id) } else { None };
-      // Those of a question go along where both work on the same project, which the list there says.
-      if matches!((&said.goes, &said.line.what), (Goes::Line, What::Ask { .. })) && !said.brings && far.grown.contains(&said.line.session) && let (Some(one), Some(there)) = (one, far.stands.get(&said.line.session)) && one.top == there.top {
-        (said.goes, said.brings) = (Goes::Files, true);
-      }
+      // Those of a question go to one that works on files from here. The disk says whether they are of its repository.
+      let asks = matches!(said.line.what, What::Ask { .. });
+      let to = far.stands.get(&said.line.session).filter(|there| asks && one.is_some() && far.grown.contains(&there.id)).map(|there| there.top.clone());
       let mut line = said.line.clone();
       match said.goes {
-        Goes::Files => {
+        Goes::Files if !asks || to.is_some() => {
           said.goes = Goes::Sends;
           behind.insert(whose);
           // Alone they go from where he works, which can be another repository than that of a question.
           let info = one.map(|one| if matches!(line.what, What::Send) { Info { folder: one.real(&self.roots, "."), ..one.info.clone() } } else { one.info.clone() });
-          self.acts.push(Act::Sends { at: at.to_owned(), key, line, info: info.unwrap_or_default() });
+          self.acts.push(Act::Sends { at: at.to_owned(), key, line, info: info.unwrap_or_default(), to });
         }
         Goes::Sends => drop(behind.insert(whose)),
-        Goes::Line => {
+        Goes::Files | Goes::Line => {
           said.goes = Goes::Said;
           if let What::Begin { folder, .. } = &mut line.what {
             *folder = self.roots.short(folder).into();
@@ -354,6 +354,9 @@ impl Core {
     let Some(far) = self.far.get_mut(at) else { return };
     let Some(said) = far.said.get_mut(key) else { return };
     let asks = matches!(said.line.what, What::Ask { .. });
+    if asks {
+      said.brings = !matches!(&told, Ok((_, commit)) if commit.is_empty());
+    }
     match told {
       Ok((line, _)) if asks || matches!(line.what, What::Begin { .. }) => (said.line, said.goes) = (line, Goes::Line),
       // They go once it answers again.

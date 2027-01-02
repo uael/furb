@@ -6,8 +6,7 @@ description: Use before you write or change what a Rust crate or module offers, 
 # Contracts and their words
 
 A contract is the file from which a stranger uses a crate and never opens the rest. It holds each public item, its words, and each promise that ties them, in the order in which one reads.
-It pays three times. A person learns eight crates from eight files. Two agents work on both sides of one contract and need no word between them. And who changes the inside knows what he must keep, since all of it stands in one place.
-So write it first, and change it before the code behind it, never after.
+Write it first, and change it before the code behind it, never after.
 
 ## Where things stand
 
@@ -91,10 +90,10 @@ A comment inside a body gives a reason that the code cannot show: why this order
 
 ## How it reads
 
-- Common words, one idea in a sentence, the subject first. Join two facts with "because", "so" or "but" where one explains the other. A row of short sentences of one shape reads as made by a machine, and a sentence of five clauses is read by nobody.
+- Common words, one idea in a sentence, the subject first. Join two facts with "because", "so" or "but" where one explains the other.
 - The third person says what an item does: "Gives", "Waits", "Keeps". "You" is for a duty of the caller.
 - Say the case that holds, before the exception.
-- A first name for a concept, then the same word for ever. Define it once, at the item to which it belongs, and link to it.
+- Define a concept once, at the item to which it belongs, and link to it.
 - Link each item that you name. `cargo doc --no-deps` refuses a dead link, and `cargo test --doc` runs each example.
 
 ## What a machine holds, and what it cannot

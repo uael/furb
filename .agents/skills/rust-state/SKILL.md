@@ -45,16 +45,7 @@ It tells you that two parts hold one value. A `RefCell`, a `Cell`, a `Mutex` or 
 2. **Take it out**, by `mem::take`. Look at each way out of the loop: a `?` in it drops the rest.
 3. **Say it to its owner.** Between two threads this is a channel, between two plain functions the return value.
 4. **Name it.** Store a key and let the owner look it up, as `Whom::Face` holds a number and no reference.
-5. **When a graph must be shared and changed**, take cells that open only with a token, of which there is one, so that the compiler checks who writes:
-
-   | What you have | Take |
-   |---|---|
-   | One graph in one scope | `ghost-cell`, or `LCell` of `qcell` |
-   | One owner for each type, for the life of the thread | `TLCell` of `qcell` |
-   | Owners that come and go | `QCell` of `qcell`, which compares an id at each access |
-   | An index that belongs to one arena | `generativity`. It proves where the index comes from, not that the place still lives |
-
-   It costs each reader a type that goes through every call. Prove a new one with a `compile_fail` test for a wrong token and one for two writers.
+5. **When a graph must be shared and changed**, take cells that open only with the one token, as those of `qcell` or `ghost-cell`, so that the compiler checks who writes. Each reader pays for that type: prove a new one with a `compile_fail` test for a wrong token and one for two writers.
 
 An `Rc` says that nobody knows who ends the value: look for the owner first. What is left is a value that never changes and outlives the one that made it. Say so in one line where it is declared.
 

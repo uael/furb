@@ -110,8 +110,8 @@ pub(crate) enum Act {
   Recall { whom: Whom, key: String, info: Info, row: i64 },
   /// Finds the project of a new session, makes the worktree for the files that came as `origin`, and copies the past of another one, which has this model, up to a row.
   Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)>, origin: Option<Origin> },
-  /// Brings the files of a session to another machine, before the line of it that needs them there.
-  Sends { at: String, key: String, line: Line, info: Info },
+  /// Brings the files of a session to another machine, before the line of it that needs them there, if they are of the repository `to`.
+  Sends { at: String, key: String, line: Line, info: Info, to: Option<PathBuf> },
   /// Brings back what a session there made of them, by its id and its name.
   Fetches { at: String, key: String, info: Info, name: String, value: Value },
   /// Links with another machine after so many seconds.

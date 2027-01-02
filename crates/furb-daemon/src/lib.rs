@@ -296,9 +296,9 @@ impl Shell {
           job::hold(&folder, on).map(|()| steps.does(id, true, move || job::settle(&folder)))
         });
       }
-      Act::Sends { at, key, line, info } => self.there(&self.asks, info.clone(), true, move || {
+      Act::Sends { at, key, line, info, to } => self.there(&self.asks, info.clone(), true, move || {
         let asks = matches!(line.what, What::Ask { .. });
-        say(match caught(|| site.sends(&at, &info, line)) {
+        say(match caught(|| site.sends(&at, &info, to.as_deref(), line)) {
           Err(Fault(why)) if asks && trees::unreached(&at, &why) => Happened::Dropped { at, key, why },
           told => Happened::Sent { at, key, told: told.map_err(|why| why.0) },
         });
