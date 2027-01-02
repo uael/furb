@@ -10,7 +10,7 @@ The words of each page are its writer's. What comes first, and what may be claim
 
 **It answers with a program.** The model has no tools for reading, editing or running commands: it writes Python, which runs while it is still being written. Right under it stands why that helps: a step that must happen is a line that runs, and you keep it as a function that the agent calls.
 
-`README.md` and the first page say what it is, "a coding agent" and never one for the terminal, which is only its first face before the apps, and that the Claude or ChatGPT subscription which one has works, with its disclaimer where one connects it. What one gains leads the first page: a way of working that he asked for once holds for his next job too, shown by one real session, and never by a second run of the same job. Nothing on it needs a legend.
+`README.md` and the first page say what it is, "a coding agent" and never one for the terminal, which is only its first face before the apps, and that the Claude or ChatGPT subscription which one has works, with its disclaimer where one connects it. What one gains leads the first page: a way of working that he asked for once holds for his next job too, shown by one real session, and never by a second run of the same job.
 
 Before an idea leads any page, read what each rival can do in its own documentation of that day.
 
@@ -30,12 +30,12 @@ Before an idea leads any page, read what each rival can do in its own documentat
 - That a skill as a function is followed more often, until a run shows it. That you need not trust the model: it can leave a check out, and only a function that it calls holds one.
 - A day for an app.
 - That several plans of ChatGPT or Claude in a row get round a limit: the terms for apps that sign in to ChatGPT forbid to encourage "rotating accounts, or otherwise bypassing usage limits" ([source](https://openai.com/policies/sign-in-with-chatgpt-terms), 3.1). Say: when your plan is at its limit, a key or another provider goes on with the same request.
-- That no model of an older release asks for a tool: ChatGPT and OpenRouter could request `python`.
 
 OpenAI has a sign-in for open-source and locally hosted apps, and `/login chatgpt` uses it under furb's own name ([source](https://developers.openai.com/siwc/token-sharing-open-source)). It goes first on a page only once a real person signed in by it.
 
 ## How such a page is made and judged
 
-- **Nothing that a person sees may read or look as if an AI made it**: article, README, docs, site, charts, pictures, window. How that is tried stands in the notes of who makes them. None counts in a bound: give a thought the words that it needs.
+- **A page that strangers misread is written new**, from checked facts and the questions that it has to answer, with the old one out of sight. Twelve made so got 19 to 21 of 21 answers right, and one that 88 commits had repaired got 16.
+- **Nothing that a person sees may read or look as if an AI made it**: article, README, docs, site, charts, pictures, window. None counts in a bound: give a thought the words that it needs.
 - Only an article says `I`, and what it says so its owner said himself: find his words first, for a reason above all. `README.md`, the docs and the site speak as a project of many: what furb does, with no `I` and no `we`. `README.md` is a shop window: its highlights say what one gains, each held by a number, a run or a link. It says nothing of how furb is built. The word "people" stands nowhere.
 - Beside each number stands how many runs it comes from and what failed in them.
