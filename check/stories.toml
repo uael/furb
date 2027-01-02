@@ -628,6 +628,7 @@ see 6 of 10
 key esc
 $ git add -A; git -c user.name=a -c user.email=a@b commit -qm three
 key r
+gone 6 of 10
 see/20 send 1 comment'''
 git-side = '''git window 9 | A press on what changed at the side opens /changes, whose list of files stays beside the page
 $ git init -q; for n in 1 2 3 4 5 6 7; do echo a > part-$n.py; done; git add -A; git -c user.name=a -c user.email=a@b commit -qm one
@@ -736,6 +737,7 @@ press /p/b.py
 holds/9 grep /b.py ../opened
 $ rm -rf one/.git
 key r
+gone Nothing changed in one since
 see/20 /b.py'''
 
 [pauses]
