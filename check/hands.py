@@ -379,9 +379,9 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1).show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'needs(s) or '), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, ' if not me.parts else set()', ''), (Side, 'aside.late = set()\n', 'pass\n'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'), (Side, '(*p, least=8', '(*p, least=99'))
+@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'needs(s) or '), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, '  if me.parts: return places()', '  if 0: return places()'), (Side, '  if me.parts: return turns', '  if 0: return turns'), (Side, 'aside.late = set()\n', 'pass\n'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'), (Side, '(*p, least=8', '(*p, least=99'))
 def each_place(hand):
-  """Each folder and each worktree is a card, closed it says who asks there. One is open at a time, and what closes above it waits until his pointer left the side. What opens low comes whole into sight. The second press of a double click does nothing."""
+  """Each folder and each worktree is a card, closed it says who asks there. One is open at a time, and what closes above it waits until his pointer left the side. What opens low comes whole into sight. The second press of a double click does nothing. In an app all stand open but what he folds."""
   h = hand(); room, side = "project /home/ada/room", "project /home/ada/side"; h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
   h.state("k5", does="asks", question="Which port?").knows(1).sees("?  room  k5 asks  ▸", "~/side", no=["kid", "wing"])
   inside = lambda on="": h.step(["rest", on, 119, 9]).rest(); open_ = lambda: [name for name in ("main", "wing") if f"near {name}'" in str(h.tree)]
@@ -392,7 +392,7 @@ def each_place(hand):
   inside(side).clicks(side).rest(); assert open_() == [] and not h.notes["card"]; h.clicks(room).rest().clicks(side).rest().clicks(room).rest(); assert open_() == ["wing"]  # one that waits to fold folds by a press
   h.stands("far", name="far@mini", at="mini", folder=(long_ := "/home/ada/" + "long" * 30)).knows(1).clicks(f"project mini{long_}").rest(); assert h.page.count("mini") == 1 and re.search(r"\n +mini  ….*\n.*\n +far  ", h.page), h.page
   h.stands("lonely", name="lonely@mini", at="mini", does="halted", why="No model", folder=long_).knows(1).sees("lonely stuck"); assert not re.search("lonely@mini(?! can)", h.page)
-  h = hand(**APP); h.stands("wing", tree="/home/ada/side").knows(1).clicks(room).rest().clicks(side).rest(2); assert [one["shut"] for one in h.parts()["side"]].count(False) == 1  # an app tells no pointer
+  h = hand(**APP); h.stands("wing", tree="/home/ada/side").knows(1); shut = lambda: [one["key"] for one in h.parts()["side"] if one["shut"]]; assert not shut(); h.clicks(side).rest(1); assert shut() == [side[8:]]
   h = hand(wide=130).brings(git='@draws("card")\ndef _(below, *x): return [("✕ Builds for macOS on each push.", "bad")]').rest().sees("✕ Builds for macOS")
   h = hand(high=30); [h.stands(f"p{n}", folder=f"/p/f{n}", project=f"p{n}", born=n) for n in range(20)]; h.knows(1).wheels("down", "tell side", 99).sees("f5  ", "↑ 15 more").clicks("project /p/f0").rest().sees("f0  now  ▾", "p0  ", "New agent", "↑ 16 more", no=["f5  "]).rest().clicks("project /p/f1").key("esc"); assert h.notes["card"] != "/p/f1"
 
@@ -1136,7 +1136,7 @@ def signs_in(hand):
     h.lays(0, [["under", 30], ["under high", 9]]).key("down", "down"); assert under()["from"] == 2
     v.field, v.step = None, "1 of 5"; h.types("zz").rest().sees("1 of 5"); assert not v.sought
 
-@law((Window, ' or self.sought:', ':'), (Window, "self.at = at or key_", "pass"), (Window, 'if key_ not in shut or i.name == key_: '), (Window, '] * (not at)', ']'), (Window, '("", i.name)', "('',)"))
+@law((Window, ' or self.sought:', ':'), (Window, "self.at = at or key_", "pass"), (Window, 'if key_ not in shut or i.name == key_: '), (Window, ' * (those[0] not in had)'), (Window, '("", i.name)', "('',)"))
 def folds_its_groups(hand):
   """A press on a heading, or a key on a row of its group, folds it to one row that counts them, in each window. A search finds what it holds."""
   h = settled(hand, *numbers(2)); h.press("General").shows("▸ General", no=["Number 1"]).types("number 1").shows("General", "Number 1", no=["▸ General"]); h = hand(high=44)
@@ -1810,15 +1810,15 @@ def mark_goes_along(h):
   h.stands("far", folder="/home/ada/other").knows(1).key("ctrl+b").rest().clicks("project /home/ada/other"); h.rest()
   assert h.holder().at == "project /home/ada/other", h.holder().at
 
-@law((Views, 'opens("away", shuts_away if away.rows else None)', "0"), (Views, 'shuts[:] = [each for each in shuts if each[0] != "away"]', "0"), wide=150)
+@law((Views, 'opens("away", shuts_away if away.rows else None)', "0"), (Views, '; opens("away")', "0"), (Window, ' * (name != "away")'), wide=150)
 def note_closes_first(h):
   """What ended while he was away came after the card that he opened, so esc closes that note first, also while work runs, and then the card."""
   h.says("Go").rest(); h.stands("far", folder="/home/ada/other").knows(1).clicks("project /home/ada/other"); h.rest()
   h.begin(); h.looks(""); h.rest(5)
-  h.state("far", since=h.now, last=h.now, said={"who": "far", "text": "The red door", "at": h.now}); h.looks("x"); h.rest().sees("While you were away", "The red door")
+  h.state("far", since=h.now, last=h.now, said={"who": "far", "text": "The red door", "at": h.now}); h.looks("x"); h.goes("far").rest().sees("While you were away", "The red door")
   stood = lambda: [name for name, *_ in h.shuts]
   h.key("esc").rest().sees(no=["While you were away"]); assert stood() == ["side card"], stood()
-  h.key("esc"); assert not stood(), stood()
+  h.goes("main").key("esc"); assert not stood(), stood()
 
 @law((Parts, "controls_of(key_, s) or "), (Input, "w[1] * of_rows", "''"), (Work, "all(is_held(b.name) for b in those)", "0"), (Work, " len(going_) !="), (Work, "ENDS if is_ending(going_[0].name) else"))
 def acts_at_once(h):
@@ -1945,7 +1945,7 @@ def leaves_the_list(h):
   """The list of sessions is over once he goes to one beside it, and lies over no talk to which he returns."""
   h.goes("blue").sends("/sessions").goes("main").goes("blue").sees(no=["Search sessions"])
 
-@law((Rests, " offered[1]()"), (Rests, "not draft.text and "), (Input, 'or now_of(in_view())[0] == "works"'))
+@law((Input, " offered[1]()"), (Input, "not draft.text and (offered"), (Input, 'or now_of(in_view())[0] == "works"'))
 def twice_esc(h):
   """Esc twice while nothing runs does what a kit offers. One that emptied his draft counts for none, and behind a message they stop."""
   h.brings(back='@draws("esc twice")\ndef _(below): return "go back to the start", lambda: run("went()")'); went = lambda: len(h.of("run"))

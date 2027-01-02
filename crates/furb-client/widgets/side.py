@@ -180,6 +180,7 @@ def card_of(key_, those, wide):
     text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*by_kits(wide - 3, kits_), lead="   ", cut=True, on=card)] * bool(kits_)]
 def are_open():
   """The card that he opened, and those above it that this closed: they fold once his pointer left the side, so what he pressed stays below it."""
+  if me.parts: return places().keys() - marks_of("shut")  # it has no cards
   if aside.late and aside.goes and not before(aside.goes): aside.late = set()
   return {me.notes.get("card", ""), *aside.late} - {""}
 @on("rest")
@@ -190,8 +191,9 @@ def _(*_): aside.goes, aside.turned = me.now, 0  # a key is no second press of a
 def turns_card(key_):
   """Open the card of a folder, which closes the one that was open, or close it, in each window of his."""
   if me.now - aside.turned < STOOD: return  # the second press of a double click
+  if me.parts: return turns_marks("shut", key_)
   was, order_, late = me.notes.get("card", ""), [*places()], key_ in aside.late
-  above = {*order_[:nth(order_, key_)]} if not me.parts else set()  # an app tells no pointer
+  above = {*order_[:nth(order_, key_)]}
   aside.late, aside.goes, aside.shows, aside.turned = {was, *aside.late} & above, 0, key_, me.now
   if late: return
   note("card", key_ * (key_ != was)); one("Beside").at = f"project {key_}"

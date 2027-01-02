@@ -23,9 +23,6 @@ def archives(those):
   def goes(_=None): [send("end", s["id"]) for s in those]
   if any(map(busy, those)): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
-def pins_(those):
-  ids, pins = [s["id"] for s in those], pinned()
-  note("pins", [id for id in pins if id not in ids] + ids * (ids[0] not in pins))
 def groups_(those):
   """Put sessions under a name of his own, or with no name back under their projects."""
   had, ids = in_groups(), [s["id"] for s in those]
@@ -38,7 +35,7 @@ def acts_on(s, chosen=()):
   held_ = does(s) == "paused"
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s["id"]))] * (not some),
     *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: pauses(open_, held_)), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
-    ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: pins_(those)), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
+    ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: turns_marks("pins", *(x["id"] for x in those))), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near", "acts")
 def _(name):
   s = session_of(name)
@@ -382,7 +379,7 @@ def comes_back():
   away.rows = sorted((s for s in stands.values() if s["does"] in ("rests", "ended") and unread(s) and s["since"] > had["at"]), key=size_, reverse=True)
   opens("away", shuts_away if away.rows else None)
 def shuts_away():
-  away.rows = []; shuts[:] = [each for each in shuts if each[0] != "away"]
+  away.rows = []; opens("away")
 on("focused")(lambda here_: comes_back() if here_ else leaves_it())
 @on("view")
 def _(id):

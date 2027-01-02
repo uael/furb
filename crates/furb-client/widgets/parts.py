@@ -3,14 +3,11 @@
 app = types.SimpleNamespace(had={}, most=60, n=0, saw=None, goes=[0, "", ""], heard=0, asked=0, turn=0, told={}, seen=0, wrote="")  # had: what the app has. most: rows of the talk. n: its last draft. saw: where his hand stood. told: drafts that it can have seen. seen: the one under its last, wrote. goes: where furb brought him, counted. asked: rows for the next session
 stands_by = state("stands_by", away="")  # the view that stands beside the talk, also while he writes in the talk
 
-def stands_as(s):
-  how, at = now_of(s)
-  return {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
 def side_part():
   all_ = []
   for key_, those in places().items():
     own = key_ == spot_of(those[0])
-    yield from ((f"session {s['id']}", stands_as(s)) for s in those)
+    for s in those: how, at = now_of(s); yield f"session {s['id']}", {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
     all_.append({"key": key_, "name": stands_in(those[0]) if own else key_, "folder": where(those[0]) if own else "", "shut": key_ not in are_open(), "rows": [[s["id"], 0] for s in those]})
   yield "side", all_
 def lit_in(those, places, seek):

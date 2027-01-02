@@ -20,9 +20,6 @@ def unheard():
   return next((all(a.kind != "reply" or a.row < x.row for a in view.talk.acts.values()) for x in reversed(view.talk.log) if is_a("talk", x) and is_his(x)), False)
 
 draws("esc twice")(lambda below: None)  # what a kit does at a second esc while nothing runs, as (what it does, f)
-def comes_twice():
-  """Esc with nothing to take back and nothing that runs: a second one does what a kit offers there."""
-  if not draft.text and (offered := show("esc twice")) and twice_so("esc", offered[0]): offered[1]()
 
 def is_used():
   """Whether he would see that the window begins anew: he was here half a minute ago, or something open would go with it."""

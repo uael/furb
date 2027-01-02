@@ -709,11 +709,10 @@ def leaves_off():
   elif draft.back: lays(draft.held)
   elif held_ and not draft.text: fills(sent.pop(held_).line["text"]); notice("not sent: your message is back in the input")
   elif shut_ := to_shut(at_work(), breadth()): shut_()
-  elif away.rows: shuts_away()
   elif a := one("Answer").shut(): state("answer").read = a.key
   elif at_work(): twice_so("esc", "stop the work", 4) and run("stop()")
   elif place.key: to_new()
-  else: comes_twice()
+  elif not draft.text and (offered := show("esc twice")) and twice_so("esc", offered[0]): offered[1]()
 def lets_go():
   """ctrl+c copies the mark, takes a draft away, refuses a question, else closes the window at the second press."""
   if p := picked(): return copy(whole(slice(*p)))

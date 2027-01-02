@@ -852,10 +852,11 @@ shuts = []  # what esc closes, the last one first: (its name, how). `side ..` is
 def shuts_rows(): shuts[:] = [each for each in shuts if each[0][:4] != "row "]
 def opens(name, shut=None):
   """He opened this, or with no way to shut it he closed it."""
-  shuts[:] = [(name, shut, view.id)] * bool(shut) + [each for each in shuts if each[::2] != (name, view.id)]
+  id = view.id * (name != "away")
+  shuts[:] = [(name, shut, id)] * bool(shut) + [each for each in shuts if each[::2] != (name, id)]
 def to_shut(works, beside):
   """How esc closes what he opened last and sees, or None. While work runs esc stops that, and leaves the page."""
-  return next((shut for name, shut, id in shuts if {"row ": not works, "side": beside}.get(name[:4], True) and id == view.id), None)
+  return next((shut for name, shut, id in shuts if {"row ": not works, "side": beside}.get(name[:4], True) and id in ("", view.id)), None)
 
 drawers = state("drawers", open=[])  # the parts of the side that he opened, the last one last
 squeezed = []  # those of them for which there is no room now
@@ -997,7 +998,7 @@ class Sheet(Page):
     return made
   def folds(self, key_, at=""):
     """Fold a group in each window of his, or open it `at` its first row."""
-    self.at = at or key_; note("shut", [each for each in marks_of("shut") if each != key_] + [key_] * (not at))
+    self.at = at or key_; turns_marks("shut", key_)
   def leads(self, **o): return column(*[text((self.says, "dim"), **o), ""] * bool(self.says))
   def here(self, those=None):
     if self.seen is None or those is not None: self.seen = self.all_() if those is None else those
@@ -1423,6 +1424,8 @@ def whole_id(id):
   return f"{id}@{at}" if at else id
 def led(line): return {**line, "in": whole_id(line["in"])} if line.get("in") else line
 def marks_of(name): return me.notes.get(name) or []
+def turns_marks(name, *those):
+  had = marks_of(name); note(name, [each for each in had if each not in those] + [*those] * (those[0] not in had))
 def note(name, value):
   """Keep something for him. Each window of his has it in me.notes, also after a restart."""
   me.notes[name] = value
