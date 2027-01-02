@@ -4689,14 +4689,18 @@ press gave this window /sessions
 see Search sessions'''
 
 [finds-words]
-never-guesses = '''client window 1 | Behind / his skills stand too, a word that he wrote whole goes as it stands, and enter puts no command in its place that he did not choose
+never-guesses = '''client window 1 | Behind / stand commands alone, one that is a skill becomes $ with its words kept, a word that he wrote whole goes as it stands, and enter puts no command in its place that he did not choose
 file .agents/skills/learn/SKILL.md ---\nname: learn\ndescription: How to note what was found\n---\nWrite it down.\n
 model say("The red door is open")
 model say("It is noted")
 go
 see The red door is open
 type /lea
-see How to note what was found
+see No match for /lea
+key ctrl+u
+send /learn it all
+see $learn it all
+see /learn is a skill, written $learn
 key enter
 see It is noted
 see ▸ Read the skill learn
@@ -4824,16 +4828,16 @@ key ctrl+u
 type @near
 see src/near.py ≡ near/a.py
 key ctrl+u
+type /ton
+see No match for /ton
+key ctrl+u
 type $to
 see tone Say how it sounds
 key tab
 gone Say how it sounds
 see $tone
-key ctrl+u
-type /tone Hello
-wait
-key enter
-see heard: /tone Hello'''
+send Hello
+see heard: $tone Hello'''
 values = '''client window 2 | Behind a command stand the values that fit there now, those at work first
 model await bash("sleep 66.4")
 go
@@ -8772,7 +8776,7 @@ key end
 press @owner
 key end
 see 121 420'''
-keys = '''dx window 3 | His draft and the lists over it give what they show: a paste and an image, a skill named as a command, a session that is slow, all that he can do and what he sent
+keys = '''dx window 3 | His draft and the lists over it give what they show: a paste and an image, a skill, a session that is slow, all that he can do and what he sent
 $ mkdir -p src docs .agents/skills/tone .agents/skills/kits .agents/skills/keys-tone; echo one > src/notes.md; echo two > src/other.py; $PNG > door.png; for n in tone kits keys-tone; do printf -- "---\nname: $n\ndescription: How to speak\n---\nBe kind\n" > .agents/skills/$n/SKILL.md; done
 open 150x50
 # Behind a bare @ the file that the agent changed last stands first
@@ -8812,14 +8816,15 @@ paste $P/door.png
 key enter
 see heard: See
 read door.png)
-# A skill goes by its first letters, a command comes before the skill of that name
-type /ton
-see /tone How to speak skill
-key enter
-see heard: /tone
+# A skill goes by its first letters behind $, and behind / stand commands alone
+type $ton
+see $tone How to speak
+key enter enter
+see heard: $tone
 size 120x50
 type /keys
-see /help /keys is this one here f1 /keys-tone How to speak skill
+see /help /keys is this one here f1
+gone keys-tone
 key ctrl+u
 size 150x50
 send /kits
@@ -8871,7 +8876,7 @@ type 3h
 see Use “3h” as typed
 key enter
 see /recap 3h
-see The last wish: /tone
+see The last wish: $tone
 # The search in what he sent begins with his draft, from another session too
 type Look at this:
 key ctrl+j

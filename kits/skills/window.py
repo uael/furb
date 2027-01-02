@@ -9,10 +9,8 @@ def _(word): return [[name, about] for name, (_, about, _) in known().items()]
 def _(below):
   if state("draft").text[:1] == "/": known()  # so they are here when he sends it
   return below()
-@on("says")
-def _(said):
-  """/tone turns that skill on, as $tone does, with the words behind it, unless a command has that name."""
-  if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and m[1] in known() and ("command", m[1]) not in doors: send("say", text=said); return True
+@draws("brings")
+def _(below, name): return [f"/{name} is a skill, written ", f"${name}"] if name in known() else below()
 
 class Skills(Sheet):
   empty, hint = "Looking for skills", "Search skills by name or by what they are for"
