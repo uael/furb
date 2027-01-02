@@ -88,7 +88,7 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 Begin with their short programs in the log of a real session, above all several in a row for one task: most often they are one longer program that nobody wrote. Count what a reply did by the calls behind it in the log, never by its code, where a def of its own hides a write or a test. Let counts choose what you read, and judge from the programs with what they printed. It ends in a change of a text or of a verb.
 
 ## 6. Keep it
-Guard the number with a count in a test, bounded from both sides, as `check/bounds.py` does for tokens and lines. `rust-memory` says why, and brings the counter.
+Guard the number with a count in a test, bounded from both sides, as `check/bounds.py` does for tokens and lines.
 Bad: `assert!(took < Duration::from_millis(5))`. It fails when somebody builds beside it, and then someone writes 50.
 What no count can hold gets a case that makes the slowness itself, as a pipe in the place of a file.
 

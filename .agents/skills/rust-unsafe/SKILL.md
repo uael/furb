@@ -20,7 +20,7 @@ Ask in this order, and stop at the first yes:
 - A type carries the rule better than a comment: `Kept` of `furb_machine::files` stands for a file whose bytes never change, and only `kept` makes one.
 - Open the section `# Safety` in the version that the tree has, by `api.py` of the skill `rust`, or the page of the manual for a system call. The comment answers each condition there with a fact that a reader can check, and names who keeps it true tomorrow. A purpose is no proof, and neither is "the pointer is valid".
 - When other code keeps such a fact, say so there too, at the line that somebody would change.
-- Only a test may have a global allocator: `count.rs` of `rust-memory`.
+- Only a test may have a global allocator.
 
 ## Between fork and exec
 

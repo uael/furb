@@ -55,18 +55,4 @@ Say how much it may keep, by `shrink_to`. Else one answer of 50 MB stays for the
 - Another build reads that file. So keep the place of each field and the number of each case: a number that gets another meaning still compiles. `puns::pun_ref` reads an older shape as the new one, and does not compile where a value of the old one would not fit.
 - What a person reads is JSON or a row of SQLite. So is what two builds read, or it has the number of its version in front.
 
-## Hold a path to its count
-
-A copy that comes back breaks no test of behavior, and time hides it. So a test counts what a path asks from the global allocator, by `count.rs` beside this text. No crate has such a test now. The first one stands in a module `counts` of its crate, with `#[path = "../../../.agents/skills/rust-memory/count.rs"] mod count;`:
-
-```rust
-for _ in 0..32 { parts.step("x"); }            // fill what is kept: buffers, arena, statements
-let before = count::begin(true);
-for _ in 0..32 { size += parts.step("y"); }
-let calls = before.told("key", 32);
-assert!(size > 0, "a key drew nothing");       // the path did run
-count::held("key", calls, KEY);                // fails over KEY, and far under it
-```
-
-- When the count is not the one that you expected, `FURB_TRACE=1` prints where each call comes from. Never write down the number that came as the number that is right.
-- What is left once ours is gone belongs to the crates of others: say so beside the bound, with the reason, so that nobody looks there again.
+A copy that comes back breaks no test of behavior, and time hides it: a test that holds such a path counts its calls of the global allocator.
