@@ -9,7 +9,7 @@ prove(str(pathlib.Path(__file__).parent), {
   "the page takes the colors of the row where he stands": (OPENS + f"raw {FURB}\nkey down\nraw {PASTEL}", ('keys.on == "Themes")', "False)")),
   "esc brings back the colors of before": (OPENS + f"key down\nraw {PASTEL}\nkey esc\nraw (?s){PASTEL}.*{FURB}\ngone two-hues", ('("esc", "go back", self.ends)', '("esc", "go back", lambda: keeps(lit()))')),
   "enter keeps them for each window": (OPENS + f"key down enter\ngone two-hues\nholds grep catppuccin $FURB_HOME/furb.toml\nkill window\nopen\nraw {PASTEL}", ("if trying.sent: send", "if None: send")),
-  "the theme that is kept stays marked beside the lit one in a narrow window": (OPENS + "size 48x40\nkey down\nsee violet a… now", ('lead="  ", right=[*[("  now", "accent")] * (name == kept()), ', '*[("   now", "accent")] * (name == kept()), lead="  ", right=[')),
+  "the theme that is kept stays marked beside the lit one in a narrow window": (OPENS + "size 48x40\nkey down\nsee violet an… now", ('* (name == kept()), ', '* (name == kept() and me.width > 60), ')),
   "a press on a row keeps it": (OPENS + f"press soft pastels\nraw {PASTEL}\nholds grep catppuccin $FURB_HOME/furb.toml", ('press("theme"', 'press("none"')),
   "what is no color is named, and his others lie over each theme": (r"""theme window 9 | His own colors
 do {"do": "set", "name": "kits.theme.own", "value": {"accent": "#ff8800", "link": "red"}, "place": "person"}
