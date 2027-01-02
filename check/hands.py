@@ -1321,7 +1321,7 @@ def plays_a_game(hand):
   h.show_view("Game"); h.rest().step(far=1); assert h.me.drawn == h.now; h.step(["told", {"sessions": [h.brief("main") | {"model": "swift"}]}], far=0.05); assert 0.11 < h.me.due - h.me.drawn < 0.13
   h.show_view("Game"); h.rest(700); h.me.spent = 9e7; assert len({h.step(far=0.04).me.drawn for _ in range(50)}) < 4
 
-@law('thing_at(sign, p)', 'ord(sign) >= SIGN', 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN', ['"session" if m[0][1:] in names else ', "hand.down == at_ and ", "hand.down = None; ", ' if kind == "paste" else "$"', " + draft.text[hi:hi + 1].isspace()"])
+@law('draft.python: return puts', '0: return puts', 'thing_at(sign, p)', 'ord(sign) >= SIGN', 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN', ['"session" if m[0][1:] in names else ', "hand.down == at_ and ", "hand.down = None; ", '[1:2].isspace()', ' if kind == "paste" else "$"', " + draft.text[hi:hi + 1].isspace()"])
 def chips(h):
   """The foot names a thing in his draft, a press opens it or makes a paste text again, and the second button removes it."""
   h.stands("kid").knows(); said = "\n".join(f"line {n}" for n in range(9)); hits = lambda at: (h.step(["caret", at, "down"]), h.step(["caret", at, "press"]))
@@ -1335,7 +1335,7 @@ def chips(h):
   hits(h.laid_out()[0].index("$review")); assert h.draft.endswith("@kid and $ it")
   hits(at("≡"))
   h.clears().step(["paste", "/tmp/door.png"]).step(["paste", "🎉 <pasted lines=\"1\">\nx\n</pasted>"]); assert "🎉" in h.draft, h.draft  # no sign of a letter is a thing
-  h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft
+  h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft; h.clears().key("ctrl+y").step(["paste", "if 1:" + "\n  f()" * 8]).enter(); assert h.last("run")["code"][-3:] == "f()"
 
 @law('"file" if re', '"" if re', '.rpartition("/")[2] and', '.strip("./") and', r"?)(?!\.)", "?)", '[/.~$]', '[/.$]', [' and path.strip("./")', '"./" * ("/" not in path) + ', r"|(?:~|\.\.?)(?!\.)"])
 def typed_paths(h):

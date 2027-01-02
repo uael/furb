@@ -706,8 +706,8 @@ def is_off(command=""):
   return f"{' and '.join(those)} took too long, so the window goes on without {them}. /update brings {them} back" if those else ""
 def is_kept(got, why):
   me.unkept = why
-  if not why and not me.dirty: do("keeps")
   if why: notice(f"Your draft can't be saved right now: {why}", "bad", 30)
+  elif not me.dirty: do("keeps")
 def takes_state(first=False):
   """Put what is kept of the session in view in the place of what stands here."""
   early_ = {k: dict(v) for k, v in kept_now().items()} if first else {}

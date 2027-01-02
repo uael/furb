@@ -2,7 +2,6 @@ PIECE = dict(text="", things=[], caret=0)  # what moves with a draft, wherever i
 draft = state("draft", **PIECE, born=0, start=None, python=False, back=0, held=None, aside=None, other=None, beside="", asked="", marks={}, put=0)  # marks: for each place the last change of each window that it holds
 past_ = state("past", said=[])  # what he wrote here, the newest last, with what he let go. A line of Python begins with /run
 hand = types.SimpleNamespace(pick=-1, ran=None, shut=False, again=("", "", 0.0), missed=0.0, down=None, whom=False)
-WIDTH = 6, 800  # so many lines, or letters, of a paste are one thing
 DROPS = re.compile(r"(~|/).*/?[^/]+\.\w{1,8}$|(~|/(Users|home|root|tmp|private|Volumes|mnt|media|opt|var|etc|srv|usr))/.*[^/]|(?i:[^\s:]+/[^/]+\.(png|jpe?g|gif|webp|bmp|tiff?|heic)$)")  # so /api/v1/users stays the words that it is
 def thing_at(sign, of=draft): return of["things"][n] if 0 <= (n := ord(sign) - SIGN) < len(of["things"]) else None
 def words_in(kind, what, name):
@@ -168,10 +167,11 @@ def dropped(said):
   return [each.rstrip("/") for each in those] if those and all(DROPS.match(each) for each in those) else []
 def lacks_it(got, path): return got is not None and path not in [each.rstrip("/") for each in got]
 def pastes(said):
+  if draft.python: return puts_here(said + "\n" * said[said.rfind("\n"):][1:2].isspace())  # the empty line ends its block, so enter runs it
   if paths := dropped(said):
     new = " ".join(puts_in("picture" if IMAGE.search(path) else "file", path) for path in paths)
     for path in paths * bool(me.at): send("paths", None, lambda got, why, path=path: lacks_it(got, path) and notice(f"{path} isn't on {me.at}, where this session runs. scp '{path}' {me.at}:/tmp copies it there", "warn", 30), word=path, folders=False)
-  elif said.count("\n") + 1 >= WIDTH[0] or len(said) >= WIDTH[1]: new = puts_in("paste", said.strip("\n"))
+  elif said.count("\n") > 4 or len(said) > 799: new = puts_in("paste", said.strip("\n"))
   else: return joins(piece_of(said))
   lo, hi = picked() or (draft.caret, draft.caret)
   change(lo, hi, " " * bool(lo and not draft.text[lo - 1].isspace()) + new + " " * (not draft.text[hi:hi + 1].isspace()))
@@ -730,7 +730,7 @@ def lets_go():
   """ctrl+c copies the mark, takes a draft away, refuses a question, else closes the window at the second press."""
   if p := picked(): return copy(whole(slice(*p)))
   if begins_with(): laid_in.over = True; return
-  if draft.text: keeps("/run " * bool(draft.python) + whole()); return fills("")
+  if draft.text: keeps("/run " * draft.python + whole()); return fills("")
   if (q := asked_here()) and not hasty(q): return refuses(q)
   if twice_so("ctrl+c", "close."): quit()
 

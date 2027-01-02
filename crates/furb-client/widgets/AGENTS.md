@@ -1,6 +1,6 @@
 # crates/furb-client/widgets/: the widgets of furb
 
-- `window.py` holds the doors, the nodes, the state, what comes from the session and what goes out, and draws nothing. `widgets.py` is the talk, where `screen` puts all in its order from `top` to `foot`, `work.py` what an agent did in it, and `input.py` also the card of a question, the foot and how a window closes. `kernel.py` is the step of the sandbox, after that of `crates/furb-agent/interpreter/`.
+- `window.py` holds the doors, the nodes, the state, what comes from the session and what goes out, and draws nothing. `widgets.py` is the talk, where `screen` puts all in its order from `top` to `foot`, `work.py` what an agent did in it, and `input.py` also the card of a question, the foot and how a window closes.
 - `parts.py` says the same window to an app: each thing by its name, only what changed, and what a hand did there. `me.parts` says that one draws.
 - All files here but `kernel.py` run in one space. `check/hands.py` refuses a name or a press that two of them take, also one of a kit in `kits/`, but no `state()` of one name in two places: `git grep 'state("NAME"'` first.
 - Widgets see a copy of the names of `window.py`, without those that begin with `_`, and it sees none of theirs: change its lists in place, `notices[:] = ...`, and what a `Sheet` needs of the talk `screen()` sets in `me`.
@@ -52,7 +52,7 @@
 
 ## How the draft of one window comes to stand in the next one
 
-The draft is a note of the person, `What::Note`, which each of his windows hears by `Told::Notes`. The daemon keeps and never merges, so what happens to two drafts is decided in `input.py`.
+The draft is a note of the person, `What::Note`, which each of his windows hears by `Told::Notes`. The daemon never merges two: `input.py` does.
 
 - `marks` holds for each of its `in_places()` the time of the last change of each window in it, also where nothing stands now. So of two states one is older, or both went on apart (95; a name and an end for each piece 60: twice the code. What furb said last in place of `marks` 0: over a cut link nobody knows whether his own line arrived).
 - Of two that went on apart the one of his last act stays. The other waits one key up, last in `past.said` and named by `draft.beside`, and one that begins with the other takes its place.

@@ -19,7 +19,7 @@ def removes(those):
   asks_at(those, f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
 def archives(those):
   """One at work asks once, since its work ends with it."""
-  def goes(_=None): [send("end", s["id"]) for s in those]
+  goes = lambda _=0: [send("end", s["id"]) for s in those]
   if any(busy(s) or unreached(s) for s in those): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
 def groups_(those):
@@ -253,7 +253,7 @@ def opens_sent(name, **more):
 def brings(said):
   """esc brings his draft back."""
   keys.on = ""
-  if said.startswith("/run ") != bool(draft.python): switch()
+  if said.startswith("/run ") != draft.python: switch()
   lays(piece_of(said.removeprefix("/run ")), back=1, held=his_own_draft())
 @command
 def history_(words_=""):

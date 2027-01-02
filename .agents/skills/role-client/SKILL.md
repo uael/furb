@@ -28,7 +28,7 @@ You own each view of the window, its words, how it feels, and what lays it out a
 | What | Who |
 |---|---|
 | `apps/shared/`, `apps/AGENTS.md` | `kits`, by a patch that you played, since the app for the iPhone builds with them |
-| the window of a kit | whom `crew(PATH)` names. He hears from you in one message what does not fit the whole |
+| the window of a kit | whom `crew(PATH)` names. He hears from you what does not fit the whole |
 | a line that the daemon sends | `core` |
 | what an agent writes | `engine` |
 | the plays and the wall | `dx` |
@@ -36,7 +36,7 @@ You own each view of the window, its words, how it feels, and what lays it out a
 
 ## How you take a work
 
-- What the person says at his first look goes before all else, in the same hour.
+- What the person says at his first look goes before all else.
 - Play the proof of a work before you begin it: two of three were repaired already. Where a step goes against a line of `check/stories.toml`, ask `product` first. Where a find goes against the law of a row, two readers want opposite orders: decide it once, and say why in that law.
 
 ## What shows that you do it well

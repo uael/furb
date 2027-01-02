@@ -79,7 +79,7 @@ def enters(step):
   steps.step, steps.more, steps.came = step, False, me.now
   one("Setup").at = step  # the way back leads to its row
   show_view(WALK[step][0])
-def next_one(): those = [*WALK]; return next((step for step in walk() if those.index(step) > those.index(steps.step)), "")
+def next_one(): way = [*WALK]; return next((step for step in way[way.index(steps.step) + 1:] if step in walk()), "")
 def passes():
   """He takes what this step shows: the next one opens, and behind the last one all of them."""
   after = next_one()
@@ -118,12 +118,12 @@ def model_(v, by):
   if not model and not some: return "Looking for your models.", [goes_on("Continue without a model")]
   return "New sessions start with the model you pick here.", [goes_on(f"Keep {model}", "Change it anytime with /model or F2.")] * bool(model)  # with none he picks
 def settings_(v, by):
-  side, other = ("left", "right") if setting("sidebar", "left") == "left" else ("right", "left")
+  wide, (side, other) = me.wide >= 110, ("left", "right") if setting("sidebar", "left") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
   tells = lambda *_: notice("ctrl+b or the icon in the top corner shows and hides the sidebar", of="setup")
-  asks_ = [goes_on(f"Keep it on the {side}", "Open settings anytime with /config or F6.", first=tells), goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))]
-  return "Which side do you want the sidebar on?" if me.wide >= 110 else "Change these now or later.", [*(asks_ if me.wide >= 110 else [goes_on(then_(), "Open settings anytime with /config or F6.", first=tells)]), *[by[name] for name in shown],
+  asks_ = [goes_on(f"Keep it on the {side}" if wide else then_(), "Open settings anytime with /config or F6.", first=tells), *[goes_on(f"Move it to the {other}", name="side", first=lambda: (send("set", name="sidebar", value=other, place="person"), tells())), item("", ("Other defaults", "bold"))] * wide]
+  return "Which side do you want the sidebar on?" if wide else "Change these now or later.", [*asks_, *[by[name] for name in shown],
     *[item("all", "See all settings", does=[("enter", "see them", all_)])] * (not steps.more)]
 @draws("side at")
 def side_at(below):
