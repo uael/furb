@@ -144,7 +144,6 @@ jobs:
       - env: *played
         run: |
           export SHARE="${{ matrix.share }}" OF="${{ strategy.job-total }}" SINCE="$(jq -r ".since.$RUNNER_OS" <<< "$ALL")"
-          [ -e interpreter ] || ln -s ~/.cache/furb/interpreter interpreter
           [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs -r git push -q origin --delete &
           eval "$(jq -r .plays <<< "$ALL")"
       - if: "!cancelled()"
@@ -213,8 +212,7 @@ jobs:
       - *takes
       - env: *played
         run: |
-          ln -s ~/.cache/furb/interpreter interpreter
-          uv run -q --with pyte python check/play.py work-day.thin  # the first one compiles the interpreter
+          uv run -q --with pyte python check/play.py work-day.thin  # it compiles the interpreter
           uv run -q --with pyte python check/${{ matrix.judge }}
   crates:
     needs: plan
