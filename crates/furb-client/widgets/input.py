@@ -901,13 +901,13 @@ def standing(below):
     if me.parts and word_ == "Stopped": return [("Go on", "", "speaks Go on")]  # its row says the rest
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
-  if how == "asks": return [("Waiting", "dim"), ago(at), ("  for your answer", "dim")]
+  if how == "asks": return [*shine("Waiting"), ago(at), ("  for your answer", "dim")]
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]
   if me.parts and not place.key: return []  # the talk itself says it, right above
   if how == "waits":
     if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
     runs_ = b.kind == "bash" if (b := awaited(view.talk)) else why[:6] not in ("until ", "waits ")  # its end comes before the state
-    return [("Running" if runs_ else "Waiting", "dim"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
+    return [*shine("Running" if runs_ else "Waiting"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = ("Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working") if goes_ else "Preparing"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
