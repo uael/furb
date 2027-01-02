@@ -165,11 +165,16 @@ impl Site {
   pub(crate) fn renewed(&self, within: f64) -> Offers {
     let come = now() - within;
     let kept = || held(&self.offers).as_ref().filter(|(at, of, _)| *at >= come && *of == self.version()).map(|(.., offers)| offers.clone());
-    let _one = kept().is_none().then(|| held(&self.asking));
     if let Some(offers) = kept() {
       return offers;
     }
-    let (at, version, counts) = (now(), self.version(), &self.counts(&Info::default()));
+    // Before the lock, since a disk that goes away holds for ever whoever reads there.
+    let (version, counts) = (self.version(), &self.counts(&Info::default()));
+    let _one = held(&self.asking);
+    if let Some(offers) = kept() {
+      return offers;
+    }
+    let at = now();
     let mut all = Offers::default();
     thread::scope(|threads| {
       // All of them run before the first one is waited for.
