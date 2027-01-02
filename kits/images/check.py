@@ -1,5 +1,5 @@
 """The laws of images. Two need a program that makes images: with neither sips nor ImageMagick here they are left out, and it says so."""
-import pathlib, random, re, shutil, struct, zlib
+import pathlib, random, re, shutil, struct, time, zlib
 from kit import prove
 
 def png(wide, high, flat=0):
@@ -29,24 +29,25 @@ def named(w):
 def small(w):
   """A large image is made light, and says how large it was"""
   got, file = looks(w, "await view_image('shot (1).png')", 2400, 1600)
-  assert "from 2400x1600" in got and file.stat().st_size <= 500_000, (got, file.stat())
+  assert "from 2400x1600" in got and file.stat().st_size <= 500_000
   got, file = looks(w, "await view_image('shot (1).png')", 3000, 40)
-  assert "1568x21, from 3000x40" in got, got  # light already, but a maker makes it smaller by itself only while it is new
+  assert "1568x21, from 3000x40" in got  # light already, made smaller only while new
 
 def part(w):
   """A part is cut where it was asked for"""
   got, file = looks(w, "await view_image('shot (1).png', '300x200+0+0')", 1200, 900, 400)
-  assert "300x200, from 1200x900" in got and file.stat().st_size < 9000, (got, file.stat())
+  assert "300x200, from 1200x900" in got and file.stat().st_size < 9000
 
 def lost(w):
   """An image that is nowhere is told, and the agent still answers"""
   got = w.go("@See ![b.png](gone.png)")
   assert "gone.png: this image is not there" in got and w.replies(), got
+  at = time.time(); w.go("await view_image('home/images/1')"); assert time.time() - at < 7
 
 def beside(w):
   """An image is seen though a file beside it goes in that moment, as when several are looked at together"""
   (kept := w.folder / "home/images").mkdir(parents=True)
-  (kept / "other.png.1").symlink_to("gone")  # the folder names it, and who asks for its age finds nothing
+  (kept / "other.png.1").symlink_to("gone")
   looks(w, "await view_image('shot (1).png')", 40, 30)
 
 makes = {small: ("os.path.getsize(out) <= HEAVY", "True"), part: ("right or (not down) * 0.001", "right") if shutil.which("sips") else ('"%dx%d+%d+%d" % tuple(crop)', '"%dx%d+600+500" % tuple(crop[:2])')}
@@ -54,6 +55,6 @@ if not any(map(shutil.which, ("sips", "magick", "convert"))): makes = print("lef
 prove(str(pathlib.Path(__file__).parent), {
   drops: [("running[name] =", "_ ="), ("tell(who.split()[0]", "tell('images'")],
   named: ('@(?:"', '@(?:""'),
-  lost: ("except Refused", "except KeyError"),
+  lost: [("except Refused", "except KeyError"), ("time.time() + 3", "time.time() + 9")],
   beside: ("suppress(FileNotFoundError)", "suppress(KeyError)"),
 } | makes)

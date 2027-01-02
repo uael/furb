@@ -63,7 +63,7 @@ def light(path, crop=()):
 
 def see(path, cwd=".", crop=""):
   """[a name, the size and the line by which a model sees it]. The name is no path, or others take these words for the text of the file."""
-  at, end = whole(path, cwd), time.time() + 8
+  at, end = whole(path, cwd), time.time() + 3
   if crop and not re.match(r"\d+x\d+\+\d+\+\d+$", crop): raise ValueError("crop is WIDTHxHEIGHT+RIGHT+DOWN, as 800x600+0+200, not " + crop)
   while at.startswith(KEPT) and not os.path.exists(at) and time.time() < end: time.sleep(0.05)  # clip() still writes it
   data, kind = light(at, [int(n) for n in re.findall(r"\d+", crop)])
