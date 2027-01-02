@@ -213,14 +213,14 @@ def hovers(kit):
 
 def reads(kit):
   """An answer moves no row while he reads further up. One taller than the screen goes up until its first row is at the top, and stays."""
-  said = lambda of: f'# slowly\nsay("""{parts(9, of)}""")'
-  with opened(said("first"), said("second"), said("third"), kit=kit, size="70x28", steps=("send go", "see/20 of the first tells", "see/20 Done", "key end", "see Part 9 of the first", "send more", "see/20 of the second tells", "key end", "wheel up 9", "wait 0.5")) as (world, w):
+  said = lambda of, many=9: f'# slowly\nsay("""{parts(many, of)}""")'
+  with opened(said("first"), said("second", 25), said("third"), kit=kit, size="70x28", steps=("send go", "see/20 of the first tells", "see/20 Done", "key end", "see Part 9 of the first", "send more", "see/20 of the second tells", "key end", "wheel up 9", "wait 0.5")) as (world, w):
     told, broke, film = [], [], Film(w)
     world.step("see/40 Done")
     frames, keys = film.cut()
     a, b = judged("reads further up", frames, keys, [0.0], loose=film.loose)
     told.append(a); broke += b
-    for step in ("key end", "see Part 9 of the second", "wait 0.5"): world.step(step)
+    for step in ("key end", "see Part 25 of the second", "wait 0.5"): world.step(step)
     film.cut()
     for step in ("send again", "see/40 Part 1 of the third", "see/40 Done"): world.step(step)
     frames, keys = film.cut()
