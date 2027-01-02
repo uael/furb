@@ -1,28 +1,46 @@
-# I wanted a loop, so I wrote my own coding agent
+# I got out of bed to see if my coding agent was still alive
 
 *Abel Lucas, 2 January 2027*
 
-furb is an open-source coding agent. You use it like Claude Code or Codex, but the model in it doesn't call tools. It writes Python programs with loops and conditions in them, and I can type Python into the same conversation myself. I started it last June because I needed a loop for my own work that I couldn't get right with a script. Getting from there to something I can work with took me more than half a year, several rewrites and a lot of lost sessions.
+On the evening of 5 November I got up because my coding agent was stuck. I steered it back to work and told it to keep everything on track by itself, so that I'd wake up to the ten things that I wanted most, finished. An hour later I was up once more. Nothing had happened on GitHub for more than an hour, and I wanted to see what was wrong this time. The window was alive, and there was one line in it:
 
-Before that I was a heavy user of Claude Code. I let Claude ask me questions until it understood what I wanted, so that it could write a spec from my answers before there was any code. Then I had other Claude sessions look for holes in that spec and fix them, round after round, until they didn't find any. That was the idea, at least. On a complex plan it could take more than twenty rounds, and since Claude gets worse when its context fills up, I had to clear it by hand after every one or two of them.
+> The life is not open
 
-It was slow, and because they always found something more, I never knew when to stop. I also couldn't check what every round had changed. By the end the spec was long, it was no longer in my own words, and sometimes it didn't even say what I had said anymore. When I noticed that, the code was already built on it, which had cost me days and millions of tokens.
+A life is what I called a session at that time. I asked another agent to bring this one back, and told it that it could copy the whole session and patch the copy if it had to, because I really needed the work to start again. At 23:47 I added:
 
-But what I wanted was already written down, in the conversation where I had answered all those questions. So I dropped the spec and kept the conversation. Claude Code can fork a session, which gives you a copy that knows everything up to that point, so I forked the session and had the copy do the work. When it was done I went back to the original, forked it again and gave the new copy the complete diff, to fix whatever didn't match what I had said. I repeated that until there was nothing left to fix. I still had to start every round by hand, though, so I wanted a script for it.
+> be careful because I guess that if you make a mistake you will die as well
 
-One evening in May 2026 I had Claude write me one in bash, for a big change that replaced C code with Rust. It didn't fork anything yet but gave Claude the whole diff and told it to make the code ready for production, or to answer "OK" if it already was. That could go on for fifty rounds at most. The next morning the script had ended, but I could still see comments in the diff about C code that we didn't have anymore. Claude had said OK too early. I asked for a stricter prompt, which only made it worse, and an hour later I killed the loop.
+And at five past seven in the morning:
 
-A week later I had the next script, for another project. This one did fork the conversation. I had left the condition out on purpose, so it just started one round after the other until I stopped it with Ctrl+C.
+> You mean that you're the only life ? you failed to resume the previous one ?
 
-## From a script to an agent
+Both of them were running in [furb](https://github.com/uael/furb), a coding agent that I've been making since June, next to my job. You use it like Claude Code or Codex. I used it to work on furb itself, so on a bad day the session that was repairing another session didn't open either. Today I'm putting it out for everybody, and since 22 December I've been able to keep my sessions. I'll tell you what changed, but that only makes sense once you know why a coding agent can die at all.
 
-I had other scripts before these, and they all had the same problem: they knew exactly one way of working. Whenever I wanted to work a little differently, I had to change the script. What I really wanted was a loop inside the agent, with a real condition, that can ask the model something and then decide what to do with the answer.
+## Why it isn't just a chat
 
-What finally got me started was [Pi](https://pi.dev), Mario Zechner's coding agent. I was very impressed by how he made it, by its terminal interface and by how far you can extend it. Seeing Pi made me think that I could go further than a script and make an agent of my own. On 14 June I made the first commit, and its message says "an agent harness where the model writes its own loop". The project was called Brume then.
+Everything that an ordinary agent does is a conversation. The model names a tool, the tool runs, the result goes below it, the model names the next tool. When you close your laptop you have a list of messages on your disk, and to open the session again you load that list.
 
-Most coding agents work with tool calls: the model gets a list of tools, say one for reading a file and one for running a command, then it picks a tool, waits for the result and picks the next. You can tell it to go on until everything is done, but then it's the model that decides if it really is.
+In furb there's no list of tools. The model answers with a Python program, and that program reads the files, runs the tests, asks a model something in the middle, looks at the answer and goes round once more if it has to. I wanted that because of something that I was doing by hand, again and again.
 
-In furb there's no such list. The model answers with a Python program, which furb starts to run while the model is still writing the rest. In that program, reading a file is just a function, like running a command or asking a model, so all of them can go into a loop or behind an `if`. Today I'd write my script from May like this, and the model gets the diff by itself:
+I was a heavy user of Claude Code in spring, and I've always hated the drift between what I say and what the spec says that I said. I had agents go over my specs for holes, sometimes for more than twenty rounds, and what came out was long and not in my words anymore. So I stopped writing specs and kept the conversation. Claude Code lets you fork it, and every fork has heard each of my answers. I gave one of them the work, gave the diff to the next one to compare it with what I had said, and did that again until there was nothing left to fix. It worked, and it was terribly tedious, because I had to start every round myself.
+
+One evening in May I had Claude write me a bash script that would do the rounds for me, on a big change that replaced C code with Rust. It was a simple one. It handed the whole diff to Claude with the request to make it ready for production, or to return "OK" if it was. By the next morning it had returned "OK", and I read the diff.
+
+> that's weird it saturated since I still see comments mentioning "generated C bindings" and I still see nits
+
+It wasn't done, it had only said so. I had the prompt changed to make it pickier, that made it worse, and fifty-seven minutes later I typed "kill the loop." The script of the week after that had no condition at all, on purpose. It forked my conversation and fixed things for as long as I let it, and I ended it with Ctrl+C.
+
+A script like that sits outside of the agent, and all that it gets from Claude is text. I wanted to have the loop on the inside, with a real condition, where it can ask a question and get a list back, or a yes or a no, and where I can change how it works by saying so.
+
+## June
+
+What made me begin was [Pi](https://pi.dev). Mario Zechner had made a whole coding agent, with a terminal interface that impressed me a lot and that you can extend in nearly every direction, and it told me: OK, I can go further than just a script.
+
+On 14 June I made the first commit, "an agent harness where the model writes its own loop". One day later there was no other loop left in it, and the model had to write everything. I'm not the only one who had this idea, researchers [wrote about it](https://arxiv.org/abs/2402.01030) in 2024, and Pi and Claude Code have got something like it since, next to their tools. In furb there is nothing else.
+
+I had chosen TypeScript, and with that I ended up in a dead end. When you ask a model "is this done?" you want a `bool`, but in TypeScript the types are gone by the time the program runs, so there were 166 lines that started the TypeScript compiler only to find out that I was waiting for a `bool`. In Python the types are still there, and `await ask(bool, "Is this done?")` is all you write. I've never really liked Python. In August I started again in Python.
+
+So this is the script from May again, the way I can write it now:
 
 ```python
 for _ in range(20):
@@ -34,62 +52,74 @@ else:
     raise Refused("20 rounds, and the last review still found something")
 ```
 
-`fork()` makes a copy of this conversation. The copy knows everything I said, but its context isn't full of the earlier rounds, which is what I had been doing by hand. `consult` gives the copy a job and closes it once it has answered. Because I ask for a `list[str]` here, I get a real list back, while my scripts only printed what Claude said or searched it for an "OK". When the list is empty the loop is over. If that doesn't happen within twenty rounds it stops with an error, so I know whether the review found nothing more or the rounds ran out. The model can still be wrong about the list, of course, like Claude was with its "OK". If I don't trust it, I can run the tests in the loop as well or let a second model do the review.
+`fork()` makes one of those copies that know what I said, and `consult` gives it a job and closes it when it has answered. The reviewer has to return a list of strings, and the loop is done when that list is empty. If the twentieth review still finds something, the whole thing fails and I hear about it. A reviewer can be wrong too, of course, like Claude was with its "OK", and when I don't trust it I have the loop run the tests as well.
 
-I could write this in bash too, and my second script already forked the conversation. But for that I had to leave the agent, while here the loop is in the same place as the work. When I want it to behave differently I say so, and the model writes it again. I can also press Ctrl+Y and type such a program into the message box myself, because whatever the agent can do there, I can do too. Claude Code has a command called /goal that keeps the agent working until a goal is reached. In furb I don't need a command for that, because I can write it as a `while` loop. I still find that extraordinary.
+I can let the model write a loop like this, or press Ctrl+Y and type it into the message box myself, where it runs in the same place as the programs of the agent. Claude Code has a command that keeps it working until a goal is reached. Here that can just be a `while` loop, and I find that extraordinary.
 
-I'm not the first to have a model write code instead of calling tools. There's [a paper from 2024](https://arxiv.org/abs/2402.01030) about it, and Pi and Claude Code both added something in that direction while I was working on furb. I think everyone is slowly getting to the same idea. furb is my proposal for what an agent could look like without any tool calls.
+## July, or how I threw the documentation away
 
-## Code that stays
+A model that programs with functions it has never seen has to be told about them. So there was documentation, and there were rules, and by July the model had to go through about 35,000 tokens of code and text before it got to my first word. And the text and the code didn't always say the same thing. It was the drift that I had hated in my specs, only this time I had made it myself.
 
-When a loop like this works well, I can ask furb to save it as a skill. Then it's a function with a name, such as `await review()`, which I or the agent can call in any later session. furb can also do that by itself. The model writes small functions for its work all the time, and if it keeps using one of them, furb can save it for later sessions. It tells me when it does, so I can undo it. For me that's one of the main arguments for furb, because it means that the agent can make its own tools and keep improving them. But this version is only a few days old, and I haven't had the time yet to really use everything it can do.
+What happens if it only gets the code? I tried it on a benchmark in which the agent builds something into a real project and is then checked by hidden tests. It failed. But now we could look at what had confused it. It had told me that everything was committed, for example, when `git commit` had actually failed: `bash` had returned an exit code, and the model hadn't looked at it. So we changed `bash`, and now a command that fails raises an exception. After six days of changes like that, a version that got no documentation at all solved its task and passed all 80 tests.
 
-I can change furb itself too. Nearly everything in it is a kit, which is a small folder of Python, so when something bothers me I ask for it to be different. When I hold the space bar and speak French, for example, English appears in the message box. That's a kit, and so is the one that lets me talk with my agents on the phone. When I go running in the morning I have my AirPods in and tell them what to do, while they work on two MacBooks and a PC that are connected to each other. I couldn't do any of this before.
+That's what really unlocked it for me. Code says exactly what it does, it can't say it any other way. The furb that you can download still starts like this: the model reads [the file that it runs in](https://github.com/uael/furb/blob/main/crates/furb-agent/text/engine.py), less than 6,000 tokens of Python, with about 450 words above it for what the code can't say.
 
-There's also a simpler reason why I want so much of this to be code. I have a lot of things I want to build, at work and for myself, and I was spending too many tokens. It's terrible to hit your limits and not be able to do anything anymore. Code does the same thing every time without asking a model, so I can keep the model for the steps that take some thinking.
+## November
 
-## Only the code
+So, why did it die? A program in the fourth round of a loop can't be saved like a chat. It has variables, it has copies of itself at work, and it's waiting in the middle of a line. What furb did was to keep a diary of everything that the program had ever been told from outside. To open the session again it ran the program from its first line, and each time the program asked for something, it read the old answer to it from the diary. That only works if the program does exactly the same things in its second life. But if it puts an object into a question, Python may write `<A object at 0x7f3a10>`, and that address can be a different one after the next start. Then it asks something that the diary has no answer to, and the session doesn't open.
 
-The model has to know which functions it can use in its programs, so at first I wrote documentation for them. By July the code and the documentation came to about 35,000 tokens, before I had typed a word. It was the problem with my specs again, because I had two descriptions of the same thing and they drifted apart. So I tried to give the model only the code that runs its programs, with no documentation at all, to see what happens.
+One of my sessions had 169,463 entries in its diary. I had named it "the one", and it contained everything I wanted to achieve with furb. On 4 November it didn't open, and the session that was repairing exactly this bug didn't open either. Then my laptop ran out of memory and crashed. In the afternoon I had it back, and I typed this to it:
 
-I was running a benchmark with the newest Claude models at the time, and the first run without documentation failed. Six days and many small changes later a run solved its task, and soon the results were almost as good as with the documentation. That's when I knew that this was the way to do it. These models are made to read and write code, and code does exactly what it says. When the model misunderstands something, the code has to become clearer first. I still need about 450 words above it, for the things that you can't tell from the code.
+> I'm back!! I lost you for a very long time.
 
-Keeping it small was harder. I had it down to 7,000 tokens in September, but by December it had grown to 26,000 again. Now it's [one file](https://github.com/uael/furb/blob/main/crates/furb-agent/text/engine.py) of less than 6,000, which every agent in furb reads before anything else.
+The next evening I had to explain to another agent that "the one" had drifted, then become unusable, "then just died". I had started a new session that was supposed to get things stable and then take over, and that one had failed as well. The window that I got out of bed for was yet another attempt to take over from "the one".
 
-## I kept losing my sessions
+There's another way, which is to save the running program itself. In August a friend had told me about [Monty](https://github.com/pydantic/monty), a small Python in Rust by the people who make Pydantic, which can write a paused program into a file. I was convinced that this was the future of the project. But it was young and a lot of Python was missing in it, so I had my own version, which has 595 commits by now, and I still didn't dare to do without the diary.
 
-What gave me the most trouble was keeping a session. When an agent only calls tools, its session is a list of messages that you can load again tomorrow. In furb it's a program that may be in the middle of a loop, with variables and with functions that are still running. If I close furb at that moment, or update it, the program has to go on from exactly that point.
+## December
 
-In the first version, which was in TypeScript, I never got this right, although I even patched QuickJS, the JavaScript engine that ran the programs. There was a second problem too. When I ask the model for a yes or no, or for a list, I want to get exactly that. In TypeScript the types are gone when the program runs, so I used JSON Schema for the answers. In Python they're still there. I can write `ask(bool, ...)` and check that the answer really is a `bool`. I had never really liked Python, but with TypeScript I was at a dead end. Then I came across [an article](https://ai.satyajit.si/articles/prime-agent) about an agent that works in a Python session, and in August I started again in Python.
+On 21 December I finally had a loop that asked a model if everything was done and sent it back to work until it was. These are some of my messages to that session, all from the same day:
 
-A friend told me about [Monty](https://github.com/pydantic/monty), a small Python interpreter that Pydantic makes for running code written by models. I was convinced that this was the future of the project. But it was very young and a lot was missing, so I put months of work into my own version of it.
+> **08:47** why stoped even with the loop ???
+>
+> **14:42** you stopped again. DO NOT CLOSE THIS PROMPT
+>
+> **16:51** running ? if no do something now !!!!
+>
+> **19:41** wesh
+>
+> **19:42** sad
 
-And I still lost my sessions. In November I tried to use furb for my job, which went very badly: my sessions came back different from how I had left them, or they didn't open at all. The worst was a session about furb itself, which I had named "the one" and which held everything I wanted to achieve with the project. First it drifted, then it became unusable, then it just died, and I couldn't get it back. I started a new session that was supposed to make things stable and then take over, but that one failed as well.
+("Wesh" is French for "yo".)
 
-On 22 December I asked a new Claude Opus to rewrite furb and to question everything I had done with Monty. It told me, more or less, to stop. If you run the normal Python inside WebAssembly, all its memory is a single block that holds the variables as well as the point that the program has reached. You can save that block, load it again later and go on, without a Python of your own. It was right, and I don't know why I didn't go for that from the start. Since then I've been able to keep my sessions, for the first time.
+The first of these stops I can explain by now. The model wanted to wait for an upgrade, so it had answered with `pass`, which is Python for doing nothing. furb only asked it for a next step when something new had happened, and after a `pass` nothing had, so nobody asked it again until I typed. Today it's asked again while an answer is missing, and if nothing comes of that after a few times, furb asks me.
 
-## I didn't write a line of it
+On the next day there was a new Claude Opus. I asked it to rewrite all of furb, and to challenge what we had done with Monty, and what it told me was, more or less, to stop. Take the normal Python and compile it to WebAssembly. In there all the memory of a program is one single block, so you can copy that block into a file, and when you load it the program is back in its fourth round, in the middle of its line. It doesn't have to go through its whole life again, only through what came after the last copy.
 
-I've always loved writing code. I wrote most of [a Bluetooth stack in C](https://github.com/google/eiffel), then a lot of Rust, and I could spend a long time getting rid of one more allocation or finding types that don't let you do the wrong thing. When people began to let AI write their code I had a lot of trouble with that, and it took me months to get over it. I started to put what I know into files that the agents can use, which gave me better and better results. What I like is creating things and optimizing them, and I can still do both. It's just that now I want the instructions for an agent to be as short and as correct as I wanted my code to be. These days I actually have a lot of fun with it.
+I'd already had that. In August my agent had run in the normal Python in WebAssembly for about a week, and then I had replaced it with Monty. I don't know exactly why I didn't go for it right from the start. But since that day I've been able to keep my sessions, for the first time.
 
-With furb I wanted to find out if I could build a whole project this way, and I didn't write a single line of this version. There were many before it. The models are very good at writing code, but I find them quite poor at changing it when the direction was wrong. So every new and stronger model was also a chance to start over and learn from the mistakes of the last version. I can't read everything that the models write for me anymore, so the hard part now is knowing what to look at. The only code I still type is Python in the message box, when I want a loop.
+## January
 
-## What isn't good yet
+When I go running in the morning I have my phone in my pocket and my AirPods in, and I talk with an agent in French. It can talk to all the other agents that are at work, on my two MacBooks and on the PC, and have them do what I want.
 
-A lot can happen on the screen at the same time, which makes it hard to follow. I'm also bad at explaining what furb is. And the models aren't trained for this yet: they've learned to call a tool and look at the result, not to write a program that goes on for an hour.
+That's a kit that I made for myself. A kit is a small folder of Python, and nearly everything in furb is one, so as soon as something doesn't suit me I can have it changed. You get mine with `/install voice`. With `/install dictation` I hold the space bar and speak French, and while I speak I see my words appear in the message box in English. `/fleet` connects the three computers, and I use all my accounts at the same time, those of Claude, the one of ChatGPT, and the models that run on the PC.
 
-I've compared two trial builds of furb 0.6.0 with Pi on 26 feature requests in open-source projects, with one build in each of two rounds. At list prices furb cost 22% less with Claude Sonnet 5.6 and 17% less with GPT-6.2 Sol. I can't say that it solves more, because with Sonnet both solved 41 of 52, while with Sol furb solved 35 and Pi 37. I had also tried earlier versions of furb on some of these tasks and changed it after what went wrong there, which may give it an advantage. [All the runs are here.](https://github.com/uael/furb-bench) I'd like to do many more, but I don't have the tokens.
+Something I've asked for many times is that furb makes its own tools and improves them. The model writes small functions while it works, and when it keeps using one, furb can keep it for later sessions and shows me a line where I can undo that. A loop like the one above can be saved as a skill, and then it's `await review()` in any later session, for the agent and for me. This version is only a few days old, so I haven't had the time yet to really use all of that.
 
-furb works with a Claude subscription, which was important to me because I'm not rich enough to use the API. But Anthropic hasn't approved it and could restrict your account, so [read this first](https://github.com/uael/furb#claude). I'd really like to ask them about that. It also works with ChatGPT, with an API key and with local models, and you can use all of them at the same time.
+On New Year's Eve I was asked what furb had done for me that I couldn't have had in Claude Code. I said that the question is badly put, because I can do everything now. In French I said "je me sens revivre", I feel like I'm coming back to life. I got into programming by writing plugins for Diablo III bots, later I wrote most of [a Bluetooth stack](https://github.com/google/eiffel) in C, and I've always hated allocations. When more and more people let AI write their code, I had a lot of trouble with that. I didn't type a single line of this version of furb. But what I like is creating things and making them as small and as correct as I can, and I still do that, and I have an enormous amount of fun with it.
 
-## Try it
+## If you want to try it
 
-furb doesn't ask you before it runs a command, and that's on purpose. On a Mac those commands can only write to your project, temporary folders and some caches. On Linux they can change whatever you can, so commit your work first or [start it in a container](https://uael.github.io/furb/start.html#run-it-in-a-container).
+Some things aren't good yet. When a lot happens at the same time, my screen is hard to follow. The models aren't trained for this, they've learned to call a tool and look at the result. And furb doesn't make them smarter. On 26 feature requests in open-source projects, each tried twice, it solved as many as Pi with Claude Sonnet 5.6, 41 of 52, and two fewer with GPT-6.2 Sol, 35 against 37. But it cost less than Pi, by 22% with Sonnet and by 17% with Sol, at list prices. Those were two trial builds, and I had tried earlier ones on some of the same tasks and changed furb after that, which may give it an advantage. [All the runs are here.](https://github.com/uael/furb-bench)
+
+Your Claude subscription works in it. That was important to me, because I'm not rich enough for the API. Anthropic hasn't approved it, though, and could restrict your account, so [read this](https://github.com/uael/furb#claude) before you connect it. I'd really like to ask them. A ChatGPT plan, an API key or a local model works too.
+
+furb doesn't ask before it runs a command, and that's on purpose. On a Mac its commands can only write to your project, the temporary folders and some caches. On Linux they can change whatever you can, so commit your work first or [use a container](https://uael.github.io/furb/start.html#run-it-in-a-container).
 
 ```sh
 curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
-Then type `furb` in your project and say what you want in plain words, such as "The date in the footer is a day behind. Write a test that fails, then fix it." It writes a program for that, runs it, changes your files and tells you what it did. If you want to look at it first, type `/demo`, which fixes a bug in a small project of its own and doesn't need an account. The code is [on GitHub](https://github.com/uael/furb), where you can also tell me what's broken.
+Run `furb` in a project and tell it about a bug in plain words, like "The date in the footer is a day behind. Write a test that fails, then fix it." You see the program that it writes for that, what it runs and what it changed. If you'd rather watch first, `/demo` repairs a small bug in front of you and needs no account. And if one of your sessions ever doesn't open again, please [tell me](https://github.com/uael/furb/issues).
 
-I wanted a name with four letters that wasn't taken on crates.io, PyPI or npm. Then I found out that a furb is a kind of sweater for dogs, and since an agent like this is called a harness, I found that very funny and kept it.
+I wanted a name with four letters that was still free on crates.io, PyPI and npm. A furb is a sweater for dogs, and a program like this is called a harness. I found that very, very funny.
