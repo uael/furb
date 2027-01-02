@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-An open-source coding agent that does its work by writing Python.
+An open-source coding agent, like Claude Code or Pi. If you want every bug fixed with a failing test first, or your open pull requests in a list beside the chat, say so. furb writes that as Python, adds it to itself, and still has it in your next session.
 
 It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or whatever you have in Ollama. Anthropic hasn't approved furb, though, so please read [the part about Claude](#claude) before you connect that one.
 
@@ -29,48 +29,81 @@ furb
 
 The first start asks you to connect an account. To choose models and extensions as well, type `/onboard`. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb updates the eight dependencies of a blog with a saved function. Three updates break the tests, and the model changes the code until they pass. Then await upgrade() runs the same function again: five packages updated, with no model."></picture>
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told."></picture>
 
-<p align="center"><sub>A saved function, run twice. In the first run three updates broke the tests, and Claude Sonnet fixed the code, shown at 4 times its speed. Then five packages were set back to older versions, and the second run took a few seconds and no tokens.</sub></p>
+<p align="center"><sub>From the session described below, with Claude Sonnet 5.6. Waits are cut, and some steps are slowed down.</sub></p>
+
+## Example: a bug in humanize
+
+This happened in [humanize](https://github.com/python-humanize/humanize), a Python library. The first request could go to any agent:
+
+```
+naturalsize(999_999) gives "1000.0 kB". It should be "1.0 MB".
+Write a failing test first, then fix it.
+```
+
+furb added tests, saw them fail, fixed the rounding and ran them again. A rule in `AGENTS.md` would remind the model of the test next time. A function can also check that it happened, so the second request was:
+
+```
+I want every bug in this project fixed this way. Save it as a skill of this
+project with a short function tdd(bug): the new test has to fail first, and
+nobody may change it until it passes. Give up after five tries.
+```
+
+That took 52 seconds. furb wrote the function, tried it on a small throwaway project, and added a line to the project's `AGENTS.md` that says to use it. Then came `/clear`, and another bug:
+
+```
+For a time in Los Angeles where it is still today, naturalday() says "yesterday".
+```
+
+There's no word about tests in there. The model called `tdd`, and the function did the rest in order. It asked the model for a test and ran it. Once the test had failed it asked for the fix, checked that the test file was still the same, and ran first the new test and then the whole suite. 28 seconds after the request the bug was fixed, and the 652 tests in `tests/` passed.
+
+- If the model changes the test file, the function puts it back, and that try is lost. If the new test passes before the fix, the function stops, because such a test proves nothing. It asks for a fix five times at most, then it gives up and shows what the tests said last. The new test and the last attempt stay in your files.
+- `AGENTS.md` only tells the model to call `tdd`, and a model can miss that. It did call it in both recorded sessions. To be sure, [call it yourself](#skills-as-functions).
 
 ## Features
 
-- `/fleet` to follow a session from your phone, over Tailscale
-- Tests and builds keep running if furb is closed, updated or crashes
-- [Skills written in Python](#skills-as-functions), next to the usual Markdown ones
-- 43% cheaper than Codex over the ten requests of [the benchmark](#benchmark), about level with Pi
+- furb can change its own window while you use it: ask for your open pull requests beside the chat, and it writes that list and shows it. Commands and whole workflows work the same way
+- Skills can be [Python functions](#skills-as-functions), next to the usual Markdown ones
+- Agents can start other agents. Each one is a session in the sidebar that you can open and talk to
+- `/fleet` opens your sessions on your phone or another computer, over Tailscale
+- A test run or a build is a process of its own. It goes on if furb is closed, updated or crashes, and the session has its output when you're back. Only a restart of the computer ends it
+- Each session can use another model, and when your plan reaches its limit, an API key can continue the same request
+- [Kits](docs/kits.md) for MCP servers, plan mode, a browser, scheduled work, voice and more, installed by name
 - `/import` if you're coming from Claude Code, Codex or Pi (hooks and permission rules don't come along)
-- [Kits](docs/kits.md) for MCP, a browser, voice input
-- New panels and commands on request, written by furb and loaded into the open window
+- On [26 tasks](#benchmark) it cost 27% less than Pi with Claude Sonnet, and 15% less with GPT-6.2 Sol. Which of them solves more, so few tasks can't show
 
 ## Why Python
 
-Say you ask it to update your dependencies one at a time and to skip whatever breaks the tests. In furb the model writes the loop. This is more or less what it sends back, and furb starts running it before the last line has arrived:
+Most agents give the model a set of tools, one call at a time. In furb the model writes a program, and the program can call the model back. A goal mode, for example, is a loop around a command. Asked for one, furb wrote this:
 
 ```python
-held_back = {}
-package = json.loads(await bash("cat package.json"))
-for name, version in package["dependencies"].items():
-    r = await bash(f"npm install {name}@latest && npm test", ok=None)
-    if r.code:
-        await bash(f"npm install {name}@{version}")
-        held_back[name] = r
+async def goal(check: str, task: str, most: int = 5):
+    """Work on task until the shell command check passes, at most `most`
+    tries. Says and raises when it gives up."""
+    for tried in range(most + 1):
+        try:
+            await bash(check)
+            return f"Goal reached after {tried} tries: `{check}` passes"
+        except Refused as failed:
+            output = str(failed)
+        if tried < most:
+            await ask(str, f"{task}\n\nTry {tried + 1} of {most}. Answer with "
+                f"what you changed.\n{output}", me.name)
+    gave_up = f"I gave up: after {most} tries `{check}` still fails."
+    say(gave_up)
+    raise Refused(f"{gave_up}\n{output}")
 ```
 
-On the small blog from the recording above, this loop leaves out express 5, js-yaml 5 and marked 18. Close the laptop, come back tomorrow and ask for an issue about each of them: `held_back` still has the npm output of all three in it.
+`bash` runs a command and raises `Refused` if it fails. `ask` gives the model something to do and waits for its answer. Everything else is ordinary Python, so the loop ends when the command passes or the tries are used up, whatever the model thinks of its work.
 
-`ask` puts a question to a model and returns the type you pass in. With a changelog at hand, the loop above could also do this:
+Its first job was the README of humanize, where some of the examples no longer printed what the page said. With `python -m doctest README.md` as the check, it got there on the second of five tries, and all 62 examples are still in.
 
-```python
-    if await ask(bool, f"Does this affect how we use {name}?\n{changelog}"):
-        held_back[name] = changelog
-```
-
-Each statement runs as soon as it's complete. If one fails, the rest of the program is dropped and the model gets the error.
+The model also reads files, edits them and runs commands with such programs. Each statement runs as soon as it's complete, variables stay for the rest of the session, and when a statement fails, the model gets the error and goes on from there.
 
 ## Skills as functions
 
-A skill is usually a page of text: write a failing test, then the code, go back if it's still red. That's a loop in English, and whether the model sticks to it is up to the model. furb reads such skills too, but you can also write one as a function. Here is test-driven development:
+A skill is usually a page of text: write a failing test, then the code, go back if it's still red. That's a loop in English, and whether the model sticks to it is up to the model. furb reads such skills too, but you can also write one as a function, or let furb write it. This `tdd` is shorter than the one from humanize. If the test file changes, it stops instead of putting the file back, and when it gives up, the attempted fix stays in your files. It goes by the exit code alone, so a test that fails for another reason, such as a typo, counts as failing too:
 
 ```python
 async def tdd(want, test="", most=5):
@@ -101,7 +134,19 @@ The model calls it like any other function:
 await tdd("A discount never brings a price below zero")
 ```
 
-Save the function as `~/.agents/skills/tdd/tdd.py`, with a `SKILL.md` beside it that says when to use it and has `metadata:` and `  furb: tdd.py` in its header, and the model finds it in every project. [This guide](docs/functions.md) builds such a skill from the first line to a weekly run.
+To have it in every project, save the function as `~/.agents/skills/tdd/tdd.py` and put this beside it as `SKILL.md`:
+
+```markdown
+---
+name: tdd
+description: Use before you fix a bug or add a feature.
+metadata:
+  furb: tdd.py
+---
+Call `await tdd(...)` with what the person wants.
+```
+
+[This guide](docs/functions.md) builds such a skill from the first line to a weekly run.
 
 You can also run it yourself or in CI, so that it doesn't depend on the model's choice. `shop` is the name of the session here, and the last command exits with 1 if `tdd` refuses:
 
@@ -125,7 +170,8 @@ docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
 
 Install furb in there with the same command, then run `. ~/.profile` and `furb`. `docker start -ai furb-try` brings you back to it, with your sign-in and your sessions.
 
-- On a Mac, agents and their commands write only to your project and a few caches, listed under "Where agents may write" in `/config`. They can still read your files and use the network. On Linux, use the container.
+- On a Mac, agents and their commands write only to your project, the temporary folders and a few caches, listed under "Where agents may write" in `/config`. They can still read your files and use the network. If you start furb in your home folder itself, that limit is off.
+- On Linux there is no such limit: a command can change every file that you can. Use the container.
 - The [furb-guard](https://github.com/uael/furb-guard) kit asks you before commands such as `git push` or `sudo`.
 - There is no telemetry. Your model provider receives what a program prints, and it can receive the value of any variable under 300 characters, so don't leave secrets where furb can read them.
 
@@ -152,7 +198,7 @@ Anthropic says that third-party apps [draw from the limits of your plan](https:/
 
 ## Coming from another agent
 
-`/import` brings your setup along.
+`/import` brings over what the second column lists.
 
 | From | Brought along | Not supported |
 |---|---|---|
@@ -185,25 +231,21 @@ git diff | furb ask review "Find the worst problem in this change." -
 
 ## Benchmark
 
-Ten feature requests in ten open-source repositories, one try each. The agents used the same models, and the tests that judged them were hidden. The cost is the average per request at list prices.
+Twenty-six feature requests in 26 open-source repositories, one try each. Both agents used the same models at medium effort, and the tests that judged them were hidden. The cost is the average per request at list prices.
 
 | Model | Agent | Solved | Cost |
 |---|---|---|---|
-| Claude Sonnet 5.6 | furb | 8 of 10 | $0.49 |
-|  | Pi | 9 of 10 | $0.54 |
-|  | Claude Code, API key | 8 of 10 | about $0.60 |
-|  | Claude Code, subscription | 8 of 10 | $0.74 |
-| Claude Opus 5.6 | furb | 7 of 10 | $1.22 |
-|  | Pi | 8 of 10 | $1.31 |
-|  | Claude Code, API key | 7 of 10 | about $1.40 |
-|  | Claude Code, subscription | 7 of 10 | $1.70 |
-| GPT-6.3 Astra | furb | 8 of 10 | $0.89 |
-|  | Codex | 8 of 10 | $1.55 |
+| Claude Sonnet 5.6 | furb | 20 of 26 | $0.45 |
+|  | Pi | 21 of 26 | $0.61 |
+| GPT-6.2 Sol | furb | 19 of 26 | $0.32 |
+|  | Pi | 18 of 26 | $0.38 |
 
-- Ten requests are too few to rank the agents by what they solve. Per solved request, Pi cost slightly less than furb.
+- One request more or less doesn't show who solves more.
+- Over all 26 requests, before rounding, furb cost 27% less than Pi with Sonnet and 15% less with Sol.
+- furb stops some replies early, and no provider says what those cost. They are counted at the highest plausible price.
+- Earlier builds of furb were tried on the same requests, and what went wrong there was fixed. That may favor it.
 - These are list prices. How much of a plan's limit each agent uses wasn't measured.
-- Claude Code ran on a subscription. The rows for an API key are calculated from the same runs, because its cache is cheaper there.
-- Earlier builds of furb were tried on the same ten requests, and what went wrong there was fixed. That may favor it.
+- Claude Code and Codex were last compared with furb 0.5.0, on ten of these requests. At list prices furb cost 43% less than Codex with GPT-6.3 Astra. With Claude Sonnet it cost 34% less than Claude Code, which on a subscription keeps its cache for an hour and pays more to write it. With an API key it keeps it for five minutes, as furb does, and furb would have cost about 19% less. Each pair solved 8 of 10.
 
 [furb-bench](https://github.com/uael/furb-bench) has every run, the versions and the commands to repeat them.
 
