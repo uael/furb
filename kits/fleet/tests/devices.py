@@ -899,7 +899,7 @@ def fleet(w):
     w.steps("key esc", "size 60x46", "send /new", "see/20 this ma", "press this ma", "see/20 Start on", "press mini", "see/30 mini ▾", "size 120x40")
     there = lambda: [(one["name"], one["folder"]) for one in json.loads(subprocess.run([env["FURB"], "sessions", "--json"], env=env, capture_output=True, text=True).stdout)]
     w.steps("wait 2", "key ctrl+b", "see/20 + New", "type /new @", "see your other machine", "key ctrl+u", "send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key enter", "see/30 u ▾", "key ctrl+b", "see/20 Back to your own", "press Back to your own", "see/30 open furb there", "key esc", "key esc", "see/30 mini ▾")
-    w.until(lambda: [at for name, at in there() if name == "main"] == [str(w.folder.resolve())], 20, there)
+    w.until(lambda: [at.endswith(f"/{w.folder.name}-2") for name, at in there() if name == "main"] == [True], 20, there)  # a folder of its own of the project there
     w.until(lambda: not any("furb --at mini " in row for row in w.left("furb --at mini ")), 20, "the window there goes on below his own")
     w.steps("send /remote", "see/20 mini ", "type old", "see asleep", *["key esc"] * 3, "send /sessions", "see/20 Compiler", "type Compiler", "see 1 found", "press pause", "see/20 paused", "press go on", "gone/20 paused", "press archive")
     w.until(lambda: "Compiler" not in str(there()), 20, "the session there goes on")
