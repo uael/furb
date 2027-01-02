@@ -1513,7 +1513,7 @@ def lives_here():
 
 def follows(id, most=200):
   t = aside_.pop(id, None)
-  t = talks.setdefault(id, t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else Talk(id))  # all that came since would come at once
+  t = talks.setdefault(id, t if t and t.last and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else Talk(id))  # all that came since would come at once
   left.discard(id)
   if t.had: t.state = stands.get(id, {})
   send("open", id, after=t.last or None, most=most)
