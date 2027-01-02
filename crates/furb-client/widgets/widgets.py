@@ -77,7 +77,6 @@ def _(end): folded.symmetric_difference_update({float(end)})
 def screen(below):
   """The page. What is lifted lies over the rows before it, so nothing moves as it comes or goes."""
   news.live = False  # until the talk is drawn: another page tells nothing of the place in it
-  if not hides() and not talked(page()): older()  # so many commands alone may stand behind a first page
   stays_ = [*unmended(), *[told_of(said, look_, n) for n, (said, look_) in enumerate(((is_off(), "warn"), (halts() * (not stops_here()), "stuck"))) if said]]
   those = [v for v in views() if v.name != "Input" and v.stands()]
   drawn_ = lambda *those: [node for v in those for node in [guarded(v.kit, v.name, v.draw)] if node]
@@ -199,7 +198,7 @@ def status(below):
 
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
 def reads_at(): return place.key, place.skip
-sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0)  # below: the rows that a list under the input of the first page can take. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
+sight = types.SimpleNamespace(place=None, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0)  # below: the rows that a list under the input of the first page can take. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -261,7 +260,7 @@ def room(below):
   if not rows and t.come and not fresh(): older()
   if not rows and (halts() or is_removed()): return middle()
   if fresh() and not (rows and (me.parts or halts() or questions())): return column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2), inset=side_), middle(), grow=True)
-  if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
+  if not rows or news.opens and not t.had and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
   still_ = reads_at() == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
@@ -293,10 +292,12 @@ def room(below):
       made.append([keys[at], with_line(keys[at], node)])
       left, low, high = left - (tall_ or 1), low - (1 << 60 if tall_ is None else tall_), high - (tall_ or 0)
     at -= 1
-  sight.top = born(rows[max(at, 0)])
+  t.top = born(rows[at - 16]) if at >= 16 else 0  # what it would ask for again is not let go
   for key_ in sight.parts.keys() - parts.keys(): me.laid.pop(key_, None)
   sight.parts = parts
-  if at < 0 and t.first and not (t.whole or hides()): older(); sight.top = 0; made += [["", text(*shine("loading more", "dim"), lead="  ")]]
+  if (at < 16 or place.key and all_ - below_ < 6 * me.height) and t.first and not (t.whole or hides()):  # so they are here before he is there
+    older(); t.top = 0
+    if at < 0: made += [["", text(*shine("loading more", "dim"), lead="  ")]]
   if len(sight.drawn) > 400: sight.drawn.clear()
   return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, up=sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_])
 
@@ -321,15 +322,16 @@ lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds
 @on("rows", "sessions")
 def _(*_):
   """Let go of what is long out of sight. The daemon has it still."""
+  warms()
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}
   for t in [*talks.values()]:
     if t.id not in near_ and t.come and t.state.get("does") != "asks" and not any(q["to"] in ("@people", me.who) for q in t.state.get("asks", ())): leaves(t.id)
-    elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, sight.top if t.id == view.id else 1 << 60)):
+    elif (t.id != view.id or not place.key and sight.seek is None) and (gone := t.lets_go(lets.most, t.top)):
       for key_ in gone if t.id == view.id else (): me.laid.pop(key_, None)
       sight.drawn.clear(); me.seq += 1  # else the kept page holds them
-  for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda k: seen[k].get("used", 0))[:-200]: del seen[key_]
+  for key_ in sorted((key_ for key_, had in seen.items() if not had["way"]), key=lambda k: seen[k].get("used", 0))[:-400]: del seen[key_]
 
 def walks(at, skip, last, high, room):
   """The row at the edge of the screen, `skip` rows on from that at `at`, and how much is past it. high: None or a guess, not measured."""
@@ -465,7 +467,7 @@ def hour_beside(said, right):
 def cut_of(s):
   """The cut of the past that this question of the agent to itself, or its answer, became."""
   if s.to != "itself": return None
-  rest = sorted((x for x in s.talk.log if isinstance(x, Said) and x.row >= s.row and (x.sort == "cut" or x.own and x.to == "itself")), key=lambda x: x.row)
+  log = s.talk.log; rest = [x for x in log[bisect.bisect_left(log, s.row, key=born):] if isinstance(x, Said) and (x.sort == "cut" or x.own and x.to == "itself")]
   gave_, cut_ = (next((x for x in rest if (x.sort == "cut") == each), None) for each in (False, True))
   return cut_ if gave_ and cut_ and gave_.row < cut_.row and (gave_.left or any(x.strip() and x in cut_.more for x in gave_.text.splitlines())) else None
 @draws("talk")

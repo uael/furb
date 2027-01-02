@@ -1263,7 +1263,7 @@ class Talk:
   """One session as this window follows it: how it stands, and the rows of its past that are here."""
   def __init__(self, id):
     self.id, self.state, self.log, self.acts, self.loose, self.here, self.away, self.open = id, stands.get(id, {}), [], {}, collections.defaultdict(list), set(), [], set()
-    self.first = self.last = self.ordered = 0  # ordered: so many things of its log stand in their order
+    self.first = self.last = self.ordered = self.had = 0; self.top = 1 << 60  # top: from which row on the page needs it, or none while it waits for older ones. had: when it was here last. ordered: so many things of its log stand in their order
     self.whole = self.asking = self.come = False
     self.half, self.kept = None, {}  # the text that the network cut last, and by the key of one that said it again the key it took over
     self.holds, self.greens = {}, {}  # pauses by name, the last good check by program
@@ -1424,13 +1424,17 @@ class Talk:
     for name, r in runs.items():
       if name not in self.acts and self.come and r["text"]: a = self.acts[name] = Act(self, name, re.match(r"[a-z_]*", name)[0], r["by"], r.get("line"), [r.get("to"), "", r["text"]] if r.get("to") else [r["text"]], r["since"], int(re.search(r"\d+$", name)[0])); self.ties(a)
       if name in self.acts and self.acts[name].last <= self.state.get("row", 0): self.acts[name].runs, self.acts[name].end = r, None; self.open.add(name)  # a row can have come since that says its end
+    self.ends_but(runs, self.state.get("row", 0))
+  def ends_but(self, runs, upto):
     for a in [self.acts[name] for name in self.open if name not in runs]:
-      if a.end is None and a.row <= self.state.get("row", 0): a.end = max([a.wrote or a.at, *[b.end or a.at for b in a.acts]])
+      if a.end is None and a.row <= upto: a.end = max([a.wrote or a.at, *[b.end or a.at for b in a.acts]])
       if a.end is not None: self.open.discard(a.name)
 
 left = set()  # the sessions that it follows no more
+warm = types.SimpleNamespace(at=0.0)  # its last look at what it could bring
+aside_ = {}  # the last sessions that it follows no more, as they stood: each shows at once when he is back, and its news come behind
 talks, stands = {}, {}  # each session that this window follows, and how each one stands that a person has
-view = types.SimpleNamespace(id="", talk=Talk(""), was=[], ahead=[], older=0)  # was, ahead: places by stood(). older: he reads before it
+view = types.SimpleNamespace(id="", talk=Talk(""), was=[], ahead=[], older=0, since=0.0, shown=0.0)  # was, ahead: places by stood(). older: he reads before it. since: when he came to it. shown: whose since its page shows
 news = types.SimpleNamespace(live=False, **(NEWS := dict(first="", past="", line="", start="", opens=True)))  # first: the row at the top next. past: the words to whose end he went. line: the row with the line over it. opens: he comes back
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
@@ -1508,13 +1512,38 @@ def lives_here():
   return next((s["id"] for s in (in_view(), *stands.values()) if s and not s.get("at") and not s.get("gone")), view.id)
 
 def follows(id, most=200):
-  t = talks.setdefault(id, Talk(id))
+  t = aside_.pop(id, None)
+  t = talks.setdefault(id, t if t and me.now - t.had < 600 else Talk(id))  # all that came since would come at once
   left.discard(id)
+  if t.had: t.state = stands.get(id, {})
   send("open", id, after=t.last or None, most=most)
   return t
 def leaves(id):
-  left.add(id); del talks[id]
+  left.add(id); aside_[id] = t = talks.pop(id); t.had = me.now; t.lets_go(800, t.top)
+  for old in [*aside_][:-8]: del aside_[old]
   send("close", id)
+def warms():
+  """Bring the last rows of the sessions around him, one after the other, so a first click shows one at once too."""
+  if not me.linked or not view.talk.come or me.now - warm.at < 1 or me.now - me.touched < 1 or not acts_here() or on_way("past"): return
+  warm.at = me.now
+  own = in_view().get("project")
+  for s in sessions_named()[:9]:
+    t = aside_.get(s["id"])
+    if s["id"] in talks or s.get("project") != own or s["does"] in ("ended", "away") or (s.get("last", 0) <= t.had or me.now - t.had < 120 if t else len(aside_) >= 8): continue
+    def comes(got, why, s=s, id=s["id"]):
+      warm.at = 0.0
+      if id in talks or not got: return
+      t = aside_.get(id)
+      if not t or got["rows"] and got["rows"][0]["row"] > t.last: t = aside_[id] = Talk(id)  # more came than one page
+      t.had = me.now; pages(got)
+      last = max((a.row for a in running(t) if a.kind == "reply"), default=0) * (s["does"] in ("works", "waits"))
+      t.ends_but({a.name for a in running(t) if a.row == last or a.kind != "reply"}, t.last)  # no page says which programs ended
+      if got["rows"] and not t.whole and len(t.here) < 6000 and len(rows_in(t.log)[0]) < me.height // 2: return send("past", id, then=comes, before=t.first, most=400, until=None)  # long work folds into one row
+      for key_, had in [*seen.items()]:  # what the page here asks of its session, it will ask there
+        do_, to, words_ = json.loads(key_)
+        if to == view.id and had["used"] == me.drawn and do_ not in ("whole", "paths"): given(do_, had["every"], id, **words_)
+      warms()
+    return send("past", s["id"], then=comes, before=1 << 53, most=200 if t else 400, until=None)
 def stood(**more):
   """Where he is, for the ways back: the session, its view, the words that he seeks, and the row that he reads."""
   v = one(keys.on)
@@ -1531,7 +1560,7 @@ def is_name(who): return who[:1] == "@"
 def is_removed(): return in_view().get("gone")  # somebody removed the session in view
 removed = set()  # what the daemon still named while it took it away
 def drops(id):
-  stands.pop(id, None); talks.pop(id, None); removed.add(id)
+  stands.pop(id, None); talks.pop(id, None); aside_.pop(id, None); removed.add(id)
   view.was[:], view.ahead[:] = ([each for each in those if each.id != id] for those in (view.was, view.ahead))
 def sessions_named(name=None):
   """The sessions that he can name, or of one name: of this worktree first, then of this project, then the newest."""
@@ -1565,9 +1594,9 @@ def older(until=None, then=None):
     t.asking = False
     if got: pages(got)
     if got and then: then()
-  send("past", then=comes, before=t.first, most=200, until=until)
+  send("past", then=comes, before=t.first, most=min(800, max(200, len(t.here))), until=until)  # as much again as is here: a program folds to one row
 def pages(page_):
-  t = talks.setdefault(page_["in"], Talk(page_["in"]))
+  t = aside_.get(page_["in"]) or talks.setdefault(page_["in"], Talk(page_["in"]))
   if not t.come: me.near = me.now
   for r in page_["rows"]: guarded("furb", "a row", t.hear, r) and emit("row", t, r)
   for name in {*t.loose} & {*t.acts}: [(guarded("furb", "a row", t.goes, t.acts[name], r), emit("late row", t, r)) for r in sorted(t.loose.pop(name), key=lambda r: r["row"])]  # its call came with an older page
@@ -1675,7 +1704,7 @@ def rows_in(log, live=False):
 def settled():
   """The rows of the page that stay as they are, their keys, and what of the log stands below them."""
   rows, at = rows_in(log := [*filter(stays, view.talk.log)])
-  n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or any(isinstance(x, Act) and (x.works or x.end is None) for x in in_row(a))), len(rows))
+  n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or any(isinstance(x, Act) and x.end is None for x in in_row(a))), len(rows))
   return rows[:n], [*map(key_of, rows[:n])], [o for o in log if at[o.key] >= at[key_of(rows[n])]] if n < len(rows) else []
 @framed
 def last_rows(): return rows_in(settled()[2], True)[0]
@@ -1907,19 +1936,22 @@ def receive(kind, *x):
 
 def not_yet():
   """Whether the first page waits for the session that he named, so none shows that is not his."""
-  return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state)
+  return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state) or waits_for_state()
+def waits_for_state():
+  """Whether what runs in a session to which he comes back is not here yet: a page without it would jump a moment later."""
+  return view.talk.had and "row" not in view.talk.state and me.linked and me.now < view.since + 0.1
 def draw():
   """The page as a tree, or None when nothing changed that must show now: what others write shows five times a second."""
   waits()
   if me.late is not None: again(1); emit("held", "")
-  if not_yet(): return again(me.held - me.now)
+  if not_yet(): return again((view.since + 0.1 if waits_for_state() else me.held) - me.now)
   if me.linked and looks():  # the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   alone_ = not acts_here()
   if (pace_ := 0.1 if me.far or alone_ else 1 / 120) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
-  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(min(me.drawn + rest_, me.quick if me.focused and me.drawn < me.quick else 1e300) - me.now); return None
+  if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and view.shown == view.since and not (me.focused and me.drawn < me.quick <= me.now)): again(min(me.drawn + rest_, me.quick if me.focused and me.drawn < me.quick else 1e300) - me.now); return None
   me.frame = {}; asked_.clear()
   if me.slow and me.slow <= me.now: me.slowed, me.slow = me.slowed + 1, 0.0
   keeps_notices(lambda n: n[2] > me.now)
@@ -1946,4 +1978,6 @@ def draw():
   if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(whole_note()), again(0.3))
   me.frame, me.drawn, me.next, me.urgent = None, me.now, me.due or 1e300, None
   asks_on()
+  if view.talk.had and me.now < view.since + 0.1 and any(had["way"] and "came" not in had for had in asked_): return again(view.since + 0.1 - me.now)  # what comes a moment later would push the page
+  view.shown = view.since
   return tree

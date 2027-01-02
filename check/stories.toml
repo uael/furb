@@ -500,8 +500,8 @@ see How to work in furb
 press Tools
 see def start_agent(
 key ctrl+f
-type login signs
-see tokens   login signs
+type limits by
+see tokens   limits by
 see Tools of the kit providers
 key esc
 press Messages

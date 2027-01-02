@@ -336,7 +336,7 @@ press("changes", tip="click to see what changed")(lambda *_: order("/changes"))
 class Changes(Page):
   """What stands there while no kit shows what changed: the press to the kits, and each file that the work wrote."""
   beside, tools = True, ("enter",)
-  def body(self): return [column(text("No kit shows here what changed"), *["", *changed_rows(within())][:bool(show("altered")) * 999], left=2)]
+  def body(self): return [column(text("No kit shows here what changed: /kits turns one on"), *["", *changed_rows(within())][:bool(show("altered")) * 999], left=2)]
   def keys(self): return [("enter", "go to /kits", lambda: order("/kits")), *super().keys()]
 @menu("changed")
 def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: adds(f"@{inside(path)} ")), copies(path, "its path")] if path else []

@@ -1061,7 +1061,26 @@ def near_alone(h):
   h.key("end").lies(4); high = h.laid[(one := str(h.row))]
   h.folds[f"part {one} 900 A fold"] = True; sees("row 199 behind", 2); assert h.laid[one] == high - 99
 
-@law("leaves(t.id)", "0", "self.here.difference_update(a.rows)", "None", "min(top, half)", "half", "size > most ", "0 ", "acts) > most ", "acts) > 1e9 ", ' if x["in"] not in left', (Parts, "-200", "0"), (Window, "most:", "1e9:"))
+@law("t if t and me.now - t.had < 600 else ", (Window, "}, t.last)  # no", "}, 0)  # no"), (Window, " and len(rows_in(t.log)[0]) < me.height // 2", " and 0"), (Window, "if to == view.id and had", "if 0 and had"), (Window, "since + 0.1\ndef draw", "since\ndef draw"), (Window, "view.shown == view.since and ", ""), (Window, "x.end is None for x in in_row(a)", "(x.works or x.end is None) for x in in_row(a)"), (Window, "left.add(id); aside_[id] = t", "left.add(id); t"))
+def at_hand(h):
+  """The sessions around him are here before his click: each shows at once, with what ended long ago as ended, and waits a tenth of a second at most for what it does now. One that he left shows as it stood. A job of hours holds no row behind it."""
+  own = h.stands("kid").stands("other", project="q").own; aside = own["aside_"]
+  def fills():
+    h.says("Early words", to="kid"); h.makes("call", "kid", name="reply#", kind="reply", by="", line=None, words=[]); one = h.begin(to="kid"); h.writes(one, "make()", to="kid")
+    for _ in range(300): h.ends(h.begin("bash", "make", by=one, to="kid"), value="built", to="kid")
+    h.ends(one, to="kid"); h.says("Late words", to="kid")
+  h.at_once(fills); own["talks"].pop("kid", None); own["stands"]["kid"].pop("row", None); aside.clear()
+  for _ in range(4): h.knows(2)
+  assert [*aside] == ["kid"] and aside["kid"].whole and all(a.end for a in aside["kid"].acts.values()) and ("context", "kid") in h.to
+  held = h.holds("open")
+  for _ in "ab":
+    h.goes_to("kid"); h.step(far=0.05); h.sees(no=["Late words"]); h.step(far=0.06); h.sees("Early words", "Ran make 300 times", "Late words"); assert held[-1]["after"] == h.row
+    h.goes_to("main"); h.rest(); own["leaves"]("kid")
+  del h.hears; h.rest(); one = h.replies("x = bash('make')"); job = h.begin("bash", "make", by=one); h.says("Also", "@ada"); h.ends(one)
+  for n in range(5): h.says(f"Ask {n}", "@ada"); h.done(h.replies("make()")); h.says(f"Step {n}")
+  assert len(h.settled()[1]) > 4, h.settled()[1]
+
+@law("leaves(t.id)", "0", "self.here.difference_update(a.rows)", "None", "min(top, half)", "half", "size > most ", "0 ", "acts) > most ", "acts) > 1e9 ", ' if x["in"] not in left', (Parts, "-400", "0"), (Window, "most:", "1e9:"))
 def lets(h):
   """Beside many agents and after many rows it holds what is near to where he looks, and the rest comes again as he goes there."""
   own = h.own; own["lets"].most = 80; many_ = [f"kid{n}" for n in range(9)]
@@ -1069,7 +1088,7 @@ def lets(h):
   for name in many_:
     h.stands(name, by="main"); works(0, name); h.knows(1)
   h.knows()
-  assert [*own["talks"]] == ["main"]
+  own["aside_"].clear(); h.says("More", to="kid0"); assert [*own["talks"]] == ["main"]
   for n in range(60): h.at_once(lambda: works(n))
   h.says("Now"); t = own["view"].talk
   one = h.replies("while True: await bash('make')")
@@ -1079,14 +1098,14 @@ def lets(h):
   for _ in range(40): h.key("pageup")
   h.sees("Step 9 holds")
   h.ends(one)
-  for n in range(300): own["given"]("whole", 1e9, row=n)
-  h.rest(12).says("Then"); assert len(own["seen"]) < 230
+  for n in range(500): own["given"]("whole", 1e9, row=n)
+  h.rest(12).says("Then"); assert len(own["seen"]) < 430
   acts = [a for a in t.acts.values() if a.kind == "bash"]
   assert len(acts) == 210 and len(t.log) == len({one.key for one in t.log}) == 184
   for n in range(300): own["code"](f"x = {n}  # " + "word " * 300, "py")
   assert len(own["code"].had) < 160
 
-@law("acts) > most ", "acts) > most // 4 ", " row, row)", " row, row) if row not in self.here else self.first", "not top or")
+@law("acts) > most ", "acts) > most // 4 ", "not top or")
 def fills(hand):
   """A screen that needs thousands of old rows gets them however long each page takes, and asks for none twice."""
   for calls, most in (30, 4), (90, 8):
@@ -1100,7 +1119,7 @@ def fills(hand):
     for high in 40, 70:
       g.step(["size", 120, high])
       for _ in range(30): g.knows(11); late and g.step(*[["told", x] for x in hears(late.pop())])
-    assert g.sight.top and len(asks) < most
+    assert (g.view.talk.top or g.view.talk.whole) and len(asks) < most
 
 # What stands over it.
 
@@ -2088,7 +2107,7 @@ def sets_in_one_line(h):
   h.rest(2).sees("/effort max", "Running"); assert "bold" in h.finds("/sync", look=True)
   h.deaf = True; h.sends("/effort high").key("b").sees(no=["/effort high"]).rest(1).sees("/effort high", "sending").rest(9).sees("isn't responding", "/effort high")
 
-@law('any(c["name"] == name for c in commands())', '1', "_, =", "_, *_ =", 'isinstance(row_, list):', 'those[1:]:', "a.row < first_said()", "1", 'not only_sets(a)', '0', ', *gave_him(a))', ')', 'a.end else None', '0', 'not talked(page())', '0', (Window, 'any(b.kind =', '0 and any(b.kind ='), (Work, "min((", "max(("), (Views, "a.fault or ", "", 'a.key ', '0 ', 'not a.fault and ', "", ' = a.key'), ['name[:3] == "me." or ', '.value if isinstance(call, ast.Await) else call', "read_ or ", 'first[0] == "/" and ', " or to_read(those[0])", " or me.height < 16", 'did=s.line.get("did", ""), ', 'code=s.line.get("code", ""), '])
+@law('any(c["name"] == name for c in commands())', '1', "_, =", "_, *_ =", 'isinstance(row_, list):', 'those[1:]:', "a.row < first_said()", "1", 'not only_sets(a)', '0', ', *gave_him(a))', ')', 'a.end else None', '0', '(at < 16 or ', '(', (Window, 'any(b.kind =', '0 and any(b.kind ='), (Work, "min((", "max(("), (Views, "a.fault or ", "", 'a.key ', '0 ', 'not a.fault and ', "", ' = a.key'), ['name[:3] == "me." or ', '.value if isinstance(call, ast.Await) else call', "read_ or ", 'first[0] == "/" and ', " or to_read(those[0])", " or me.height < 16", 'did=s.line.get("did", ""), ', 'code=s.line.get("code", ""), '])
 def stays_first(hand):
   """The first page stays while he sets things up, and says over the input what went wrong. His first words open the talk, with all of it."""
   one_ = lambda: hand().state(commands=[{"name": "rename", "about": "", "kit": "furb", "words": []}]); h = one_(); first = lambda *said, no=(): h.shows("What should we", *said, no=no)
