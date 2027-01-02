@@ -192,7 +192,7 @@ def rest():
 def failed_(said):
   """Whether a line of his raised when he gave it last, or names a file that is gone."""
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
-  those = [path for m in NAMED.finditer(said) if m[0][0] == "@" and "." in (path := m[0][1:].strip('"').rstrip("/")).rpartition("/")[2] and path.strip("./")]
+  those = ["./" * ("/" not in path) + path for m in NAMED.finditer(said) if m[0][0] == "@" and "." in (path := m[0][1:].strip('"').rstrip("/")).rpartition("/")[2] and path.strip("./")]
   return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
 def waits_still():
   """The last message of his that no reply has read, when nothing came after it."""
