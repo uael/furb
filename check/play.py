@@ -162,7 +162,6 @@ class Window:
       except OSError: return
       if not got: return  # so a Mac says that the window has ended
       data = self.rest + got
-      self.wrote += data[len(self.rest):]
       cut = re.search(rb"\x1b(\[[0-?]*[ -/]*|[\]P_][^\x07\x1b]*\x1b?)?$", data)
       data, self.rest = (data[:cut.start()], data[cut.start():]) if cut else (data, b"")
       for asks, says in ((rb"\x1b\[0?c", "\x1b[?62;22c"), (rb"\x1b\[6n", f"\x1b[{self.screen.cursor.y + 1};{self.screen.cursor.x + 1}R"), (rb"\x1b\[\?u", "\x1b[?0u"), (rb"\x1b\]11;\?", f"\x1b]11;rgb:{'/'.join([self.paper[:2] * 2] * 3)}\x1b\\")):
@@ -173,6 +172,7 @@ class Window:
           with self.draws: self.stream.feed(frame)
           if self.watch and frame[-8:] == b"\x1b[?2026l": self.went.append(next((y for y, row in enumerate(self.screen.display) if self.watch in row), None))
       except Exception as fault: self.world.told.append(f"the screen could not read {data[:80]}: {fault}")
+      self.wrote += got
   def put(self, text): os.write(self.fd, text.encode())
   def key(self, name):
     if name in KEYS: return self.put(KEYS[name])
@@ -402,9 +402,9 @@ class World:
         self.face.put(f"\x1b[<{64 + (way == 'down')};{x};{y}M" * int(times))
       case "size":
         if rest == f"{self.face.wide}x{self.face.high}": return
-        self.face.screen.erase_in_display(2)
+        since = len(self.face.wrote)
         self.face.size(rest)
-        self.until(lambda: sum(bool(row.strip()) for row in self.face.screen.display) > 1, 5, "it draws nothing in its new size")  # a key before that meets the old one
+        self.until(lambda: re.search(rb"(?s)(2J|\x1b\[1;1H.*\x1b\[%d;1H).*2026l" % self.face.high, self.face.wrote[since:]), 5, "it draws nothing in its new size")  # a key before that meets the old one
       case "say" | "run" | "do":
         self.face = self.link
         words = json.loads(rest) if verb == "do" else {"do": verb, {"say": "text", "run": "code"}[verb]: rest.replace("\\n", "\n")}
