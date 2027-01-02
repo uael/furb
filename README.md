@@ -81,7 +81,7 @@ What a function can't do is make the model call it. It did in both recorded sess
 Show this repository's open pull requests in a list beside the chat.
 ```
 
-furb's window is a Python program too, and the agent can add to it while you have it open. This list was there after 29 seconds, and furb then took another three minutes to try it out in a second window. A click on a pull request opens it in the browser. It works the same way for a command, for Snake above the message box, or for the one thing that you liked about another agent:
+furb's window is a Python program too, and the agent can add to it while you have it open. This list was there after 30 seconds, and furb then took a little over two more minutes to try it out in a second window. A click on a pull request opens it in the browser. It works the same way for a command, for Snake above the message box, or for the one thing that you liked about another agent:
 
 ```
 Show my test results in the top row, and run them again after every change.
