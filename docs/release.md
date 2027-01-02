@@ -1,4 +1,4 @@
-furb is an open-source coding agent. Every reply of the model is a Python program, and furb runs it line by line while it's still being written. The [README](https://github.com/uael/furb#readme) shows one, and compares the cost of ten tasks in furb, Claude Code, Codex and Pi.
+furb is an open-source coding agent, like Claude Code or Pi. If you want every bug fixed with a failing test first, or your open pull requests in a list beside the chat, say so. furb writes that as Python, adds it to itself, and still has it in your next session. The [README](https://github.com/uael/furb#readme) shows it on a real bug, and compares furb with Pi on 26 tasks.
 
 > [!WARNING]
 > **furb runs commands without asking you first**, as your user. [Read this before you install it](https://github.com/uael/furb#install).
