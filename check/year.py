@@ -145,6 +145,7 @@ class Disk(Year):
     os.environ |= {"FURB_INTERPRETER": str(pathlib.Path.home() / ".cache/furb/interpreter")} | os.environ | {"FURB_HOME": str(self.home), "FURB_ROOT": str(self.root), "FURB_KITS": str(self.home / "kits/watch"), "FURB_PROJECT": str(self.home / "projects/one"), "FURB_OWNER": "@ada", "FURB_SESSION": "one", "FURB_NAME": "one", "FURB_TOP": str(self.root)}  # for each look.py too, which plays in here and can read them as it loads
     for path in (self.root / "kits").glob("*/look.py"):
       self.looks[path.parent.name] = one = types.ModuleType(path.parent.name)
+      one.__file__ = str(path)
       sys.path.insert(0, str(path.parent))
       exec(compile(path.read_text(), str(path), "exec"), vars(one))
       del sys.path[0]
