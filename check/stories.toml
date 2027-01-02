@@ -3774,9 +3774,10 @@ see Providers
 see Fleet
 see Skills
 see Setup
-see 12 on
+see Logos
+see 13 on
 $ ls $R/kits/*/kit.toml | wc -l
-see 11'''
+see 12'''
 offers = '''engine window | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work. There /onboard begins with the sign-in, and his first word closes it
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
