@@ -31,7 +31,7 @@ The log holds a key with the name of the person, since two people can use the sa
 A function with no first line is a fault, since a person could not be offered it. A word with no type takes the type of its default, else a text.
 
 - The window refuses an unknown command with the nearest name. The socket does not, so a model reads it.
-- A command has one name, with no kit in front of it, and the list behind `/` shows the kit beside it, 88. `/git:commit` finds it too, and is needed only when two kits give one name. The kit as a part of each name (45): a program of Python takes no colon, and who searches knows the act and not its kit. An older name goes on as a way to the new one and stands in no list (90; its end at once 30).
+- A command has one name, with no kit in front of it, and the list behind `/` shows the kit beside it, 88. `/git:commit` finds it too, and is needed only when two kits give one name. An older name goes on as a way to the new one and stands in no list (90; its end at once 30).
 
 ## People
 
@@ -39,17 +39,17 @@ A function with no first line is a fault, since a person could not be offered it
 |---|---|---|
 | **The rights of people stand in the index of the home beside the sessions, and who is here in the daemon** | 90 | They act with no sandbox and no model, for each line of each face. A log of the people (45) is a second reader and writer |
 | **Each face reaches the daemon by `join` of `furb-protocol`: at home by the socket, on another machine by `furb link` behind ssh, with the same lines** | 88 | One way to a session, so the start of a daemon, a login and a lost link are written once. Two ways that differ (55) are each mended alone |
-| **ssh lets a person in, and his key runs `furb link` alone, with his name in `FURB_AS`** | 80 | The line in `authorized_keys` has `restrict,command=`, so the machine proves who he is and furb holds no secret. A login of furb (10) is one more thing to keep safe |
+| **ssh lets a person in, and his key runs `furb link` alone, with his name in `FURB_AS`** | 80 | The line in `authorized_keys` has `restrict,command=`, so the machine proves who he is and furb holds no secret. |
 | **For a phone and with no ssh a page at the Tailscale address of the machine draws the window** | 90 | Tailscale says which device began each line, so nobody types a code. The `AGENTS.md` of the kit `fleet` has the rest. The page is for the owner alone: its inside runs on the machine at home with all that he may do there, so a guest gets none |
-| **Four rights in one order: nothing, read, speak, command** | 86 | Each holds those before it, so a person can say what a guest may do in one word. A right for each call (40) is a table that nobody reads |
+| **Four rights in one order: nothing, read, speak, command** | 86 | Each holds those before it, so a person can say what a guest may do in one word. |
 | **An agent takes rights and gives none** | 90 | It does what each speaker asks, so a guest would get more than he has by asking for it. Only a command that a person typed gives a right, so the verb of the kit `invite` stands below the line of what a model reads. The daemon tells them apart by the line: one of an agent is refused, and a program that a person ran in it counts as his (`his` in `crates/furb-daemon/src/core.rs`) |
-| **First programs and a type that calls something need the right to command** | 93 | Both run as they stand, with no model between. To refuse them to everybody (35) takes a power from the owner |
-| **A lost right ends at once what rests on it** | 89 | His windows, his commands, his asks and the questions that wait for him. To let them run out (40) leaves a guest at work who is out |
+| **First programs and a type that calls something need the right to command** | 93 | Both run as they stand, with no model between. |
+| **A lost right ends at once what rests on it** | 89 | His windows, his commands, his asks and the questions that wait for him. |
 | **An agent reads with its next turn that a right was given, changed or ended, and never who opens or closes a window. None of it wakes a model. `What::Allow` tells it nobody yet** | 87 | It speaks to people whose rights decide what it may do for them, and `/allow` goes past its sandbox, so nothing else tells it. To tell nothing (45): it goes on with who is out |
 | **The row of an ask names who asked, and the host writes him into the text that the agent hears** | 88 | An engine of any build takes it, and the model reads no code for it. A sixth word for the engine (0) stopped each agent that an older build began |
 | **The kit `invite` writes the key, and the core knows no `authorized_keys`** | 88 | It gives the right by `allow()` before it writes the line, so a key never opens before its right stands. One of somebody who is out stays there and opens nothing, since the daemon asks for his right at each line |
 | **The daemon itself takes `/allow <name> <may>`** | 90 | It acts also while an agent computes for a minute. Through the sandbox of an agent (40) a lost right waits for the end of its step |
-| **A draft is kept by the daemon for each person, for all his faces, and a line that has no answer by the face that said it** | 88 | One file for each person (40): two windows of one person write over each other. A line that is said again after a cut bears its key, so it counts once |
+| **A draft is kept by the daemon for each person, for all his faces, and a line that has no answer by the face that said it** | 88 | A line that is said again after a cut bears its key, so it counts once |
 | **Whose face says nothing for 35 seconds counts as gone (`HERE`)** | 85 | A machine that sleeps closes no link, so the others would read that its person is here. The keepalive of ssh (50) is a setting of the machine of the owner |
 | **An answer stands in the turn of the agent under the name of who gave it** | 88 | Several people can answer the same question, and what a person said stays through a compaction. A note with his name alone (70) loses his words |
 
@@ -59,12 +59,12 @@ An agent reaches another session by its name, as `ask(str, "..", "kits")` or `sa
 
 | Question | Taken | Weight, and the strongest other |
 |---|---|---|
-| How the session knows that an agent speaks | Each command of an agent has the id of its session in `FURB_SESSION`, and `furb` says it as `by` beside the line | 88. The process above the client (40): each system tells it in another way, and a command can outlive it |
+| How the session knows that an agent speaks | Each command of an agent has the id of its session in `FURB_SESSION`, and `furb` says it as `by` beside the line | 88. |
 | What right such a line has | It is taken only by a link of the owner, and then has the rights of the person for whom that agent works (`person` in `crates/furb-daemon/src/core.rs`). It gives no right, says no yes to what a project brings, and answers no question to people | 90. The right that the name has (0): each name without `@` in front may command, so a guest would by saying `by` |
-| Whether this is a border | No. An agent that takes the variable away speaks as the person, since it runs with his account. It keeps honest work signed | 85. A secret for each agent (30): the same account reads it |
+| Whether this is a border | No. An agent that takes the variable away speaks as the person, since it runs with his account. It keeps honest work signed | 85. |
 | Where the answer goes | To `furb ask`, which waits. What it asks goes to the people of its session | 86. A line back into the other session (55): it is asked while it waits for this very answer |
 | Where the words go that an agent says to the name of another one | There, inside the daemon, from the row of its log that holds them (`others` in `crates/furb-daemon/src/core.rs`). It is told when nobody has that name | 90. Refused with the way that works (60): each asker is shown by that name, and the instructions say to speak to who asked |
-| How a question gets there | Inside the daemon, with the id of the asker and the name of the call as its key, so a start says it again and it counts once. A stop goes the same way and stops it there (`begins` and `holds`) | 88. A job of `furb ask` (40): its stop reaches nobody |
+| How a question gets there | Inside the daemon, with the id of the asker and the name of the call as its key, so a start says it again and it counts once. A stop goes the same way and stops it there (`begins` and `holds`) | 88. |
 | A `by` whose session does not stand in this home | It means nothing, and the person of the link speaks, so a check that an agent starts in a home of its own plays a person | 85 |
 
 ## Whom a message reaches
@@ -74,11 +74,11 @@ The daemon alone decides it, where each line of a person comes in (90). A readin
 | A message begins with | It goes | Weight, and the strongest other |
 |---|---|---|
 | `@` and the name of an agent of this project | To him, with the name | 90. Only when the line names no agent (74) |
-| A name of an agent and a person | To the person | 78. To the person (50): the words wake nobody |
+| A name of an agent and a person | To the person | 78. |
 | The name of an agent that ended | Whole to where he stands, as a name that nobody has | 85. Whole to main (40) |
 | No name | To the session that the line names, in which he stands | 90. The client keeps it and sends it with each word (60): two windows of one person then differ |
 | Two readers, as `@kits @window` | To the first one | 80. To both (45): one key and two receipts. |
-| A file, a word such as `@media`, or a name that nobody has | Whole to where he stands, and the receipt says where | 88. Refused (30): people write such words |
+| A file, a word such as `@media`, or a name that nobody has | Whole to where he stands, and the receipt says where | 88. |
 
 - A line that comes again is looked for by its key in the log of its session alone. An agent that began or ended between would else give it a second reader.
 
@@ -92,8 +92,8 @@ A right to speak is worth the account of the owner, since an agent does what it 
 | Where the name of a session stands | In the index, and beside its past in the log (`Log::name`), so that a log alone brings it back. Its older names stand in `Stand` | One file for all sessions (55): it names what is gone, and does not go to the trash along |
 | What it means to put a session away | `ended` in the index, which a word to it takes away. Its work ends, and who asked it hears so (`What::End`) | 88. To end it first (45): who tidies his list loses work that still runs |
 | Who makes a name | The first one of a folder stays `main`, by which people and agents say it. A further one gets its name from its own agent, by the kit `agents`, as soon as the words of a person name some work. Until then it is called `main2` or the next number, and his first words stand apart in `first` | 88: no request more, and none that a limit stops. `main` stays by 86. |
-| How a folder that moved finds its sessions | The index notes the number of the folder of each project on the disk (`mark` in `crates/furb-daemon/src/site.rs`), and a project whose folder is gone goes on where that number stands now | 82. A file in the folder of the project (45): furb writes nothing there unasked |
-| What a removed session leaves | Nothing: one rename to a name that no start takes for a session, and from there the trash of the system | 92. Copy and delete (35): a kill leaves two halves |
+| How a folder that moved finds its sessions | The index notes the number of the folder of each project on the disk (`mark` in `crates/furb-daemon/src/site.rs`), and a project whose folder is gone goes on where that number stands now | 82. |
+| What a removed session leaves | Nothing: one rename to a name that no start takes for a session, and from there the trash of the system | 92. |
 
 | What happens | What holds |
 |---|---|

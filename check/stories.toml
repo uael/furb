@@ -4722,6 +4722,11 @@ log/30 main 'no end after'
 said Again
 unread no end after
 holds/30 [ $(furb log main | grep -c 'no end after') = 2 ]'''
+left-look = '''core | What a look of a kit gives is heard whole, also when it leaves a process behind that holds its output open
+kit left It leaves
+kit left/look.py import subprocess\\ndef leaves(text):\\n  subprocess.Popen(["sleep", "20"])\\n  return text\\n
+run print(len(await call("look", "left", "leaves", ["y" * 300000])))
+see 300000'''
 
 [finds-again]
 searches = '''client window 2 | /find searches a long talk, shows the place, and comes back to the end

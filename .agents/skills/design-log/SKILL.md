@@ -86,8 +86,7 @@ After a cut the same agent goes on: what the event was for is stopped, and the a
 stands still, and the window says why (85). Refused: to let the programs go at once (60).
 
 An agent knows an entry once a step of it took the event that brings it (95). That step alone ends the delivery of a stop, and it alone gives the
-right to write over a file whose text the event brought. What a write may replace is fixed at the step that made the write. Refused: the
-moment when the daemon puts the event in the queue (10).
+right to write over a file whose text the event brought. What a write may replace is fixed at the step that made the write.
 
 Chance comes from the id of the session, which is drawn at its birth, with the row and the time (92), so a session plays again the same and no
 two sessions draw the same.

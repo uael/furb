@@ -3,9 +3,9 @@
 use crate::{looks::Of, note, pool::held, settings::{Joined, each, secret, text}, site::{Info, Site}, view::cut};
 use furb_machine::{Fault, Result, aside, now, waited};
 use furb_protocol::{Account, Kit, Model};
-use rustix::process::{Pid, Signal, kill_process_group};
+use rustix::{io::ioctl_fionbio, process::{Pid, Signal, kill_process_group}};
 use serde_json::{Value, json};
-use std::{collections::BTreeMap, fs, io::{Read, Write as _}, os::unix::process::CommandExt as _, path::Path, process::{Command, Stdio}, sync::{mpsc::{self, Receiver}}, thread, time::{Duration, Instant}};
+use std::{collections::BTreeMap, fs, io::{ErrorKind, Read, Write as _}, os::{fd::AsFd, unix::process::CommandExt as _}, path::Path, process::{Command, Stdio}, thread, time::{Duration, Instant}};
 
 /// Calls a function of the `look.py` in a folder. What this prints itself goes before the last line, so it does no harm.
 const LOOK: &str = "import json, os, sys; folder, name, words, cwd = json.load(sys.stdin); os.path.isdir(cwd) and os.chdir(cwd); sys.path.insert(0, folder); import look; print('\\n' + json.dumps(getattr(look, name)(*words)))";
@@ -61,36 +61,46 @@ fn late(most: Duration) -> Fault { Fault(format!("it had no end after {} seconds
 /// The same, and nothing past its time: all that it began ends with it.
 fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<String>> {
   let mut child = program.stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn()?;
-  let (gives, out, err) = (child.stdin.take(), child.stdout.take().map(reads), child.stderr.take().map(reads));
-  if let Some(mut gives) = gives {
-    // One that ends before it read all of it says by its end what is wrong.
-    let _whole = gives.write_all(stdin.as_bytes());
+  let (mut gives, mut takes, mut told, mut left) = (child.stdin.take(), (child.stdout.take(), child.stderr.take()), (Vec::new(), Vec::new()), stdin.as_bytes());
+  for pipe in [gives.as_ref().map(AsFd::as_fd), takes.0.as_ref().map(AsFd::as_fd), takes.1.as_ref().map(AsFd::as_fd)].into_iter().flatten() {
+    ioctl_fionbio(pipe, true)?;
   }
   let begun = Instant::now();
   let end = loop {
-    match child.try_wait()? {
+    // One that ends before it read all of it says by its end what is wrong.
+    while let Some(pipe) = &mut gives {
+      match pipe.write(left) {
+        Ok(wrote) if wrote < left.len() => left = left.get(wrote..).unwrap_or_default(),
+        Err(why) if why.kind() == ErrorKind::WouldBlock => break,
+        _ => gives = None,
+      }
+    }
+    // Asked before the read: behind its end the pipes hold all that it wrote, and a process that it left behind can hold them open for ever.
+    let end = child.try_wait()?;
+    let more = [drains(&mut takes.0, &mut told.0), drains(&mut takes.1, &mut told.1)].contains(&true);
+    match end {
       Some(end) => break end,
       None if begun.elapsed() > most => {
         let _gone = kill_process_group(Pid::from_child(&child), Signal::KILL);
         aside("waits", move || drop(child.wait()), |_| ()); // in a disk that is away it dies only once that answers
         return Ok(None);
       }
+      None if more => {}
       None => thread::sleep(Duration::from_millis(3)),
     }
   };
-  // A process that it left behind can hold its output open for ever.
-  let text = |stream: Option<Receiver<String>>| stream.and_then(|one| one.recv_timeout(Duration::from_secs(1)).ok()).unwrap_or_default();
-  if end.success() { Ok(Some(text(out))) } else { Err(Fault(reason(&text(err)))) }
+  let text = |all: &[u8]| String::from_utf8_lossy(all).into_owned();
+  if end.success() { Ok(Some(text(&told.0))) } else { Err(Fault(reason(&text(&told.1)))) }
 }
 
-fn reads(mut stream: impl Read + Send + 'static) -> Receiver<String> {
-  let (gives, takes) = mpsc::channel();
-  aside("reads", move || {
-    let mut all = Vec::new();
-    drop(stream.read_to_end(&mut all));
-    drop(gives.send(String::from_utf8_lossy(&all).into_owned()));
-  }, |_| ());
-  takes
+/// Takes what stands in a pipe now, at most more than one can hold, and says whether there was any.
+fn drains(pipe: &mut Option<impl Read>, all: &mut Vec<u8>) -> bool {
+  let was = all.len();
+  if let Some(pipe) = pipe {
+    // Its error says that nothing more stands there yet.
+    let _empty = pipe.take(1 << 20).read_to_end(all);
+  }
+  all.len() > was
 }
 
 /// Why a program of Python failed: the words that it left with, or its error and the line of the kit where it rose.

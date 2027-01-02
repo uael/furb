@@ -22,7 +22,7 @@ Write the kills down as a table before the code: after each step, what stands, a
 - The number of a group can go to a stranger once its leader is reaped and none of it lives. So signal before you reap, and signal a number out of a file only when the birth beside it is that of the process with this number now. A lock proves less: a new holder has it before it writes its own number.
 - A `Child` that nobody waits for stays as a zombie until its parent ends. So a thread owns it and waits from its start: take its `id` first.
 - What a command writes goes to a file. A full pipe stops the child, one that a grandchild holds stays open after the child, and none outlives the daemon.
-- When pipes it must be, read both at once. Who stops at a bound on one ends the group first, or a child that is stuck at it keeps the other open. On a Mac a program that another thread begins at that moment holds them too, 11 times in 400. So the end of the process is the end, and no end of a file, as in `far` of `furb-protocol`.
+- When pipes it must be, read both at once. Who stops at a bound on one ends the group first, or a child that is stuck at it keeps the other open. On a Mac a program that another thread begins at that moment holds them too, 11 times in 400. So the end of the process is the end, and no end of a file: read behind it, without blocking, what the pipe still holds, as `ends` in `kits.rs`.
 
 ## 3. Locks
 
