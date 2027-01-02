@@ -221,7 +221,7 @@ def clears(at):
   if os.path.exists(at): subprocess.run(f"hdiutil detach -force {at}/h2 || sudo -n umount {at}/h2; chmod -R u+w {at}; rm -rf {at}", shell=True, capture_output=True)  # a play had shut a folder or made a disk
 
 class World:
-  wary, failed = True, ""  # a command, and what it wrote
+  wary, failed, was = True, "", ""  # a command and what it wrote, and the page before he typed
   def __init__(self, way="", kits=()):
     self.at = pathlib.Path(door.folder(tempfile.gettempdir() + "/"))
     self.home, self.folder, self.model = self.at / "h", self.at / "p", self.at / "m"
@@ -346,6 +346,7 @@ class World:
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
     verb, _, seconds = verb.partition("/")
+    was, self.was = self.was, ""
     if self.failed and verb not in ("see", "once", "gone", "state"): raise Red(f"this failed, and no step reads it: {self.failed}")
     self.failed = ""
     if verb in ("see", "gone", "state"): rest = " ".join(rest.split())  # as the text in which it is sought
@@ -364,14 +365,14 @@ class World:
         self.windows.append(self.face)
         time.sleep(min(seconds, 1))  # as a person looks first
       case "window": self.face = self.windows[int(rest) - 1]
-      case "type": self.windows[-1:] and self.face.put(rest)
+      case "type":
+        if self.windows: self.was = self.face.text(); self.face.put(rest)
       case "quick":  # one letter alone also waits for the machine, and all of them only for furb
         took = []
         for n, letter in enumerate(rest, 1): self.step(f"gone/0 {rest[:n]}"); took.append(-time.monotonic()); self.step(f"type {letter}"); self.step(f"see {rest[:n]}"); took[-1] += time.monotonic()
         if min(took) > seconds * self.pace: raise Red(f"no letter of {rest} shows within {seconds} s, but after {' '.join(f'{one:.2f}' for one in took)}")
       case "send":
-        was = self.face.text(); self.step(f"type {rest}"); self.until(lambda: self.face.text() != was, seconds, f"nothing shows what he types: {rest}")  # what stands there before the enter must not hang on a moment
-        time.sleep(0.06); self.step("key enter")  # in one read with the words it is no key
+        self.step(f"type {rest}"); self.step(f"key/{seconds} enter")
       case "begin": self.step(f"do {json.dumps({'do': 'begin', 'folder': str(self.folder), 'name': rest})}")
       case "in" | "set":
         name, _, rest = rest.partition(": " if verb == "in" else " ")
@@ -379,6 +380,7 @@ class World:
         self.step("do " + json.dumps({"do": what, "in": name, {"say": "text", "run": "code"}[what]: text.replace("\\n", "\n")} if verb == "in" else {"do": verb, "name": name, "value": json.loads(rest), "place": "person"}))
       case "paste": self.face.put("\x1b[200~" + rest.replace("\\n", "\n") + "\x1b[201~")
       case "key":
+        if was and rest[:5] == "enter": self.until(lambda: self.face.text() != was, seconds, "nothing shows what he types"); time.sleep(0.06)  # in one read with the words it is no key
         for name in rest.split(): self.face.key(name)
       case "press" | "menu" | "drag" | "point":
         far, rest = re.match(r"(?:([+-]\d+) )?(.*)", rest).groups()
