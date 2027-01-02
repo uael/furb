@@ -53,5 +53,5 @@ Agents, and every command they run, write only to the project folder and a few c
 
 - furb is young, and so far it has been used with ChatGPT, OpenRouter and Claude Code. API keys from Anthropic, OpenAI, Azure and Bedrock are untested against the real services. If you use one, please [say how it went](https://github.com/uael/furb/issues).
 - A Claude subscription works through [a kit](https://github.com/uael/furb-claude-cli) that Anthropic hasn't approved. [Read this first](https://github.com/uael/furb#claude).
-- `pip install furb` and `npm install @uael/furb` still get you an older program of the same name.
+- `pip install furb` and `npm install @uael/furb` don't install this program. Use the line at the top of this page.
 - If furb doesn't start, try `furb repair`. It says what's wrong and fixes what it can.
