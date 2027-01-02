@@ -434,9 +434,7 @@ class World:
       case "see": self.until(lambda: rest in shows(), seconds, lambda: f"it never shows: {rest}{folded(rest, self.face.text())}")
       case "gone": self.until(lambda: rest not in " ".join(self.face.now().split()), seconds, f"it still shows: {rest}")
       case "once":
-        self.until(lambda: rest in shows(), seconds, f"it never shows: {rest}")
-        time.sleep(0.5)
-        if (n := self.face.once(rest)) != 1: raise Red(f"it shows {n} times: {rest}")
+        for seconds in seconds, 0: self.until(lambda: self.face.once(rest) == 1, seconds, lambda: f"it shows {self.face.once(rest)} times: {rest}"); time.sleep(0.5)  # an act can take the other away late
       case "still":
         self.face.went, self.face.watch = [], rest
         time.sleep(seconds)
