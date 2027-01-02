@@ -24,9 +24,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 **Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the rest.
 
-The parser of the interpreter alone says that a statement is complete (95).
-
-A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92). Once a reply is whole, its turn never changes: its provider holds it in the cache.
+Before a line that is no Python all that is whole runs, and no half of a block (92). Once a reply is whole, its turn never changes: its provider holds it in the cache.
 
 ## How an agent begins
 
@@ -46,6 +44,6 @@ Once no program runs, the agent begins anew in a new memory, with its open calls
 | Question | What the engine does | The other way |
 |---|---|---|
 | A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. | Always beside (80): two seconds of thought are paid twice. Always anew (40): long thoughts are lost |
-| Replies that do nothing | `stuck()` of the kernel, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
+| Replies that do nothing | `stuck()` of the kernel, 90 | Each with nothing new a whole (30) ended one that tried other numbers |
 
 The name `answer_type` is a ruling. A session keeps the engine that wrote its log until its next compact.

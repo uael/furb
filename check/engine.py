@@ -413,7 +413,7 @@ def _():
   assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past()
 also("A kit that shows nothing leaves no empty row", "if face(name): tell", "tell")
 
-@law("What a person typed is a command until it goes, in the place of one of a kit, also in the next heap", "if loop.own != own(): share()", "")
+@law("What a person typed is a command until it goes, in the place of one of a kit, also in the next heap. What the agent described is one too, in the place of none", "if loop.own != own(): share()", "")
 def _():
   w, _ = start("x = 1\n")
   told = lambda: [call[2] for one in w.log if one for call in json.loads(one[1])["calls"] if call[0] == "commands"][-1]
@@ -427,10 +427,15 @@ def _():
   assert [*told()[""]] == ["goal2", "page"], told()
   w.step("run", "# @ada\ndel goal2, page")
   assert told()[""] == {} and "page" in told()["web"]
+  w.say("Go on")
+  w.reply("def mends(what): 'Mend it.'\ndef page(): 'His.'\ndef bare(): pass\n")
+  assert told()[""] == {"mends": [["what"], "Mend it."]} and "page" in told()["web"]
 also("A kit keeps no command of a name that he typed", " if not (name and k in loop.own)}", "}")
 also("His own function runs, and not the verb of its name", "Sure(loop.own)", "Sure()")
 also("A type that nobody bound yet stands as he wrote it", ", annotation_format=3", "")
 also("None begins with _", 'if k[0] != "_" and type(f)', 'if type(f)')
+also("The agent takes the name of no verb", " and k not in verbs and \"rep\"", " and \"rep\"")
+also("What the agent did not document is no command", "f.__doc__ and k not in verbs", "k not in verbs")
 also("A default that cannot be written is none", "p if p.default is p.empty else p.replace(default=None)", "p")
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")

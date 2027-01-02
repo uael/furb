@@ -5139,7 +5139,7 @@ gone Say how it sounds
 see $tone
 send Hello
 see heard: $tone Hello'''
-typed-in = '''engine window | A function that he types is a command at once, with its words, also behind a cut and a restart, until he deletes it. One with the name of another command takes its place
+typed-in = '''engine window | A function that he types is a command at once, with its words, also behind a cut and a restart, until he deletes it. One with the name of another command takes its place. So is one that the agent described
 open
 key ctrl+y
 send async def goal2(goal: str): "Reach a goal"; print("so it is", goal)
@@ -5166,7 +5166,12 @@ window 1
 see No match for /goal2
 key ctrl+u
 type /away
-see /away Work on without asking'''
+see /away Work on without asking
+key ctrl+u
+model def greets(who): "Greet somebody"; print("dear", who)
+go
+type /gree
+see /greets Greet somebody'''
 values = '''client window 2 | Behind a command stand the values that fit there now, those at work first
 model await bash("sleep 66.4")
 go

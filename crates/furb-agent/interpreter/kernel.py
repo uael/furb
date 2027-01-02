@@ -40,8 +40,7 @@ class Sure(set):  # the names of a program by hand: what people bound, the verbs
 
 def pack(): return None, None  # until the host brings crosses.py
 def unpack(): return share() or []
-def literal(v):  # the check of a provider calls it with no furb, so it reads nothing of one
-  """A value as Python writes it, a text of some lines in three quotes."""
+def literal(v):  # A value as Python writes it, a text of some lines in three quotes. The check of a provider calls it with no furb, so it reads nothing of one
   if not isinstance(v, str): return repr(v)
   text = str(v)
   if repr(text)[1:-1] == text: return repr(text)
@@ -83,11 +82,10 @@ def share():  # Where Python looks for a name that nobody binds.
     verbs.update(kit)
   furb.call = verbs["call"]
   loop.own = own()
-  send("commands", {name: {k: [[str(p if p.default is p.empty else p.replace(default=None)) for p in inspect.signature(kit[k], annotation_format=3).parameters.values()], about] for k, about in kit.get("COMMANDS", {}).items() if not (name and k in loop.own)} for name, kit in ({"": loop.own} | furb.kits).items()})
+  send("commands", {name: {k: [[str(p if p.default is p.empty else p.replace(default=None)) for p in inspect.signature(kit[k], annotation_format=3).parameters.values()], about or (kit[k].__doc__ or "").strip().split("\n")[0]] for k, about in (kit.get("COMMANDS", {}) if name else dict.fromkeys(kit)).items() if not (name and k in loop.own)} for name, kit in ({"": loop.own} | furb.kits).items()})
 
-def own():  # What a person typed, as a kit of its own.
-  those = {k: f for k, f in names.items() if k[0] != "_" and type(f) is types.FunctionType and f.__code__.co_filename.startswith("run")}
-  return those | {"COMMANDS": {k: (f.__doc__ or "").strip().split("\n")[0] for k, f in those.items()}}
+def own():  # What a person typed and the agent documented, as a kit of its own.
+  return {k: f for k, f in names.items() if k[0] != "_" and type(f) is types.FunctionType and f.__code__.co_filename[:3] in ("run", f.__doc__ and k not in verbs and "rep")}
 
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
 
