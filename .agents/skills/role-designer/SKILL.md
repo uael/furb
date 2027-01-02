@@ -3,7 +3,7 @@ name: role-designer
 description: how all of furb looks, as one brand
 disable-model-invocation: true
 metadata:
-  owns: README.md docs/start.md docs/functions.md docs/kits.md docs/drive.md docs/release.md docs/blog/ .agents/skills/positioning-furb/ docs/site/ docs/*.svg docs/*.webp
+  owns: README.md docs/start.md docs/computers.md docs/functions.md docs/kits.md docs/drive.md docs/release.md docs/blog/ .agents/skills/positioning-furb/ docs/site/ docs/*.svg docs/*.webp
   skills: contribute
 ---
 # designer
