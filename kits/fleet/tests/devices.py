@@ -154,12 +154,6 @@ class Desk(World):
     """Whether another computer of his gets in."""
     with contextlib.suppress(OSError, http.client.HTTPException): return self.asks_("/now", node=MINI) == 200
   def dies(self, how="-9"): subprocess.run(["pkill", how, "-f", f"{self.home}/remote/kit/door.py"])
-  def falls(self):
-    """The door dies, and what begins it again brings the phone back to where it was."""
-    was = self.page.evaluate("id")
-    self.dies()
-    self.until(lambda: self.page.evaluate("id") != was, 60, "no new door comes")  # where no launchd is, a view of furb begins it after 20 s
-    self.sees("One.")
   def evidence(self):
     at, all_ = self.home / "remote", []
     for way in lambda: self.face.text(), self.shown, (at / "open").read_text, (at / "faults").read_text, lambda: "\n".join(self.left(str(self.home))), lambda: "\n".join(self.logs()):
@@ -204,7 +198,10 @@ def follows(w):
   newer(w, "one", "remote", "look.py", '("fleet", "remote")', '("remote",)')  # one from before its new name knows no other
   newer(w, "two")
   shutil.rmtree(w.at / "one")
-  w.falls()
+  was = w.page.evaluate("id")
+  w.dies()
+  w.until(lambda: w.page.evaluate("id") != was, 60, "no new door comes")  # where no launchd is, a view of furb begins it after 20 s
+  w.sees("One.")
   w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / "two/kits/fleet").resolve(), 10, "the door stays at its older name")
   w.kill("window")
   shutil.rmtree(w.at / "two"); (w.at / "now").unlink()
@@ -259,7 +256,7 @@ def comes(w):
   w.sees("image-1.png")
   w.types("From the phone\r")
   w.sees("Heard.")
-  w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone", "see pixel", "see open now")
+  w.steps("holds cat ../m/ask*.json | grep -qE 'n.image [0-9a-f]{64}'", "read From the phone")
   w.page.evaluate("open = () => null")  # as a browser that lets no window open
   w.taps(*w.finds("example.com"))
   assert w.page.wait_for_selector("#link:not([hidden])").get_attribute("href") == "https://example.com/x"
@@ -424,11 +421,11 @@ def stays(w):
 def ends(w):
   """One press removes a device with what it had open, which reads why, and one more press lets it in again"""
   w.pairs()
-  w.steps("see pixel", "see open now", "key enter")
+  w.steps("see open now", "press pixel")
   w.page.get_by_text("This device was removed on box").wait_for()
   w.steps("see pixel", "see removed")
   w.until(lambda: not w.kept("open")["here"], 5, "its window is open")
-  w.step("key enter")
+  w.step("press pixel")
   w.comes(lambda: w.page.locator("#lost").is_hidden(), "it does not come back")
   w.sees("One.")
   w.steps("key esc", "type /fleet off", "key enter", "see turn it on")
@@ -592,7 +589,7 @@ def desk(w):
 def lacks(w):
   """What Tailscale or this machine still wants stands there with the press that does it, and the way in opens by itself once he did that"""
   own, on, bin_ = w.at / "tailscale", w.home / "remote/on", w.home / "remote/bin"
-  def has(old, new): own.write_text(TAILSCALE.replace(old, new)); own.chmod(0o755)
+  def has(old, new): own.write_text(TAILSCALE.replace(old, new))
   own.unlink()  # play() lets its door look here alone, never for the Tailscale of who plays
   (ways := w.home / "ways").mkdir(exist_ok=True); (ways / "mini").touch()
   w.dies()
@@ -628,7 +625,7 @@ def lacks(w):
 def app(w):
   """An app gets the parts of furb, and a file that furb opened but no other one. A cut line and a lost answer cost it nothing, and one that lost all gets it anew"""
   parts, held, n = {}, {"at": 0}, 0
-  def asks(*of): return w.gets(*of)
+  asks = w.gets
   def says(*event):
     nonlocal n
     n += 1
@@ -884,10 +881,13 @@ def settings(w):
 @law('if "seen" in m', "if m", "window.py")
 @law('(now.get("Peer") or {}).values() if label', 'now["Peer"].values() if label', "way.py")
 @law('{"computer": kept', '{"no": kept', "look.py")
+@law('("[!.]*") if (WAYS / at.name).exists()]', '("[!.]*") if 0]', "look.py")
+@law('state("onboard").more != asked()', "0", "window.py")
 @law("if door.line else", "if 0 else", "look.py")
 def fleet(w):
   """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   with beside(w) as (home, env, runs, network, sees, door, last):
+    w.steps("key esc", "send /onboard", "see/20 Start working", "press Fleet", "see/20 While mini answers", "see this computer", "press Show a code", "see/10 Hide the code", "gone/10 this computer", "key esc", "see/10 1 other device connected", "press Fleet", "see/20 this computer", "key esc", "key esc")  # he sees both at work before he goes on
     asks = lambda: subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
     got = asks()
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")

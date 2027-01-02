@@ -131,9 +131,10 @@ def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
   adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
   return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
+def joined(s): return len([one for one in s.get("devices", ()) if not one.get("removed")]) + len(s.get("computers", ()))
 def fleet_(v, by):
   s = look("fleet", "stands", every=2) or {"on": True}
-  return "" if s["on"] or s.get("needs") else "Do you want your sessions on your phone and your other computers too?", [goes_on(then_() if s["on"] else "Not now", "Open this anytime with /fleet.")]
+  return "", [goes_on(then_() + " without another device" * (not joined(s)) if s["on"] else "Not now", "".join(f"While {name} answers, its sessions stand beside yours. /new @{name} starts one there. " for name in s.get("computers", ())[:1]) + "Open this anytime with /fleet.")]
 def import_(v, by): return "Found on this machine, from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config
 @on("says")
@@ -160,7 +161,7 @@ def leads(below, v, those):
     so = each.name, each.does[0][1], str(each.left[1:2])
     if not stood or stood[0] != v.at: v.stood = so
     elif stood != so: each.does = [("enter", then_()[0].lower() + then_()[1:], passes), *each.does[1:]]
-  return [*rows, *[i for i in those if i.name not in first] * (not steps.none if steps.step == "accounts" else steps.more or steps.step != "settings")]
+  return [*rows, *[i for i in those if i.name not in first] * (not steps.none if steps.step == "accounts" else steps.step != "settings" or steps.more)]
 @draws("standing")
 def standing(below):
   """The way on, behind a question of a kit and once a step left a row in the talk, which ends the first page, until his first word."""
@@ -178,7 +179,7 @@ def holds(step):
       return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
     case "fleet":
       s = look("fleet", "stands", every=2) or {}
-      return [((many(len(s["devices"]), "device") if s["devices"] else "on, none connected yet") if s.get("on") else "off", "dim")]
+      return [((f"{many(n, 'other device')} connected" if (n := joined(s)) else "on, none connected yet") if s.get("on") else "off", "dim")]
     case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
     case _:
       left, had = left_over(), [p[0] for i in elsewhere() for p in i.right]

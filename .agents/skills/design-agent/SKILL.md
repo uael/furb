@@ -4,10 +4,6 @@ description: Use before you change or judge crates/furb-agent/text/engine.py, th
 ---
 # Decisions: how an agent runs
 
-## Who speaks next
-
-An agent has one talk, and an ask is an item in it that is owed. After each event `ask_model()` alone decides whether the talk is due, its program runs, or it waits on named calls or a person.
-
 ## How an agent runs
 
 One loop runs all of an agent, one piece at a time, so between two awaits no other program changes a name.
@@ -16,7 +12,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 |---|---|---|
 | A reply | It is a program with a task of its own. It can wait for hours while later replies run beside it | 90. One program at a time (45): the model could answer nobody while it waits |
 | Work in the background | A call starts when it is made. When no program awaits it, its end is told once, as soon as the program that began it runs no more | 80. Told at once (58): a reply is paid for a result that the program was about to await |
-| Who is asked | The agent, and not one of its asks: one turn reads all that is new, and names what it owes, whether a person waits for a word, and what runs. News of the work whose program still runs waits for its end. Other news waits for the newest program too, while each statement of it takes under 20 s, so that one reply reads both. A person, a question of the agent to himself and a held call wait for nobody. What a kit must do before the next reply holds it by a name in `running`, such as `first memory` | 90, and 20 s 78 against 10 (74). A turn for each ask (45): a helper was read where nobody acted on it |
+| Who is asked, by `ask_model()` alone | The agent, and not one of its asks: one turn reads all that is new, and names what it owes, whether a person waits for a word, and what runs. News of the work whose program still runs waits for its end. Other news waits for the newest program too, while each statement of it takes under 20 s, so that one reply reads both. A person, a question of the agent to himself and a held call wait for nobody. What a kit must do before the next reply holds it by a name in `running`, such as `first memory` | 90, and 20 s 78 against 10 (74). A turn for each ask (45): a helper was read where nobody acted on it |
 | An answer of an ask | It ends no work. What still runs goes on, and the talk hears its end | 86. It ends what was started (40): work that was given away dies |
 | A fault of a hook that comes at each event | It is told once, while it stands in the past | 90. Each time (0) |
 | Words of a person that wait while the agent owes an ask | The turn says `a person a say()`, and a `say()` of the reply that read them answers all of them | 88. The turn names none (45): Haiku lost a question in 9 of 14 runs |
@@ -74,6 +70,5 @@ A session keeps the engine that wrote its log until its next compact. Old names 
 
 ## What proved false
 
-- **A mark in the middle tells that a text was cut.** An agent went past it. So the head says it, and a text made by hand does not replace such a file.
 - **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has none either asks further up (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there.
 - **A turn with nothing new is a reply for nothing.** But 328 of 527 did work on what another turn had brought, so to hold them all back is a standstill. Nor may `pass` of one ask wait for any program of another: two that ask each other then wait for ever.

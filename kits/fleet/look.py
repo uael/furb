@@ -157,7 +157,7 @@ def stands():
   lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
   for key, why in way.get("apart", {}).items(): lacks += ["", f"**{key}** of your other computers does not hold here: {why}"]
   if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
-  return {"on": True, **way, **({"qr": qr(way["url"])} if way.get("url") else needs()), "devices": devices, "lacks": lacks}
+  return {"on": True, **way, **({"qr": qr(way["url"])} if way.get("url") else needs()), "devices": devices, "computers": [at.name for at in (KEPT / "machines").glob("[!.]*") if (WAYS / at.name).exists()], "lacks": lacks}
 
 # His computers: Tailscale names them, so each finds the others by itself. `machines/NAME` holds where furb answered there, and `ways/NAME` is what `furb --at NAME` runs.
 
@@ -166,7 +166,7 @@ def fleet():
   """Each other computer of his, with its sessions and what it has free, or with why it says nothing."""
   now = status() if kept("on") else {}
   if now.get("BackendState") != "Running":
-    why = "Tailscale is not connected on this computer" if kept("on") else "Fleet is off on this computer"
+    why = "Tailscale is not connected on this computer" if kept("on") else "out of reach while Fleet is off on this computer"
     return [{"machine": at.name, "id": one["id"], "known": True, "removed": False, "sessions": [], "why": why} for at in sorted((KEPT / "machines").glob("[!.]*")) if (one := kept(f"machines/{at.name}")).get("id") and (WAYS / at.name).exists()]
   those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux") and not one.get("Tags")]
   with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those), key=lambda one: one["machine"])

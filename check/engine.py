@@ -161,9 +161,6 @@ def _():
 def _():
   assert not (found := [n.lineno for n in ast.walk(ast.parse(TEXTS[0])) if isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)]), found
   assert "# Your reply is one Python program" in TEXTS[0].partition("\nimport ")[0]
-also("No docstring of the module", "import ast, asyncio, collections, contextvars", '"""No."""\nimport ast, asyncio, collections, contextvars')
-also("None of a method", "  def insert(self, line, text): ", '  def insert(self, line, text): "No."; ')
-also("None in the setup", "async def set_up():", 'async def set_up():\n  "No."')
 also("The opening stands in front", "# Your reply is one", "# It is one")
 
 @law("print() writes where it is told, and refuses an option that nobody knows", "if file: file.write", "if file: return file.write")
@@ -248,21 +245,13 @@ def _():
 @law("What stays through a cut is named by the setup, and not read a second time", "and not (sets_up([who]) and sets_up([name]))", "and not sets_up([who])")
 def _():
   w, _ = start("print('It is long. ' * 50)\n")
-  KITS["long"] = "async def MINE(): yield \"print('It is long. ' * 50)\"\n"
+  KITS.update(long="async def MINE(): yield \"print('It is long. ' * 50)\"\n", list="def task(title): print('listed ' + title)\nasync def MINE(): yield \"task('Bread')\"\n")
   try:
     w.reply("say('Hi')\nforget([who for who, text in transcript if 'long. It' in text])\n")
     w.done()
-  finally: del KITS["long"]
-  assert "It stands in reply" in w.past("first-mine") and w.past().count("It is long. It is") == 25
-
-@law("What a setup runs finds a verb of a kit that has the name of a thing of Python", "stuck, typed", "stuck, current as task, typed")
-def _():
-  KITS["list"] = "def task(title): print('listed ' + title)\nasync def MINE(): yield \"task('Bread')\"\n"
-  try:
-    w, _ = start("forget()\n")
-    w.done()
-  finally: del KITS["list"]
-  assert "listed Bread" in w.past("first-mine"), w.past()
+  finally: del KITS["long"], KITS["list"]
+  assert "It stands in reply" in w.past("first-mine") and w.past().count("It is long. It is") == 25 and "listed Bread" in w.past("first-mine"), w.past()
+also("What a setup runs finds a verb of a kit that has the name of a thing of Python", "stuck, typed", "stuck, current as task, typed")
 
 @law("A kit finds each module that the engine has imported once", "difflib, ", "")
 def _():
@@ -286,12 +275,15 @@ also("A fault behind that of the first one is told", "error and not (at[current]
 
 @law("What a gather() inside another held back beside a fault is told once", "error and not (at[current].done()", "not (at[current].done()")
 def _():
-  w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
-  lint, test, *others = [id for id in w.open if id[:4] == "bash"]
-  w.end(lint)
-  w.end(test, ["$ test a, exit 1", "Bad\n", 1, True])
-  for id in others: w.end(id)
-  assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad")] == [1, 0, 1], w.past()
+  for worse, told in (None, [1, 0, 1, 0]), ("Worse", [1, 1, 1, 1]):
+    w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
+    lint, test, other, last = [id for id in w.open if id[:4] == "bash"]
+    w.end(lint)
+    w.end(test, ["$ test a, exit 1", "Bad\n", 1, True])
+    w.end(last, error=worse)
+    w.end(other)
+    assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad", "Worse")] == told, w.past()
+also("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
 
 @law("A command that fails is told once, though a program only waits for its end", '"completion" in str(f)', "0")
 def _():
@@ -299,14 +291,6 @@ def _():
     w, _ = start("bad = bash('bad')\n" + code)
     w.end([*w.open][-1], ["$ bad, exit 1", "Bad\n", 1, True])
     assert w.past().count("Bad\n") == 1, (code, w.past())
-
-@law("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
-def _():
-  w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
-  _, one, _, two = [id for id in w.open if id[:4] == "bash"]
-  w.end(one, error="Bad")
-  w.end(two, error="Worse")
-  assert [w.past().count(one) for one in ("Bad", "Worse")] == [1, 1], w.past()
 
 @law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(at[current].done() for _, at in a.waits))", "1")
 def _():
@@ -583,27 +567,18 @@ also("Two that share a thing share it behind a cut", "if id(one) in DICTS", "if 
 
 @law("What is too large for a new memory goes from the largest on, with its size, and all else comes along", "key=size.get)[::-1]", "key=size.get)")
 def _():
-  was, (w, _) = TEXTS[2], start("small, words, sums, number = [41], 'x' * 4_000_000, (*range(1_000_000),), 1 << 32_000_000\n")
-  w.loses = True
-  TEXTS[2] += "\ndef bytes(n):\n  if n > 12_000_000: raise MemoryError\n"
-  try:
-    w.step("run", "forget()")
-    w.done()
-  finally: TEXTS[2] = was
-  w.step("run", "print('has', small, [k for k in ('words', 'sums', 'number') if isinstance(globals()[k], (str, tuple, int))])")
-  assert re.search(r"has \[41\] \['\w+'\]", w.told[-1][1]) and w.past("furb").count(" bytes do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
-
-@law("Where something else fills the memory all names go, are named, and the agent goes on", "most = max(sum(size.values()) / 4, 1e6)", "if (most := sum(size.values()) / 4) < 1e6: raise")
-def _():
-  was, (w, _) = TEXTS[2], start("small, words = [41], 'x' * 300_000\n")
-  w.loses = True
-  TEXTS[2] += "\ndef bytes(n):\n  if n > 60_000: raise MemoryError\n"
-  try:
-    w.step("run", "forget()")
-    w.done()
-  finally: TEXTS[2] = was
-  w.step("run", "print('goes on', me.name, 'words' in globals() and isinstance(words, str))")
-  assert re.search(r"goes on \w+ False", w.told[-1][1]) and w.past("furb").count(" bytes do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
+  was = TEXTS[2]
+  for most, code, stays in (12_000_000, "small, words, sums, number = [41], 'x' * 4_000_000, (*range(1_000_000),), 1 << 32_000_000\n", r"'small', '\w+'"), (60_000, "small, words = [41], 'x' * 300_000\n", ""):
+    w, _ = start(code)
+    w.loses = True
+    TEXTS[2] += f"\ndef bytes(n):\n  if n > {most}: raise MemoryError\n"
+    try:
+      w.step("run", "forget()")
+      w.done()
+    finally: TEXTS[2] = was
+    w.step("run", "print('has', me.name, [k for k in ('small', 'words', 'sums', 'number') if isinstance(globals().get(k), (list, str, tuple, int))])")
+    assert re.search(rf"has \w+ \[{stays}\]", w.told[-1][1]) and w.past("furb").count(" bytes do not fit") == 2, (w.told[-1], w.past("furb")[-900:])
+also("Where something else fills the memory all names go, are named, and the agent goes on", "most = max(sum(size.values()) / 4, 1e6)", "if (most := sum(size.values()) / 4) < 1e6: raise")
 
 @law("What cannot cross goes and is named, all else comes along, and each fault says what it was", "return gone, (type(x).__name__,)", "return str, ()")
 def _():

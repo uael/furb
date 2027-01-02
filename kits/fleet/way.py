@@ -2,7 +2,7 @@
 """The way to another machine of his, in the place of ssh: `furb --at NAME` runs it as $FURB_HOME/ways/NAME, a link that look.py lays there. It speaks with `furb link` behind the door of Fleet on that machine, asks nothing, and ends with 255 and why."""
 import http.client, json, os, pathlib, secrets, shutil, socket, ssl, subprocess, sys, threading, urllib.parse
 
-OLD, OFF = "its furb is too old. Type /update there", "Fleet is off there, or furb is not on it. Open furb on that machine and type /fleet"
+OLD, OFF = "its furb is too old. Type /update there", "Fleet is off there. Open furb on it and type /fleet"
 over = threading.Event()  # he said his last word, as git does before it has read the answer
 NOBODY = ConnectionRefusedError, ConnectionResetError, ssl.SSLEOFError  # the last two by `tailscale nc`
 GONE = ConnectionError, ssl.SSLEOFError, http.client.CannotSendRequest, http.client.NotConnected

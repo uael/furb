@@ -4,12 +4,7 @@ description: Use before you change or judge how an agent of furb reads, shows or
 ---
 # Decisions: how an agent reads and writes files
 
-| Option | Weight | Why |
-|---|---|---|
-| **`Text` with its shows in the core** | 95 | The program holds the whole file, and the model reads the lines that it asked for. Each agent has it from its first line. |
-| The same in a kit | 55 | An agent without that kit reads whole files again. |
-| `print` of a file and `edit(path, pairs)` | 40 | Each look costs the whole file, and no change by lines is possible. |
-
+- `Text` and its shows stand in the core (95; in a kit 55, `print` of a file and `edit(path, pairs)` 40): the program holds the whole file, and the model reads the lines that it asked for.
 - A show is a function from the lines to their numbers, so a model writes its own, and `bash(command, show=...)` takes the same ones.
 - `write(text)` shows what changed since the read, and leaves out each line that the program spells or that stood there before (88): that echo was up to 9 % of all that an agent read. Over 4,000 characters only its two ends come: its first 50 lines (60) cost the same, and one packed line has no end.
 - It carries the text that it was made from, and is refused when the file holds another one that differs at the same lines, which the fault then shows with their numbers. A file that is gone is made anew. When the file changed at other lines alone, the change goes onto it as it stands, and the agent reads so (88). Refused at each change (45). A look at a part of a file gives no right to write it.
@@ -18,15 +13,11 @@ description: Use before you change or judge how an agent of furb reads, shows or
 - What `await bash(..)` alone wrote is told although nothing printed it, up to the one bound below (88).
 - Of a failed command both ends come, 12,000 characters in all, and its last line names the file that holds all, since a second cut keeps the ends (82). At 4,000 (60) new sessions asked for the same lines again, and a red test whole (50) cost 11,000 tokens, read again by each later request.
 - `x.show(how)` gives the text, whoever asks (88). A reminder in its place behind a read that showed (0) went into briefs and files.
-- What `gather()` holds back beside a fault is told by itself (88).
-- `ok=None` takes each exit code, for a run whose failure is a result, as a test (88).
 - **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).** To forgive none (64) stopped 34 good programs of a day.
 - An output of one line has no line break, as `$(..)` gives it (88): `rm -rf {out}/x` was cut in two and took a home.
 - One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out. A bound of 12,000 costs more in new looks than it saves.
 
 ## Other ways that were weighed
-
-Each begins with what furb does.
 
 - Of a file of Python that is none nothing is said, and the next run tells it. To say so at once, with its fault and the lines around it, has 88, since that run can be minutes later.
 - `write(path, text)` is refused over a file that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`. To count what a command printed, when all of the file stands in it, has 88.

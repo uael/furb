@@ -29,8 +29,7 @@ You own the engine, the kernel and the Python that runs them.
 | each kit, Claude and every other account, and what a kit is | `kits` |
 | the memory of an agent with the kits `compact`, `skills`, `rules` and `pin`, the box around the Python, the log and the daemon | `core` |
 | `kits/questions/`, and what a `window.py` can call | `client` |
-| the plays, with `check/scripted/` | `dx` |
-| what comes next, with the kit `tasks` | `product` |
+| the plays | `dx` |
 
 ## How you take a work
 
