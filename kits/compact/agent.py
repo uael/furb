@@ -27,7 +27,7 @@ def clear():
   tell("past", "A person began anew by /clear. await past('words') finds what was before: look before you say you lack it.", "", "", True)
   me.sent, me.anew, me.pinned = 0, loop.row, []  # True above: a face tells it from a compact by that
 
-async def past(words, most=5, around=300):
+async def past(words, most=5, around=300) -> str:
   """The newest texts from before a cut with this exact phrase, and letters around it."""
   bare, got = lambda text: re.sub(r"\\+\w|\W+", "", text), []  # one text has other signs in a call, at its end and where it is printed
   seen = bare(str(transcript))
