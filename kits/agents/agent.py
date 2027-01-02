@@ -64,13 +64,23 @@ async def _there(machine, command, timeout, files=True):
   free = me.there.setdefault(f"{machine} {top}", [])
   name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next
   if name in me.began: me.began.remove(name)  # it asks no model, so it takes the place of no agent
+  asks = asyncio.ensure_future(_asks(name))
   try:
     lays = f'git reset -q --hard {await _furb("send", name)} && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n' if files else ""
     got = await _furb("run", name, code=f"a = await bash({lays + command!r}, timeout={timeout}, ok=None)\nprint(a.code)\nprint(a)", did=f"for {me.name}")
-  finally: free.append(name)
+  finally:
+    asks.cancel()
+    free.append(name)
   code, _, text = got.partition("\n")
   if code != "0": raise Refused(f"$ {command}, exit {code} at {machine}\n{text}")
   return Out(f"{machine}: {command}", text, 0)
+
+async def _asks(name):
+  """Says once that a command there waits for a person, such as at the guard of that machine, whose card nobody sees here."""
+  for more in 20, 40, 240:
+    await asyncio.sleep(more)
+    for one in await _furb("sessions"):
+      if one["name"] == name and one["does"] == "asks": return tell("agents", f"{name} waits for the answer of a person there, and your command with it. stop() ends both: {one['question'][:2000]}", "reply")
 
 async def fork(name="", model="", first=""):
   """Begin a copy of you, for its name."""

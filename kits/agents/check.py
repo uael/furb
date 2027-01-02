@@ -39,7 +39,7 @@ def fails(w):
   assert "log2@wing" in w.go("me.cwd = '/far/wing'\nprint(await start_agent('log'))") and "= 'log2', '7', 1," in w.furb.did("run")[-1]["code"]
 
 def far(w):
-  """A command on another machine runs in the files of now, one at a time in each agent there, which stays for the next and takes the place of no agent. Its code raises as here"""
+  """A command on another machine runs in the files of now, one at a time in each agent there, which stays for the next and takes the place of no agent. Its code raises as here, and one that a person there has to allow says so once"""
   w.furb.says = "0\nbuilt\n"
   got = w.go("await bash('git init -q')\nboth = bash_at('box', 'make'), bash_at('box', 'test')\nprint(await asyncio.gather(*both), await bash_at('box', 'more'))")
   assert got.count("built") == 3 and len(w.furb.did("begin")) == 2 and not w.heap.furb.me.began and "git reset -q --hard" in w.furb.did("run")[-1]["code"], got
@@ -47,6 +47,12 @@ def far(w):
   assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')")
   assert len(w.furb.did("begin")) == 2
   assert [*map(len, w.heap.furb.me.there.values())] == [2]
+  done, w.do_furb = w.do_furb, lambda id, line: None if line["do"] == "run" else done(id, line)
+  w.furb.stand = [one | {"does": "asks", "question": "May it run?"} for one in w.furb.stand]
+  w.go("a = start(lambda: bash_at('box', 'sudo make'))")
+  assert "May it run?" not in w.past("agents")
+  for _ in range(2): w.go("+70")
+  assert w.past("agents").count("May it run?") == 1, w.past("agents")
 
 def full(w):
   """A command with no machine named runs on the one with the most cores free, and says how full this one was"""
@@ -175,7 +181,7 @@ prove("kits/agents", {
   others: [(' if on or one["id"] in me.paused', ""), ('one["id"] != own', "1")],
   copied: ('vars(me).get("of") == of and ', ""),
   knows: ("[*those][:3]", "those"),
-  far: [("  if name in me.began: me.began.remove(name)  #", "  #"), ("finally: free.append(name)", "finally: 0"), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
+  far: [("  if name in me.began: me.began.remove(name)  #", "  #"), ("    free.append(name)", "    0"), ('one["does"] == "asks"', "0"), ("return tell(", "tell("), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
   full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max"), ('if files else ""', 'if 1 else ""'), (', default=""', "")],
   bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
