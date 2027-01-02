@@ -35,7 +35,7 @@ def acts_on(s, chosen=()):
   return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
     *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: pauses(open_, held_)), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: turns_marks("pins", *(x["id"] for x in those))), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
-@menu("goes", "near", "acts")
+@menu("goes", "near", "needs", "acts")
 def _(name):
   s = session_of(name)
   acts_, last = [(what, f) for _, what, f in acts_on(s)], ("archive", "remove")  # what ends it
@@ -131,7 +131,7 @@ def gives_back(n=0):
 @on("view")
 def _(_): gives_back() if later.waits and view.id not in moving else his(goes_next)
 def begins_in(folder="", name="", other="", takes=False):
-  """One in view with no word yet makes place, and his draft and his model come along into another folder. What he types and sends from now on is for the new one, and moves there whole. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
+  """One in view with no word yet makes place, and his draft and his model come along. What he types from now on is for the new one. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
   keys.on = ""
   if view.id in moving: return notice(f"A session on {moving[view.id].to or own_machine()} is starting already", "warn")
   name = (name if "@" in name else name + at_of(in_view())).removesuffix("@"); own_ = called_by_him()
@@ -193,7 +193,7 @@ class Projects(Sheet):
     typed_ = [path[:-1].replace("~", me.home, 1) for path in self.sought and given("paths", word=near_ + self.sought, folders=True) or []]
     return made + [row_(top, "folder", find=self.sought) for top in typed_ if top not in tops]
 def works_where():
-  """For the row of the input, where and with what a session with no word yet works. The machine and the folder go before what a key brings, or they came and went as he types, and that before the kits."""
+  """For the row of the input, where and with what a session with no word yet works. The machine and the folder go before what a key brings, or they came and went as he types."""
   if not fresh(): return []
   goes_ = view.id in moving; far_ = moving[view.id].to if goes_ else in_view().get("at", "")
   one_ = lambda name, said, least=1, most=999, look_="": (name, fitting(said, look_, f"view {name}", least=least, most=most, pre="  ", post=(" ▾", "faint", f"view {name}")))
@@ -251,7 +251,7 @@ def model_now(named=None):
 def models(): return given("models", 60) or []
 @draws("unsigned")
 def unsigned(_=None):
-  """Whether nobody is signed in and no model answers here, None before that is known. A name such as cheap stands in the list with no kit while what it names is not there."""
+  """Whether nobody is signed in and no model answers here, None before that is known. A name such as cheap can stand in the list for what is not there."""
   got, of = given("models", 60), knows("model", "").partition("/")[0]
   return not any(a.get("who") for a in me.accounts) and (None if got is None else of not in {m["name"].partition("/")[0] for m in got if m.get("kit") and not m.get("why")})
 def known_now():
@@ -572,7 +572,7 @@ def _(name, x, y):
   those = [(what, act and as_kit(kit_, act)) for kit_, f, _ in doors.get(("menu", sort), []) for what, act in guarded(kit_, f"the menu of {sort}", f, rest_) or []]
   i = sort == "sheet" and isinstance(v := holder(), Sheet) and next((i for i in v.rows() if i.name == rest_), None)
   if i: v.at = rest_; those += [(what, f) for _, what, f in i.does if what]
-  titled_ = called(s) if sort in ("goes", "near", "acts", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""
+  titled_ = called(s) if sort in ("goes", "near", "needs", "acts", "sheet") and (s := session_of(rest_)) else short(letters(two_sides(i.left, "")[0]).strip().partition("  ")[0], 40) if i else ""
   if any(f for _, f in those): those = [(titled_, None)] * bool(titled_ and those[0][1]) + those
   else: those = [(view.talk.name or "This session", None), ("copy the last answer", copy_), ("find in this session", seeks), ("what's in the context", context_), ("all commands", lambda: show_view("Palette"))]
   m.was, m.those, m.pick, m.at = keys.on, those, next(n for n, (_, f) in enumerate(those) if f), (x, y)

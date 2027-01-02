@@ -273,7 +273,7 @@ def values(w, low):
 def efforts(): return ["default", *those] if (those := known_now().get("efforts")) else []
 
 def addressed():
-  """The sessions with whose names his draft begins, as "@judge stop that", and where the rest of it does. It reads what stands in the input, where a thing that he picked names itself."""
+  """The sessions with whose names his draft begins, as "@judge stop that", and where the rest of it does. A thing that he picked names itself."""
   those, at = {}, 0
   while first := named_first(draft.text[at:]): end, id = first; those[id] = whole(slice(at, at + end)); at += end
   return {"name": " and ".join(name_of(id) if id in stands else said for id, said in those.items()), "says": {id: name + "".join(each for each in those.values() if each != name) + whole(slice(at, None)) for id, name in those.items()}} if those else None, at
@@ -844,7 +844,7 @@ def typed(below):
   else: under = goes_out(name, to)
   return column(plate(column(show("with words"), edit(shown_, here_ if keys.on != "Search" and not ((v := holder()).room and v.over) and (shown_ or does_ == "words" or not own_) else 1 << 30, hint=hinted(q, to), rest=first + f" …+{more_.count(chr(10)) + 1}" * bool(more_), most=max(3, me.height // 3), inks=inks_, **colors, **mark, **own_), *["", under] if me.height >= 16 else [under] * bool(send_)), "fill", **edged("line" if not me.focused else "keyword" if draft.python else "warn" if q else "you"), on="tell card" * bool(q)))
 def goes_out(name, to):
-  """The row under the input: who gets what he types, with what, where he works, and what a key brings back. What matters most gets its room first, and the rest of a long name last. What `goes` names waits, the first one longest."""
+  """The row under the input: who gets what he types, with what, where he works, and what a key brings back. What matters most gets its room first. What `goes` names waits, the first one longest."""
   (model, level), goes = model_now(), show("frame")["goes"]
   if view.talk.come and unsigned() and not any(is_a("reply", a) and a.code for a in view.talk.log): model = level = ""  # its name would say that it answers
   level = level or ("default effort" if me.width >= 80 else "effort") * bool(model and efforts())

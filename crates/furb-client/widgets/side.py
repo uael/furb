@@ -165,7 +165,7 @@ def card_of(key_, those, wide, open_, firsts):
   own, git = key_ == spot_of(s), s.get("git") or any(map(is_here, those)) and changed_here() or {}
   title, at = project_name(s) if own else key_, s.get("at", "") if own else ""
   him, place_ = next(filter(needs, those), None), stands_in(s) if git.get("branch") else homed(where(s))
-  on_, room_ = him and ("warn", f"goes {him['id']}"), wide - 8 - min(12, measured(title))
+  on_, room_ = him and ("warn", f"needs {him['id']}"), wide - 8 - min(12, measured(title))
   says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
   sees, card = f"sees changes {s['id']}", f"project {key_}"
@@ -264,7 +264,7 @@ def told_of_session(name):
   room_ = within() - measured(told_) - 7
   for_ = " ".join(unmarked(s.get("first") or "").split())
   return in_one(told_, short(for_, room_) if room_ > 12 and for_ != called(s) else "", "click to go there" * (not is_here(s)))
-@press("goes", "near", tip=told_of_session)
+@press("goes", "near", "needs", tip=told_of_session)
 def _(name):
   if (s := session_of(name)) and me.now - aside.turned >= STOOD: goes_to(s["id"])
 
@@ -295,7 +295,7 @@ def changed_rows(wide):
     yield text(*named(tailed(untemp(inside(path)), wide - 4 - measured(all_))), right=[(said_, "dim") for said_, _ in all_], cut=True, on=f"changed {path}")
 @draws("work")
 def _(below, wide):
-  """What changed as one row in an app, which leads to all of it. Its arrow shows each file. A kit says by `change` what stands in place of its title, what behind its arrow and what above the files."""
+  """What changed as one row in an app, which leads to all of it. Its arrow shows each file. A kit says by `change` what stands as its title, behind its arrow and above the files."""
   if not me.parts: return None  # a card says it
   sums = changed_here(); all_ = changed_counts(sums)
   title, told, rows = show("change", wide - measured(all_)) or ("Changed", [], [])
@@ -468,7 +468,7 @@ press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
 def side_now():  # beside the logo a window begins with it closed, and one that stands stays as he goes to a new session
   if view.talk.come or not aside.now:
     stays_ = aside.had and aside.now == ("side", True) and me.notes.get(*aside.now)
-    aside.now, aside.had = ("side first", False) if fresh() and not stays_ else ("side", True), view.talk.come
+    aside.now, aside.had = ("side first", False) if fresh() and not (stays_ or knows("does") == "halted") else ("side", True), view.talk.come
   return aside.now
 def is_hidden(): return not me.notes.get(*side_now())
 def shows_side():

@@ -273,8 +273,7 @@ def icon(name, ink=None):
 sure = types.SimpleNamespace(of="")
 def is_sure(of):
   """Whether this press on what nobody can take back is the second one. The first one asks, until he does something else."""
-  second = sure.of == of
-  sure.of = "" if second else of
+  sure.of = of * (not (second := sure.of == of))
   return second
 def stopping(on, what, word="stop"):
   """The press that stops something. After the first one it asks in its place, and names what would end."""
@@ -671,7 +670,7 @@ def keeps_state():
 def hands_over(now_): do("keeps", {"key": f"{me.id}.kept", "do": "note", "name": f"window.{view.id}", "value": now_})  # window.rs holds it
 def kept_now(): return {k: v for k, v in kept.items() if v != firsts.get(k, {})}
 def whole_note():
-  """The note of this session: what this window changed since it took or said the note last, and else what stands there, since another window of his can have said it. His draft and what he sent are joined where they are told."""
+  """The note of this session: what this window changed since it took or said the note last, else what another window of his said. His draft and what he sent are joined where they are told."""
   emit("keeps")
   mine, there = as_kept(kept_now()), me.notes.get(f"window.{view.id}") or {}
   own_ = {k for k in {*mine, *me.had} if k in ("drafts", "past") or mine.get(k) != me.had.get(k)}
@@ -863,7 +862,7 @@ drawers = state("drawers", open=[])  # the parts of the side that he opened, the
 squeezed = []  # those of them for which there is no room now
 def is_open(name): return name in drawers.open and name not in squeezed
 def drawer(name, title, rows, *facts, stays=(), foot=(), on="", open_=None, down=False):
-  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere, and is not there with nothing below."""
+  """A part of the side as one row with its facts, closed and open alike, below what stays and above its foot, such as a bar. Open, its rows stand above that row, so one more press there folds it. down: in the upper half they stand below, and its arrow folds it where the row leads elsewhere."""
   open_ = is_open(name) if open_ is None else open_
   rows, arrow, less = [*rows], icon(" open" if open_ else " folded"), me.tight + 1
   if open_ and me.tight > 0 and rows[1:]:  # else the painter takes the end of the part, where another one can stand
@@ -907,7 +906,7 @@ class View:
   def wheel(self, rows): return False
   def turning(self, **by): return [(name, "", lambda by=by: self.moves(by)) for name, by in (by or {"up": -1, "down": 1}).items()]
 def in_room(room, *parts):
-  """What of a row has room, as {name: pieces}. A part is a name and its forms from the longest to the shortest, what matters most first, and one with no room is empty. A form that is a function gets the room that is left. A name that comes again gets more, once what stands between has its place."""
+  """What of a row has room, as {name: pieces}. A part is a name and its forms, the longest first, what matters most before the rest. A form that is a function gets the room that is left. A name that comes again gets more, once those between have theirs."""
   shown = {}
   for name, *forms in parts:
     left = room - sum(measured(x) for one, x in shown.items() if one != name)
@@ -1782,7 +1781,7 @@ def links():
 def asks_all(): send("sessions", "", then=listed_, folder=None, ended=False)
 def asks_settings(): send("settings", then=lambda got, why: got and hears({"settings": got}))
 def listed_(got, why):
-  """The sessions are here. A window with no name takes his last one in this folder, else that of another person, or begins one. It takes none in which it failed again and again."""
+  """The sessions are here. A window with no name takes his last one in this folder, else that of another person, or begins one, and none in which it failed again and again."""
   lists(got or [])
   if view.id or me.opens or me.begins: return
   me.begins = True

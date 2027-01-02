@@ -166,7 +166,7 @@ def read_around(row_):
   return next((n for at, n in reversed(read_) if at < row_), 0), next((n for at, n in read_ if at > row_), 0)
 def kind_line(said, on_, name, right, *more, lead="  "): return text((said, "bold" if on_ else ""), *more, lead=lead, right=right, cut=True, fill="mark" if on_ else "", on=name)
 def earlier(cuts_, past_):
-  """The pasts before this one, the newest first, as one row until he opens it. At the side they stand above that row, which stays under the pointer, and on a page below it."""
+  """The pasts before this one, the newest first, as one row until he opens it. At the side they stand above that row, and on a page below it."""
   those, most, open_ = cuts_[::-1], 5 if breadth() else len(cuts_), reads.earlier
   head = text(("Earlier contexts", "dim"), icon(" open" if open_ else " folded"), right=(str(len(those)), "faint"), cut=True, on="earlier")
   if not open_: return [head]

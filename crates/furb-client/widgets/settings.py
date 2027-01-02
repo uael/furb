@@ -78,7 +78,7 @@ def named_value(said):
   except ValueError: return name, value
 def placed(n): return str(n + 1 if type(n) is int else n)
 def other(k, sort, value):
-  """Of two, or None where there are more or none stands there yet. The sidebar has two sides, and hidden it comes back where it stood."""
+  """Of two, or None where there are more or none yet. The sidebar has two sides, and hidden it comes back where it stood."""
   if "of" in k: sort, value = k["of"]["type"], [*{*k["of"]["type"].split(" or ")} - {k["of"]["value"]}][0] if value == "hidden" else value
   ways_ = sort.split(" or ")
   return None if len(ways_) != 2 or value is None else not value if sort == "yes or no" else ways_[value == ways_[0]]

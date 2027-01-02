@@ -322,13 +322,8 @@ impl Painter {
     }
   }
 
-  /// The pointer came to this place, or left. True when that changed what lies over a row, or the side of the feed.
-  pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool {
-    let was = mem::replace(&mut self.point, at);
-    let side = |at: Option<(usize, usize)>| at.map(|(x, _)| self.across.contains(&x));
-    let crosses = side(was) != side(at);
-    was != at && self.brings() || crosses
-  }
+  /// The pointer came to this place, or left. True when that changed what lies over a row.
+  pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool { mem::replace(&mut self.point, at) != at && self.brings() }
 
   /// Lays over a row what it has for a pointer anywhere in it, at once and with no step of the widgets.
   fn brings(&mut self) -> bool {
@@ -686,23 +681,14 @@ impl Painter {
       }
     }
     if plate.is_none() && !still(name) {
-      let feed = |x| self.across.contains(&x); // a question there bears the name of its row at the side
-      for row in &self.rows {
-        let mut x = row.x;
-        for cell in new.get_mut(row.from..row.to).into_iter().flatten() {
-          let here = self.point.is_none_or(|(at, _)| feed(at) == feed(x));
-          x += usize::from(cell.wide);
-          if !here || cell.on != self.over || cell.style.marks & SOLID != 0 {
-            continue;
-          }
-          cell.style = match cell.glyph {
-            BAR if name == "bar" => Style { ink: accent, ..cell.style },
-            MARK => Style { ink: accent, ..cell.style.with(over) },
-            // the ink of a cell of an image is the number of that image
-            sign if sign >= CLUSTERS || SIGNS.contains(&sign) => Style { ink: cell.style.ink, ..cell.style.with(over) },
-            _ => cell.style.with(over),
-          };
-        }
+      for cell in new.iter_mut().filter(|cell| cell.on == self.over && cell.style.marks & SOLID == 0) {
+        cell.style = match cell.glyph {
+          BAR if name == "bar" => Style { ink: accent, ..cell.style },
+          MARK => Style { ink: accent, ..cell.style.with(over) },
+          // the ink of a cell of an image is the number of that image
+          sign if sign >= CLUSTERS || SIGNS.contains(&sign) => Style { ink: cell.style.ink, ..cell.style.with(over) },
+          _ => cell.style.with(over),
+        };
       }
     }
     if let Some(drag) = &mut self.drag {
@@ -1383,13 +1369,16 @@ mod tests {
     let pages = [&words[..], &words[1..], &[]].map(|those| {
       json!(["c", {}, words.iter().map(|word| json!(["t", {}, [[*word, if those.contains(word) { "#000000 glow" } else { "" }]]])).collect::<Vec<_>>()])
     });
-    let mut painter = Painter { theme: HashMap::from([("lit".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
+    let mut painter = Painter { theme: HashMap::from([("lit", "#ffffff"), ("keyword", "#ff0000"), ("string", "#00ff00")].map(|(name, ink)| (name.to_owned(), Style::word(ink)))), ..Painter::default() };
     let bright = |painter: &Painter| painter.alive.iter().map(|run| (run.y, painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| cell.style.ink & 0xFF).collect::<Vec<_>>())).collect::<HashMap<_, _>>();
+    let mut inks = Vec::new();
     let pictures: Vec<_> = (0_u32..900).map(|n| {
       painter.time = 1_798_843_000.0 + f64::from(n) / 60.0;
       if n % 30 == 0 { framed(&mut painter, &pages[usize::from(n % 60 == 30)], 40, 12); } else { painter.again(); }
+      inks.extend(painter.new.iter().map(|cell| cell.style.ink));
       bright(&painter)
     }).collect();
+    assert!([0xFF_0000, 0xFF00].iter().all(|hue| inks.iter().any(|ink| ink.trailing_zeros() >= 8 && ink & hue > hue / 2)), "it is more than one light");
     let leap = pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(y, one)| one.iter().zip(two[1].get(y)?).map(|(one, two)| one.abs_diff(*two)).max())).max().unwrap();
     assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
     for (y, last) in [(1, 7), (2, 6)] {
@@ -1419,12 +1408,7 @@ mod tests {
     painter.over = painter.at(3, 0);
     assert_eq!(painter.named(painter.over), "kind");
     painter.again();
-    let over = painter.look("over").ink;
-    assert_eq!([0, 2, 6].map(|at| painter.new[at].style.ink), [square, over, image]);
-    (painter.point, painter.across) = (Some((5, 0)), 0..3);
-    painter.again();
-    assert_eq!([2, 4].map(|at| painter.new[at].style.ink == over), [false, true], "what stands beside the feed lights nothing in it");
-    assert!(painter.points(Some((1, 0))) && !painter.points(Some((2, 0))), "from a name beside the feed straight to the same one in it");
+    assert_eq!([0, 2, 6].map(|at| painter.new[at].style.ink), [square, Style::word("#ffffff").ink, image]);
   }
 
   /// The pointer on a word of a card left the card dark, and on the card its edges, which are half rows, stood as before.
