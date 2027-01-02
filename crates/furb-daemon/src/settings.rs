@@ -8,7 +8,7 @@ use std::{collections::BTreeMap, fs, iter::once, path::{Path, PathBuf}};
 use toml_edit::{Document, DocumentMut, Item, Table, TableLike, value};
 
 /// The settings of furb itself: the key, its title, its type, its default and words for its values as JSON, and what it does.
-const OWN: [(&str, &str, &str, &str, &str, &str); 15] = [
+const OWN: [(&str, &str, &str, &str, &str, &str); 16] = [
   ("model", "Model", "model", "\"\"", "{}", "The model for new sessions, with its effort, such as opus/high. If you set none, furb takes the one that Codex or a similar program uses here"),
   ("names", "Model aliases", "table", "{}", "{}", "Short names for models, such as cheap = \"haiku\". Of a list, furb takes the first model that is available"),
   ("agents.most", "Agents working at the same time", "number", "0", "{\"0\": \"no limit\"}", "More wait for their turn. 0 means no limit"),
@@ -18,6 +18,7 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 15] = [
   ("outside", "Where agents may write", "list of tables", r#"[{"what": "~/.cache", "why": "cache"}, {"what": "~/Library/Caches", "why": "cache"}, {"what": "~/.npm", "why": "cache"}, {"what": "~/.cargo/registry", "why": "cache"}, {"what": "~/.cargo/git", "why": "cache"}, {"what": "~/.cargo/.*", "why": "cache"}, {"what": "~/.rustup", "why": "cache"}, {"what": "~/.local/share/uv", "why": "cache"}, {"what": "~/.local/state", "why": "cache"}, {"what": "~/go/pkg", "why": "cache"}, {"what": "~/.swiftpm", "why": "cache"}, {"what": "~/Library/Developer/Xcode/DerivedData", "why": "cache"}]"#, r#"{"fields": {"what": {"type": "text", "about": "A folder or a file. With * at the end, all whose path starts like this. Or the name of a program, which then runs without limits"}, "why": {"type": "text", "about": "What needs it"}, "project": {"type": "text", "about": "Only in this project. Empty means in all of them"}}}"#, "Besides the project and the temporary folders of the system. An agent that needs more asks you. On a Mac this also limits every command it runs, unless furb itself runs in a sandbox, elsewhere only the files that furb writes for it. With / in the list nothing is limited"),
   ("machines", "Your other machines", "list of text", "[]", "{}", "As ssh names them, such as box. Their sessions stand in your list as judge@box, and your agents can start agents there"),
   ("takes", "Sessions from your other machines", "yes or no", "true", "{}", "With no, your other machines can't start sessions here, but you can by furb --at. They still see those that you have, and can use its local models if you lend them"),
+  ("worktree", "Command for a new folder", "text", "\"\"", "{}", "A new session can get a folder of its own, as a git worktree. This command sets it up, such as ./worktree.sh. Empty means that none runs"),
   ("spare", "Folder for backups", "text", "\"\"", "{}", "Each session is also copied there while it works, for example to another disk"),
   ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has had none"),

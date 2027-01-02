@@ -149,6 +149,9 @@ pub enum What {
     /// The files with which it begins on another machine, in a worktree of its own. The daemon of who asks says it.
     #[serde(default)]
     origin: Option<Origin>,
+    /// Whether it gets a new folder of that repository for itself, on a branch of its own from the commit of `folder`. Without git it works in `folder`.
+    #[serde(default)]
+    tree: bool,
   },
   /// Takes the agent back to before a row. Its later rows stay readable, and the same with the row that this gives undoes it.
   Back {
@@ -421,6 +424,9 @@ pub struct Stands {
   /// Its worktree, where that is another folder, and its name stands with this one behind an `@` for who is elsewhere.
   #[serde(default)]
   pub tree: PathBuf,
+  /// How a folder stands that furb made for new sessions, and none for any other. What runs or failed is said by the one that began it.
+  #[serde(default, skip_serializing_if = "Option::is_none")]
+  pub made: Option<Made>,
   /// None where no repository is, and until somebody was here to see it.
   #[serde(default, skip_serializing_if = "Option::is_none")]
   pub git: Option<Git>,
@@ -472,6 +478,17 @@ pub struct Stands {
   /// How many tokens it read and wrote since then, for a model whose price nobody knows.
   #[serde(default)]
   pub tokens: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Made {
+  #[default]
+  Ready,
+  /// The command of the setting `worktree` runs there.
+  Runs,
+  /// It failed or was stopped, and nobody said or ran anything there since.
+  Failed,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -744,6 +761,9 @@ pub struct Settings {
   /// His other machines, also those that no setting names.
   #[serde(default)]
   pub machines: Vec<String>,
+  /// The script at the top of the project that could set up each new folder, while no file says so by `worktree`, or an empty text.
+  #[serde(default)]
+  pub script: String,
   /// Each line that counts as not there: the file, the line and why.
   pub wrong: Vec<(PathBuf, usize, String)>,
 }

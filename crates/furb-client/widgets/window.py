@@ -1,7 +1,7 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(filed=True, script="", was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
@@ -1714,7 +1714,7 @@ def hears(said):
     case "sessions": lists(x)
     case "notes": me.seq -= all(k.partition(".")[0] in ("window", "seen") for k in x); me.notes.update(x | {w["name"]: w["value"] for w in on_way("note")})  # what he wrote here since then is newer
     case "settings" if x.get("in", "") in ("", view.id):
-      me.settings, me.machines, me.wrong, me.filed = x["keys"], x.get("machines", []), x["wrong"], True
+      me.settings, me.machines, me.wrong, me.filed, me.script = x["keys"], x.get("machines", []), x["wrong"], True, x.get("script", "")
       if had := seen.get(json.dumps(["settings", view.id, {}])): had["got"] = x
     case "people": me.people, me.may = x, next((p["may"] for p in x if p["name"] == me.who), me.may)
     case "accounts":
@@ -1788,13 +1788,13 @@ def listed_(got, why):
   those = [s for s in got or [] if s["folder"] == me.folder and is_name(s["by"]) and s["does"] != "ended" and not {s["id"], s["name"]} & {*me.left}]
   if those: goes_to(max(those, key=lambda s: (s["by"] == me.who, max((s.get("said") or {}).get("at", 0), s["born"]), s["last"]))["id"])
   else: begins()
-def begins(name="", model="", folder="", then=lambda got, why: None):
-  """Begin a session and go there, but where then(got, why) says True."""
+def begins(name="", model="", folder="", then=lambda got, why: None, tree=False):
+  """Begin a session and go there, but where then(got, why) says True. tree: in a new folder of that project."""
   def stands_(got, why):
     if then(got, why): return
     if why: me.barred = why; return notice(f"no session starts: {why}", "bad", 60)
     lists([got]); goes_to(got["id"])
-  send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model)
+  send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model, tree=tree)
 
 def receive(kind, *x):
   me.was, me.next = me.next, 0.0  # now, unless what came brings nothing new

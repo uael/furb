@@ -309,11 +309,11 @@ impl Shell {
           told => Happened::Fetched { at, key, told: told.map_err(|why| format!("What {name} changed there did not come back: {why}. It stands in its folder there")) },
         });
       }),
-      Act::Begin { whom, key, mut info, copy, origin } => {
-        // One that comes from elsewhere can take minutes.
-        self.there(if origin.is_some() { &self.asks } else { &self.steps }, info.clone(), true, move || {
+      Act::Begin { whom, key, mut info, copy, origin, tree } => {
+        // To bring or lay out all files can take minutes.
+        self.there(if origin.is_some() || tree { &self.asks } else { &self.steps }, info.clone(), true, move || {
           let far = origin.is_some();
-          let (own, made) = (!info.model.is_empty() || copy.is_some(), caught(|| site.begin(&mut info, copy, origin.as_ref())));
+          let (own, made) = (!info.model.is_empty() || copy.is_some(), caught(|| site.begin(&mut info, copy, origin.as_ref(), tree)));
           say(match made {
             Ok(project) => Happened::Begun { whom, key, chosen: if own { String::new() } else { info.model.clone() }, row: site.row(&info.id), info, project, far },
             Err(why) => {
@@ -362,7 +362,10 @@ impl Shell {
           }
         });
       }
-      Act::Pack(all) => self.packs.does("", false, move || site.packs(all)),
+      Act::Pack(all) => self.packs.does("", false, move || {
+        site.packs(all);
+        site.clears();
+      }),
       Act::Put(info, born) => site.index().put(&info, born.as_deref())?,
       Act::Note { who, name, value } => site.index().note(&who, &name, &value)?,
       Act::Allow { who, project, may } => site.index().allow(&who, &project, may)?,

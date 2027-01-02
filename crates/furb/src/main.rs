@@ -253,7 +253,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Begin { name, folder, no_folder, model, words: file, paused } => {
       let mut link = Link::new()?;
       let first = file.map(|file| if *file == *"-" { words(&["-".to_owned()]) } else { fs::read_to_string(&file).at(&file) }).transpose()?;
-      let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None, origin: None })?)?;
+      let one: Stands = serde_json::from_value(link.asks("", What::Begin { folder: if no_folder { PathBuf::new() } else { whole(&folder)? }, name, model, copy: None, origin: None, tree: false })?)?;
       if paused {
         link.asks(&one.id, run("pause()"))?;
       }
@@ -299,7 +299,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Update => {
       tells("looking for a newer furb and kits. Running work continues");
       let mut link = Link::new()?;
-      let own: Stands = serde_json::from_value(link.asks("", What::Begin { folder: PathBuf::new(), name: "update".to_owned(), model: String::new(), copy: None, origin: None })?)?;
+      let own: Stands = serde_json::from_value(link.asks("", What::Begin { folder: PathBuf::new(), name: "update".to_owned(), model: String::new(), copy: None, origin: None, tree: false })?)?;
       let got = link.asks(&own.id, run(UPDATE));
       link.asks(&own.id, What::End)?;
       // With no Python above it.

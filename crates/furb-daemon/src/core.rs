@@ -2,7 +2,7 @@
 //! comes in, and what is to be done goes out.
 
 use self::fleet::Far;
-use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, work::{AWAY, Body, Came, Stepped}};
+use crate::{jobs::STOPPED, kits::Offers, looks, looks::Of, settings::text, site::{FULL, Info, TWICE, wrong}, stand::{Open, Stand, head}, trees::made, work::{AWAY, Body, Came, Stepped}};
 use furb_log::{Entry, row_of};
 use furb_machine::{files::{Places, digest}, here};
 use furb_protocol::{Account, Command, Does, Git, Hello, Kit, Line, May, Origin, Page, Person, Stands, State, Stuck, Told, What, Word, Wrong};
@@ -108,8 +108,8 @@ pub(crate) enum Act {
   Look { whom: Whom, line: Line, of: Box<Of> },
   /// Tells what came of a word by now, under the key with which it was said.
   Recall { whom: Whom, key: String, info: Info, row: i64 },
-  /// Finds the project of a new session, makes the worktree for the files that came as `origin`, and copies the past of another one, which has this model, up to a row.
-  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)>, origin: Option<Origin> },
+  /// Finds the project of a new session, makes its worktree, for the files that came as `origin` or as a new `tree`, and copies the past of another one, which has this model, up to a row.
+  Begin { whom: Whom, key: String, info: Info, copy: Option<(String, Option<i64>, String)>, origin: Option<Origin>, tree: bool },
   /// Brings the files of a session to another machine, before the line of it that needs them there, if they are of the repository `to`.
   Sends { at: String, key: String, line: Line, info: Info, to: Option<PathBuf> },
   /// Brings back what a session there made of them, by its id and its name.
@@ -330,7 +330,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), git: gits.get(&self.info.folder).and_then(|one| one.2.clone()), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), made: made(&self.info).then_some(self.stand.setup), git: gits.get(&self.info.folder).and_then(|one| one.2.clone()), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -1546,7 +1546,7 @@ impl Core {
         let error = if refused.is_empty() { Value::Null } else { Value::String(refused) };
         self.speaks(&id, (whom, key, full), json!(["done", name, value, error]), false, false);
       }
-      What::Begin { folder, name, model, copy, origin } => {
+      What::Begin { folder, name, model, copy, origin, tree } => {
         let folder = self.folder(&near, folder);
         let id = origin.as_ref().map(|origin| origin.id.clone()).filter(|id| is_id(id));
         let mut info = Info { id: id.unwrap_or_else(|| digest(full.as_bytes()).chars().take(16).collect()), name, model, project: String::new(), folder, tree: PathBuf::new(), by: if near.is_empty() { person.clone() } else { near }, born: now, ended: false, his: false };
@@ -1564,7 +1564,7 @@ impl Core {
         if self.sessions.contains_key(&info.id) {
           self.begun(whom, key, &info.id);
         } else {
-          self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy, origin });
+          self.acts.push(Act::Begin { whom: whom.clone(), key, info, copy, origin, tree });
         }
       }
       What::Hold { of, how } => {

@@ -3,10 +3,13 @@
 use crate::settings::text;
 use furb_agent::Said;
 use furb_log::{Entry, Step, row_of};
-use furb_protocol::{Asked, Does, Runs, Spoken};
+use furb_protocol::{Asked, Does, Made, Runs, Spoken};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{collections::{BTreeMap, BTreeSet}, fmt::Display, mem, path::PathBuf};
+
+/// What stands behind the id of a session in the key of the program that sets up its folder.
+pub(crate) const SETUP: &str = " worktree ";
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
@@ -76,6 +79,8 @@ pub(crate) struct Stand {
   pub(crate) words: BTreeSet<(String, i64)>,
   /// How many seconds its last long commands took, by their words.
   pub(crate) took: Vec<(String, Vec<f64>)>,
+  /// How the command stands that it began to set up its folder.
+  pub(crate) setup: Made,
   /// What it has to hear yet and nobody says again: the step before it failed.
   pub(crate) unheard: Vec<Vec<Value>>,
 }
@@ -247,13 +252,27 @@ impl Stand {
       let begun = row_of(name).and_then(|row| self.open.get(&row)).map(|one| one.since);
       (name.clone(), self.running.get(name).copied().or(begun).unwrap_or(event.at))
     }).collect();
+    self.sets_up(step);
     self.hands.retain(|name, _| self.running.contains_key(name) || row_of(name).is_some_and(|row| self.open.contains_key(&row)));
     self.keys.retain(|name, _| self.hands.contains_key(name));
     // What an agent or a kit holds from its birth on, as a write until some rules were read, is no pause of a person.
     let kept = |name: &String| self.held.contains(name) || !self.named(name).and_then(|row| self.open.get(&row)).is_some_and(|one| one.waits && one.whose.is_empty());
-    let held = said.held.iter().filter(|name| kept(name)).cloned().collect();
-    (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), held, said.clock, said.sleeps);
+    (self.owes, self.held, self.clock, self.sleeps) = (said.asks.clone(), said.held.iter().filter(|name| kept(name)).cloned().collect(), said.clock, said.sleeps);
     self.times(step, was);
+  }
+
+  /// Follows the program that sets up its folder. Who speaks or runs something there has seen that it failed.
+  fn sets_up(&mut self, Step { event, calls, .. }: &Step) {
+    let its = |name: &str| self.keys.get(name).is_some_and(|key| key.contains(SETUP));
+    self.setup = if calls.iter().any(|call| call.kind() == "told" && matches!(call.text(3), "raised" | "stopped") && its(call.text(1))) {
+      Made::Failed
+    } else if self.running.keys().any(|name| its(name)) {
+      Made::Runs
+    } else if self.setup == Made::Failed && !matches!(event.kind(), "say" | "run") {
+      Made::Failed
+    } else {
+      Made::Ready
+    };
   }
 
   /// Keeps since when it does what it does, and when that work began.

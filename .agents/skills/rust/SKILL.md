@@ -28,7 +28,7 @@ Nothing formats this code. Write as its neighbors do: two spaces, and a line tha
 3. **Settle the state**: which cases can be, who owns them, what must outlive a kill. This decides more than all code after it.
 4. **Write the contract and the skeleton**: each signature with its doc comment, as the caller wants to read them, and each thread with what it waits for, since the waits are the shape. Every other body is `todo!()`. It compiles, and on one screen a reader sees who owns what and who waits for whom.
 5. **Change the skeleton until nothing is left to take away.** Two or three rounds cost minutes here and days later. In each one ask: which value is there twice, which field exists only to remember where something stands, which branch exists only since a type permits too much? When a comment needs an "and", or a "must not", cut again.
-6. **Write the bodies.** They should be dull by now. When one is not, go back to 3. A `todo!()` that is left is a warning of clippy, which no commit plays: play it yourself, as below.
+6. **Write the bodies.** They should be dull by now. When one is not, go back to 3. A `todo!()` that is left is a warning of clippy: play it, as below.
 7. **Plant the fault** that step 1 forbids and see the test, the lint or the compiler refuse it for that reason.
 8. **Read the diff as a stranger**, by the list at the end.
 
@@ -36,7 +36,7 @@ To judge a claim about the language, a crate or a lint, compile it in a file of 
 ```sh
 uv run .agents/skills/rust/api.py rustix 'fn (kill|wait)'
 ```
-A commit checks Rust but plays no clippy, so play it first on each crate that you changed or that calls it: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and none on a Mac reads a line under `cfg(target_os = "linux")`: of furb-machine `python3 -B check/quick.py PATH` does. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into an index of a `Value` of serde_json: `kit["a"]["b"]` is `kit.pointer("/a/b")?`, while `kit["a"]` alone passes. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files.
+A commit checks Rust but plays no clippy, so play it first on each crate that you changed or that calls it, and a story behind `cargo build &&`, since a warning ends the build and leaves the old program: `cargo clippy --no-deps -p CRATE --all-targets`. `cargo clippy -p furb --all-targets` reads the tests of `furb` alone, and none on a Mac reads a line under `cfg(target_os = "linux")`: of furb-machine `python3 -B check/quick.py PATH` does. A test module that unwraps has the `#[expect(..)]` of its neighbors. Clippy refuses more than seven arguments, `self` among them, a function of more than 100 lines, and an index into an index of a `Value` of serde_json: `kit["a"]["b"]` is `kit.pointer("/a/b")?`, while `kit["a"]` alone passes. Look for the name of each new method by `git grep -nP 'fn NAME\b'` too: the `impl` of one type stands in several files.
 A program of several files of your own, as for a measure, stands outside of this tree, where the default toolchain of the machine can lack `cargo`. Build it by `cargo +$(rustup show active-toolchain | cut -d' ' -f1)`, with the part in `$(..)` run here.
 
 ## Leave no place for a class of faults

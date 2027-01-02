@@ -35,7 +35,7 @@ const GONE: &str = ".gone";
 
 /// Moves a folder into the trash of its person, or into that at the top of another disk on which it stands. HOME says whose it is, so what
 /// a check removes goes with the check. No other user of the machine can read there what he said.
-fn trash(path: &Path) -> Result<()> {
+pub(crate) fn trash(path: &Path) -> Result<()> {
   let (mac, home) = (cfg!(target_os = "macos"), env::home_dir().unwrap_or_default());
   let disk = |at: &Path| fs::metadata(at).map(|one| one.dev()).ok();
   let (trash, from) = if disk(&home) != disk(path) {
@@ -303,7 +303,7 @@ impl Site {
   pub(crate) fn index(&self) -> MutexGuard<'_, Index> { held(&self.index) }
 
   /// Finds the project of a new session, its model, and its past when it is a copy: that of another one up to the step of a row.
-  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>, origin: Option<&Origin>) -> Result<PathBuf> {
+  pub(crate) fn begin(&self, info: &mut Info, copy: Option<(String, Option<i64>, String)>, origin: Option<&Origin>, tree: bool) -> Result<PathBuf> {
     if let Some(origin) = origin {
       self.grows(info, origin)?;
     }
@@ -315,6 +315,9 @@ impl Site {
     }
     // One folder has one name, also behind a link.
     info.folder = fs::canonicalize(&info.folder).at(&info.folder)?;
+    if tree && top(&info.folder).join(".git").exists() {
+      self.branches(info)?;
+    }
     let folder = shared(&info.folder);
     if origin.is_none() && folder.join(BEGAN).exists() {
       // By its end the other machine sends them again.
@@ -493,6 +496,15 @@ impl Site {
   pub(crate) fn waits(&self, info: &Info) -> Option<PathBuf> {
     let file = top(&info.folder).join(".furb/furb.toml");
     self.said(&file, &mut Vec::new()).is_some_and(|text| self.trusted(&file, &text).is_none()).then_some(file)
+  }
+
+  /// Takes the yes to what one folder brings over to another one that brings the very same.
+  pub(crate) fn trusts_as(&self, was: &Path, new: &Path) -> Result<()> {
+    let [was, new] = [was, new].map(|at| at.join(".furb/furb.toml"));
+    if let Some(yes) = self.index().notes(TRUST)?.remove(&*was.to_string_lossy()) && let Some(text) = there(reads(&new)).at(&new)? && self.brought(&new, &text).is_ok_and(|(all, _)| yes == *all) {
+      self.index().note(TRUST, &new.to_string_lossy(), &yes)?;
+    }
+    Ok(())
   }
 
   /// Says yes to what a project brings, as it stands now, or takes that back.
@@ -797,7 +809,7 @@ impl Site {
     Ok(())
   }
 
-  fn project(&self, top: &Path) -> Result<String> {
+  pub(crate) fn project(&self, top: &Path) -> Result<String> {
     let (all, mark) = (self.index().projects()?, mark(top));
     // One that had this name can have another one by now, and this is a new folder in its place.
     if let Some((id, _)) = all.iter().find(|(id, one)| *one == top && matches!(self.moved(id, one), Ok(None))) {

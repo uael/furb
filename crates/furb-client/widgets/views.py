@@ -9,7 +9,7 @@ press("folds", tip="click to fold it")(lambda key_: holder().folds(key_))
 press("field", tip="click to choose it")(lambda n: holder().field and holder().takes(int(n)))
 
 
-def asks_at(those, *what, **more):
+def asks_at(those, /, *what, **more):
   """Ask about these sessions. With no list open yet they stand there alone, and the question ends it."""
   show_view("Sessions", at=those[0]["id"], alone=[s["id"] for s in those if keys.on != "Sessions"]); one("Sessions").asks(*what, **more)
 def renames(s): asks_at([s], f"A new name for {called(s)}", lambda new: new.strip() and send("name", s["id"], name=new.strip()), text=s.get("name", ""))
@@ -39,12 +39,12 @@ def acts_on(s, chosen=()):
 def _(name):
   s = session_of(name)
   acts_, last = [(what, f) for _, what, f in acts_on(s)], ("archive", "remove")  # what ends it
-  return [*[each for each in acts_ if each[0] not in last], ("new session there", lambda: begins_in(where(s), at_of(s))), *[each for each in acts_ if each[0] in last]]
+  return [*[each for each in acts_ if each[0] not in last], ("new agent there", lambda: begins_in(where(s), at_of(s))), *[each for each in acts_ if each[0] in last]]
 @menu("project")
 def _(key_):
   those = places().get(key_) or []
   held_ = all(does(s) == "paused" for s in those)
-  return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]), at_of(those[0]))),
+  return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_apart(where(those[0]), at_of(those[0]))),
     ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("close" if card_open(key_) else "open", lambda: turns_card(key_))]
 def every_session():
   those = {s["id"]: s if s["id"] in stands else chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
@@ -64,7 +64,7 @@ class Sessions(Sheet):
     for s in all_: places.setdefault((4, "Archived") if s["does"] == "ended" else (0, "Waits for you") if needs(s) else (2, groups[s["id"]]) if s["id"] in groups else (3, " ".join(by(s))) if by(s) != by(in_view()) else (1, "Pinned" if s["id"] in pinned() else day_of(s)), []).append(s)
     for (sort, title), some in sorted(places.items(), key=lambda p: (p[0][0], p[0][1] != "Pinned", -max(s["last"] for s in p[1]))):
       top, at = top_of(some[0]), some[0].get("at", "")
-      made.append(item("", [*mark_of(top), *top_words(top, "bold", at)], ("new session", "accent", f"begins {at}{top}")) if sort == 3 else item("", [(title, "bold" if sort else "bold warn")]))
+      made.append(item("", [*mark_of(top), *top_words(top, "bold", at)], ("new session", "accent", f"apart {at}{top}")) if sort == 3 else item("", [(title, "bold" if sort else "bold warn")]))
       made += [self.row(s, sort not in (1, 3), chosen) for s in sorted(some, key=lambda s: (s["id"] not in pinned(), s["does"] not in ("works", "opens", "waits"), -s.get("last", 0)))]
     return made
   def row(self, s, away_, chosen):
@@ -73,7 +73,7 @@ class Sessions(Sheet):
     place_ = [project_name(s)] * away_ + [basename(s["folder"])] * (s["folder"] != top)
     return item(s["id"], [icon("ticked") if s in chosen else sign(s), " ", (told_apart(s), "bold" if is_here(s) else ""), *[(" ", ""), icon("pinned")] * (s["id"] in pinned()), ("  ", ""), (f"of {called(by_)}  " if (by_ := stands.get(s["by"])) and awake(by_) else "", "faint"), ("/".join(place_) + "  " * bool(place_), "faint"), *show("session", s), (unmarked(words_), "dim")],
       (since(s), "warn" if since(s)[:5] == "quiet" else "dim"),
-      [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_in(top, at_of(s)))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
+      [*acts_on(s, chosen), ("tab", "choose", lambda: self.chooses(s["id"])), ("ctrl+n", "new session there", lambda: begins_apart(top, at_of(s)))], lambda: self.told(s), find=f"{s.get('first', '')} {said} {s['folder']} {s['does']}")
   def words(self, s):
     """What it does, or its first words where its title says nothing of them."""
     name, first_ = s.get("name", ""), s.get("first", "")
@@ -94,14 +94,14 @@ def sessions_(words_=""):
   show_view("Sessions", sought=words_)
 @command
 def new_(name=""):
-  """Start a new session in this folder, and keep the current one."""
-  begins_in("", name, "~" * ("@" in name))
-key("ctrl+n")(lambda: begins_in())
+  """Start a new session in a new folder of this project, and keep the current one."""
+  begins_apart("", name, "~" * ("@" in name))
+key("ctrl+n")(lambda: begins_apart())
 
 
 def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him
 def chose(a): return m[2] if (m := re.fullmatch(r"me\.model = (['\"])(.+)\1", getattr(a, "code", "").strip())) else ""  # the model that he took by this, with how much it thinks
-def is_bare(): return fresh() and all(map(chose, view.talk.log)) and knows("by") == me.who  # his, and all that ever happened in it is that he chose a model
+def is_bare(): return fresh() and all(chose(a) or (did := getattr(a, "did", "")) and did == setting("worktree") for a in view.talk.log) and knows("by") == me.who  # his, with nothing in it but the model that he chose and the setup of its folder
 def called_by_him(): return "" if re.fullmatch(r"main\d*", name := view.talk.name.partition("@")[0]) else name
 class Answer(View):
   """What his last command on the first page says or waits for, over the input until esc or the next one"""
@@ -130,7 +130,23 @@ def gives_back(n=0):
   if those: notice("What you sent did not go out, so it is back in the input" + f", the {'words' if draft.python else 'Python'} behind {keyed('ctrl+y')}" * (len({each[0] for each in those}) > 1), "warn", 20)
 @on("view")
 def _(_): gives_back() if later.waits and view.id not in moving else his(goes_next)
-def begins_in(folder="", name="", other="", takes=False):
+def begins_apart(folder="", name="", other=""):
+  """Begin in a new folder of that project, set up by its script once he said yes."""
+  own_ = in_view(); at = name.rpartition("@")[2] if "@" in name else own_.get("at", "")
+  s = next((s for s in [own_, *every_session()] if s and s.get("at", "") == at and folder in ("", where(s), top_of(s))), None)
+  goes = lambda: begins_in(folder, name, other, tree=True)
+  def asks_(script):
+    if not script: return goes()
+    def sets(does_): send("set", s["id"], lambda _, why: notice(why, "bad") if why else goes(), name="worktree", value=does_, place="private")
+    asks_at([s], f"Run {script} in each new folder of {project_name(s)}?", sets, those=[(script, "yes, it sets up each one"), ("", "no")])
+  if not s or view.id in moving: goes()
+  elif s is own_: asks_(me.script)
+  else: send("settings", s["id"], lambda got, why: asks_((got or {}).get("script")))
+@draws("standing")
+def _(below):
+  new = moving.get(view.id)
+  return [("Making a new folder", "dim")] if new and new.tree and not before(new.at + 0.3) else below()
+def begins_in(folder="", name="", other="", takes=False, tree=False):
   """One in view with no word yet makes place, and his draft and his model come along. What he types from now on is for the new one. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
   keys.on = ""
   if view.id in moving: return notice(f"A session on {moving[view.id].to or own_machine()} is starting already", "warn")
@@ -140,7 +156,7 @@ def begins_in(folder="", name="", other="", takes=False):
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
   moves = bool(was and (folder or not whole().strip()) or takes and fresh())
   model = (chosen_() or state("along", model="").model) if was or moves else ""
-  is_past("machine"); moving[from_] = new = types.SimpleNamespace(to=name.rpartition("@")[2]); later.update(waits=True, own=None)
+  is_past("machine"); moving[from_] = new = types.SimpleNamespace(to=name.rpartition("@")[2], tree=tree, at=me.now); later.update(waits=True, own=None)
   if not moves:  # his draft waits beside what he writes now
     later.own = {**as_kept(draft), "marks": {at: {"own": me.now} for at in in_places(draft)}}  # apart from that end
     lays(None, other=None, aside=None)
@@ -160,8 +176,9 @@ def begins_in(folder="", name="", other="", takes=False):
     left = {**(waited.get("own") or as_kept(firsts["drafts"])), "marks": d["marks"]}; stamps(left, d)
     note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "drafts": left})
     if here_: takes_state()
+    if got.get("made") and (left := (stands.get(from_, {}).get("git") or {}).get("files")): notice(f"This folder begins from the last commit. {many(left, 'changed file')} stay{'s' * (left == 1)} in {stands_in(stands[from_])}", "dim", 20)
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
-  def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_)); return True
+  def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_), tree); return True
   goes(folder or in_view().get("folder") or me.folder, other)
 def own_machine(): return me.at or "this machine"
 draws("machines")(lambda below: [(name, ("", ""), False) for name in (given("settings", 60, "") or {}).get("machines", [])])  # his others: the name of each, what it does, and whether it is away. A kit knows the last two
@@ -179,7 +196,9 @@ class Machines(Sheet):
         if name == own_: keys.on = ""
         else: begins_in(in_view().get("folder") or me.folder, f"@{name}", "~" if name else me.folder, True)
     return [item(f"@{name}", [cell(short(name or own_machine(), wide - 2), wide, "dim" if away else ""), ("current  " * (name == at_), "accent"), says], does=[("enter", "" if away else "start there" if name != at_ else "keep it", lambda each=(name, says, away): picks(*each))]) for name, says, away in those]
-press("begins", tip="click to start a session there")(lambda to: begins_in(to[(n := max(0, to.find("/"))):], "@" + to[:n]))  # the name of a machine can stand before the folder
+parts_ = lambda to: (to[(n := max(0, to.find("/"))):], "@" + to[:n].removeprefix("@"))  # the name of a machine can stand before the folder
+press("begins", tip="click to start an agent there")(lambda to: begins_in(*parts_(to)))
+press("apart", tip="click to start a session in a new folder there")(lambda to: begins_apart(*parts_(to)))
 class Projects(Sheet):
   title, slash, hint, empty = "Start in", True, "Search, or type a path", "No folder has a session yet. Type a path"
   def rows(self):

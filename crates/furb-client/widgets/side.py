@@ -93,21 +93,23 @@ def held_back(s):
   return wait <= 0
 def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself needs nobody
 def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
-def needs(s): return asks_now(s) or cannot(s)
+def needs(s): return asks_now(s) or cannot(s) or unset(s)
+def unset(s): return s.get("made") == "failed"  # the script of its new folder
 def waits_on(s):
   """The session for whose answer it waits, one of its own project first."""
   name, _, place = s.get("on", "").partition("@")
   end = place and "/" + place.lstrip("/")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and (where(each).endswith(end) or top_of(each).endswith(end))]
   return name_of(min(those, key=lambda each: [not where(each).endswith(end), *(each.get(of) != s.get(of) for of in ("project", "tree"))])["id"]) if those else s.get("on", "")
+def stood_(s): return "asks" if asks_now(s) else "halted" if unset(s) else does(s)
 def how_of(s):
   """What its row, a count and an app say of it: it waits for somebody or an hour, while what its own command does is work."""
-  how = does(s)
-  return "asks" if asks_now(s) else "works" if how == "opens" or how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how
+  how = stood_(s)
+  return "works" if how == "opens" or how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how
 def busy(s): return not unreached(s) and does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""
-  match "asks" if asks_now(s) else does(s):
+  match stood_(s):
     case "asks" | "paused" as how_: return icon(how_)
     case "halted": return icon("stuck")
     case "works" | "opens": return f"{spin() if is_here(s) else '·'} ", "accent turns aside"
@@ -117,6 +119,7 @@ def doing(s):
   how = does(s)
   if how == "opens": return f"waking up {s.get('why', '')}".rstrip()
   if asks_now(s): return "paused: " * (how == "paused") + short(unmarked(s["question"]), 60)
+  if made_ := {"runs": "setting up its folder", "failed": "setup failed"}.get(s.get("made")): return made_
   if to := unreached(s).replace(" is", ",", 1) or waits_on(s): return f"waits for {to}"
   if how == "waits" and s.get("until"): return f"until {clock(s['until'])}"
   if how == s.get("does") == "waits": return thing_of(b, 60) if (b := awaited(talks.get(s["id"]))) else short("".join(done_by(re.sub(r"^(reply|run)\d+$", "", s.get("why", "")))), 60)
@@ -166,7 +169,7 @@ def card_of(key_, those, wide, open_, firsts):
   title, at = project_name(s) if own else key_, s.get("at", "") if own else ""
   him, place_ = next(filter(needs, those), None), stands_in(s) if git.get("branch") else homed(where(s))
   on_, room_ = him and ("warn", f"needs {him['id']}"), wide - 8 - min(12, measured(title))
-  says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
+  says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'setup failed' if unset(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
   sees, card = f"sees changes {s['id']}", f"project {key_}"
   lines_ = [(*p, sees) for p in changed_counts(git) or ([(f"  {many(git['files'], 'file')}", "dim")] if git.get("files") else [])]

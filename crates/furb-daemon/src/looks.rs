@@ -1,11 +1,11 @@
 //! What a face asks for that only the disk knows. Each look has a thread, and the loop goes on meanwhile.
 
-use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, is_kit, led}, stand::line as first, view};
+use crate::{paths::paths, settings::{known as knows, secret, set as write}, site::{Counts, Info, Site, is_kit, led, top}, stand::line as first, view};
 use furb_log::{Fault, Log, Result};
 use furb_machine::{At as _, files::digest};
 use furb_protocol::{Bytes, Line, Page, Part, Scope, Setting, Settings, Spoken, Told, What, base64};
 use serde_json::{Value, json};
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, os::unix::fs::MetadataExt as _, path::{Path, PathBuf}};
 
 /// The largest file that a face gets.
 const BYTES: u64 = 4 << 20;
@@ -131,7 +131,9 @@ pub(crate) fn hides(all: &mut Settings) {
 
 pub(crate) fn settings(site: &Site, info: &Info) -> Settings {
   let Counts { joined, known, machines, .. } = site.counts(info);
-  Settings { session: info.id.clone(), keys: joined.fill(known), machines, wrong: joined.wrong }
+  let asks = !info.id.is_empty() && !joined.keys.contains_key("worktree");
+  let script = Some("./worktree.sh").filter(|name| asks && fs::metadata(top(&info.folder).join(name)).is_ok_and(|one| one.is_file() && one.mode() & 0o111 != 0));
+  Settings { session: info.id.clone(), script: script.unwrap_or_default().to_owned(), keys: joined.fill(known), machines, wrong: joined.wrong }
 }
 
 pub(crate) fn set(site: &Site, info: &Info, name: &str, value: &Value, place: Scope) -> Result<Value> {

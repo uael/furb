@@ -536,7 +536,9 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>, damage: Opt
     lost(site, &info.id, known, why)?;
     gives.back = true;
   }
+  let heard = queue.len();
   let body = opens(on, gives, queue)?;
+  let own = queue.len() - heard;
   if let Some(Lost { key, row, text }) = Lost::of(&folder) && body.log.holds(&key)?.is_none() {
     for (row, open) in &gives.stand.open {
       let name = open.name(row);
@@ -553,6 +555,10 @@ fn open(on: On<'_>, gives: &mut Stepped, queue: &mut VecDeque<Came>, damage: Opt
     }
     gives.stand.row = gives.stand.row.max(row);
     queue.push_back(Came::keyed(key, json!(["say", "furb", text])));
+  }
+  if let Some((key, code, did)) = site.sets_up(info)? && body.log.holds(&key)?.is_none() {
+    // Before the words that wake it, since what they ask for needs the folder.
+    queue.insert(own, Came::keyed(key, json!(["run", code, if info.by.starts_with('@') { &info.by } else { &site.owner }, did])));
   }
   Ok(body)
 }

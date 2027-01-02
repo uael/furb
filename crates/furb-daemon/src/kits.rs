@@ -48,7 +48,10 @@ impl Offers {
 }
 
 /// Runs a program to its end for what it wrote, where none in time is a fault.
-pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { ends(program, stdin, most).map_err(|why| named("it", why))?.ok_or_else(|| late(most)) }
+pub(crate) fn runs(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { runs_on(program.stdin(Stdio::piped()), stdin, most) }
+
+/// The same, on the stdin that the program has, such as a lock that it holds to its own end.
+pub(crate) fn runs_on(program: &mut Command, stdin: &str, most: Duration) -> Result<String> { ends(program, stdin, most).map_err(|why| named("it", why))?.ok_or_else(|| late(most)) }
 
 fn named(who: &str, why: Fault) -> Fault { if why.0.is_empty() { Fault(format!("{who} failed with no word")) } else { why } }
 
@@ -57,7 +60,7 @@ fn late(most: Duration) -> Fault { Fault(format!("it had no end after {} seconds
 
 /// The same, and nothing past its time: all that it began ends with it.
 fn ends(program: &mut Command, stdin: &str, most: Duration) -> Result<Option<String>> {
-  let mut child = program.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn()?;
+  let mut child = program.stdout(Stdio::piped()).stderr(Stdio::piped()).process_group(0).spawn()?;
   let (gives, out, err) = (child.stdin.take(), child.stdout.take().map(reads), child.stderr.take().map(reads));
   if let Some(mut gives) = gives {
     // One that ends before it read all of it says by its end what is wrong.
@@ -121,7 +124,7 @@ impl Site {
     }
     let said = json!([folder, name, words, cwd]).to_string();
     let (wall, env) = self.behind(&counts, kit, &said, self.lets(&counts, false), "", *agent);
-    let Some(out) = ends(python(&wall, env).args(["-c", LOOK]), &said, most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
+    let Some(out) = ends(python(&wall, env).args(["-c", LOOK]).stdin(Stdio::piped()), &said, most).map_err(|why| named(&format!("{name} of the kit {kit}"), why))? else {
       note(&format!("{name} of the kit {kit}: {}", late(most)));
       return Err(late(most));
     };
