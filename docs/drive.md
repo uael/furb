@@ -133,6 +133,23 @@ furb --at my-server begin review --in my-project
 
 `furb --help` lists all the commands.
 
+### On Windows, after a restart
+
+furb runs in WSL there, and Windows starts WSL only when somebody opens it. To have furb back after every restart, before anyone signs in, turn on `/fleet` in furb and run this once in PowerShell as administrator:
+
+```powershell
+$start = New-ScheduledTaskTrigger -AtStartup
+$you = New-ScheduledTaskPrincipal (whoami) -LogonType S4U
+$always = New-ScheduledTaskSettingsSet -ExecutionTimeLimit 0 `
+  -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+$linux = New-ScheduledTaskAction wsl "--exec sleep infinity"
+Register-ScheduledTask furb -Trigger $start -Principal $you `
+  -Settings $always -Action $linux
+Start-ScheduledTask furb
+```
+
+This also keeps WSL running when you close its last window. `Unregister-ScheduledTask furb` takes it back.
+
 ## GitHub Actions
 
 > [!WARNING]
