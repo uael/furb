@@ -1,17 +1,8 @@
 # The design of furb
 
-This page explains why furb is built the way it is. It begins with what happens to one message. Then it lists the decisions: what furb does, and the strongest alternative with the reason why it lost. The numbers are weights out of 100, given when both were compared.
+This page explains why furb is built the way it is. [AGENTS.md](../AGENTS.md) tells in four steps what happens to one message. Here are the decisions: what furb does, and the strongest alternative with the reason why it lost. The numbers are weights out of 100, given when both were compared.
 
 To change a decision, bring a fact that isn't here, weigh both again and edit the row. The contracts (`needs.md`, `lib.rs`, `kits/README.md` and `kits/PROVIDER.md`) aren't repeated on this page.
-
-## What happens to a message
-
-1. You type it in the window, which sends it to the daemon, a background process that holds all your sessions on this machine.
-2. The daemon checks that you may do this, and hands the message to the Python of that session. It runs in WebAssembly and can't touch your machine. All it can do is answer with calls: ask the model, run a command, write a file.
-3. The message and those calls are written to the session's log on disk in one step. Only then does a call begin, in a process of its own.
-4. The model's reply arrives as Python, and each statement runs as soon as it's complete. When a command ends, its result goes the same way as your message did.
-
-So the log is always ahead of what happens. Any of these processes can die at any moment, and the same log gives the same session again, with its variables.
 
 ## The agent
 
