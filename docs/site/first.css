@@ -274,3 +274,8 @@ pre.w.reeled { --cell: calc(100cqw / var(--columns)); font-family: Mono, Dots, m
 .pair .step[aria-current] { flex: 2.5 } .pair .step[aria-current] span { display: block; position: absolute; left: 0; top: 16px; width: calc(100% - 64px) }
 @media (max-width: 1000px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 100px } .pair article { display: block } }
 @media (max-width: 700px) { .pair h2 { font-size: 44px } .pair .film { max-width: 460px } }
+
+/* The loop to paste, beside what it proves */
+.repeat { display: grid; grid-template-columns: 5fr 7fr; gap: 24px 64px; align-items: center; margin-top: 72px } .repeat h3 { margin: 0 0 12px; font-size: 26px } .repeat p { margin: 0; font-size: 19px; line-height: 1.5; color: var(--dim) } .repeat .plate { display: flex; align-items: flex-start; justify-content: space-between; padding: 20px 12px 20px 24px; background: #101010; border: 1px solid var(--line) } .repeat pre { font-size: 16px; line-height: 1.6 }
+@media (max-width: 1000px) { .repeat { grid-template-columns: minmax(0, 1fr) } }
+@media (max-width: 700px) { .repeat .plate { flex-direction: column-reverse; align-items: stretch; gap: 14px; padding: 14px } .repeat .copy { align-self: flex-end } .repeat .plate pre { font-size: 11px; white-space: pre; overflow-x: auto; overflow-wrap: normal } }
