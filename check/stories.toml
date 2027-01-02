@@ -4887,7 +4887,7 @@ sent look at @gone.md now
 $ rm gone.md
 window 1
 type look at 
-see heard: look at @gone.md now ▕ ▕ look at @here.md now
+see → accept
 key right
 send  again
 see heard: look at @here.md now again'''
