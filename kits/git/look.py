@@ -9,6 +9,7 @@ def git(folder, *words, need=True, said="", **env):
 
 def changed(folder, since="HEAD"):
   """The top of the repository, the way from there to the folder, and the diff from a commit, or from where a branch left, with new files, one text for each file. Or why there is none."""
+  if os.path.isfile(os.path.join(os.path.expanduser(folder), since)): return changed(folder) | {"file": since}
   try: return differs(folder, since)
   except SystemExit as why: return {"why": str(why)}
 def differs(folder, since):

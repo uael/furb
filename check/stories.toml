@@ -559,7 +559,12 @@ see return a + b
 key d
 gone Why plus?
 key esc
-see 2 comments ✓ settled'''
+see 2 comments ✓ settled
+send /changes HEAD~1
+see/20 since HEAD~1
+key esc
+press ⎇ main
+see/20 since the last commit'''
 git-function = '''git window 9 | He opens a function that an agent wrote into a file, and asks at a line for a change
 model await write("sums.py", """def add(a, b):\n  return a + b\n"""); say("It stands")
 model say("Three it is", about="sums.py:2"); say("Seen")
@@ -582,7 +587,8 @@ see/20 Seen
 see sums.py:1 You Name it total
 read > return a + b Take three
 send /changes
-see/20 Three it is
+see/20 since the last commit
+see Three it is
 see Name it total'''
 git-stays = '''git window 4 | What he said at a line that he took out stays there through a commit that moves it, and a word of the agent at the line that it names
 $ git init -q; printf 'A\nB\nC\nD\n' > b.py; touch d.py; git add -A; git -c user.name=a -c user.email=a@b commit -qm one; printf 'A\nB\nD\n' > b.py
@@ -599,6 +605,7 @@ key enter
 see not sent yet
 $ printf 'n\nA\nB\nC\nD\n' > b.py; git add -A; git -c user.name=a -c user.email=a@b commit -qm two; printf 'n\nA\nD\n' > b.py; echo q > d.py
 key r
+window 1
 see/20 + q
 press Keep it
 see 5 of 8
@@ -613,7 +620,11 @@ key a
 see Answer at b.py:3
 key esc
 press Keep it
-see 6 of 10'''
+see 6 of 10
+key esc
+$ git add -A; git -c user.name=a -c user.email=a@b commit -qm three
+key r
+see/20 send 1 comment'''
 git-side = '''git window 9 | A press on what changed at the side opens /changes, whose list of files stays beside the page
 $ git init -q; for n in 1 2 3 4 5 6 7; do echo a > part-$n.py; done; git add -A; git -c user.name=a -c user.email=a@b commit -qm one
 model for n in range(1, 8): await write(f"part-{n}.py", (await read(f"part-{n}.py")).replace("a", "b"))\nsay("It stands")
@@ -624,14 +635,15 @@ press +7  −7
 press part-7.py
 see/20 19 of 21
 key esc
-send /changes
-see/20 19 of 21
+send /changes part-2.py
+see/20 4 of 21
 press M part-5.py
 see 13 of 21
 menu M part-5.py
 see Add it to my message
 key esc
 size 170x12
+gone M part-1.py
 wheel up 9 M part-5.py
 see M part-1.py
 see 13 of 21'''
@@ -642,6 +654,7 @@ see/60 Describe
 send /changes
 see/20 1 of 14
 type /
+see Changed files
 type c.p
 gone b.py
 key enter
@@ -653,7 +666,7 @@ wait 0.3
 press d.py
 see not sent yet
 press 3 files
-see b.py
+see Changed files
 key esc
 see 5 of 5
 press Size
@@ -713,9 +726,13 @@ see/20 Seen
 read Why new?
 $ cd one && git add -A; git -c user.name=a -c user.email=a@b commit -qm two
 key r
+window 1
 see/20 Nothing changed in one since the last commit, but elsewhere:
 press /p/b.py
-holds/9 grep /b.py ../opened'''
+holds/9 grep /b.py ../opened
+$ rm -rf one/.git
+key r
+see/20 /b.py'''
 
 [pauses]
 more = '''engine engine 3 | /pause holds the agent: what runs may end, and nothing begins until /resume. Then it knows that a program which still waits goes on, and from where, so it does not write it again

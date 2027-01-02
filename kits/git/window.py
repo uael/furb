@@ -4,7 +4,7 @@ try: edged
 except NameError: edged = lambda ink: {"style": ink, "edge": "bar"}  # furb 0.5.0, which has none
 own = state("changes", at="", mark="", folded={}, order="path", notes={}, since="HEAD", field=None, leads="", chosen=[])  # folded: whether, for each file that he folded or opened. leads: the place to which he goes
 talk_ = state("talks", settled={}, of={})  # each place whose talk he settled, with its last row by then, and each open one as placed() has it
-made = types.SimpleNamespace(key=None, got=None, by=None, files={}, all=None, lines=[], at={}, top="", prefix="")  # the page as lines, worked out once for each look at git
+made = types.SimpleNamespace(key=None, got=None, by=None, files={}, all=types.SimpleNamespace(more=0, less=0), lines=[], at={}, top="", prefix="")  # the page as lines, worked out once for each look at git
 WHOLE, HALF = 3000, 60  # so many lines stand open by themselves, and the columns that each of two sides needs
 ORDERS = {"path": lambda f: 0, "size": lambda f: -f.more - f.less, "newest": lambda f: -f.at}
 SIGNS, LETTERS = {"+": "good", "-": "bad"}, {"A": "good", "D": "bad", "R": "accent", "M": "dim"}
@@ -186,6 +186,10 @@ def now_of(line): return line[-1] or line[0]
 def side_of(line): return own.at[-7:] == " before" and line[0] or now_of(line)
 def named(f, lit=True, far=0): *at, name = f.path.split("/"); return [(name, "bold" * lit), ("  " + "/".join(at[far:]), "faint")]
 
+def noted(draft):
+  _, key_, note = draft
+  return box(column(text(("You", "bold"), right=("not sent yet", "accent")), text((note["text"], ""))), edge="bar", style="warn", left=6, on=f"noted {key_}")
+
 class Changes(Page):
   first, tall, lit, rolled, beside, tools, field = 0, [], "", [[0], 0], True, ("s", "c", "p", "/", "o"), property(lambda self: own.field)
   def here(self): return made.at.get(own.at, made.at.get(re.sub(r":\d+( before)?$| gap \d+$", "", own.at), 0))
@@ -226,10 +230,11 @@ class Changes(Page):
     return column(paged(self.head()), "", row(*beside_, ["f", {"top": 0, "grow": True}, drawn], left=edge(), inset=edge(), grow=True), grow=True)
   def none(self):
     had = seen()
-    if had and "why" in had: return column(text(("The changes do not show.", "bold")), "", text((had["why"], "dim")))
-    if not made.by: return text(*shine("Looking at what changed"))
-    wrote = [text(homed(path), cut=True, on=f"changed {path}") for path in show("altered") if not path.startswith(had["top"] + "/")]
-    return column(text((f"Nothing changed in {had['top'].rpartition('/')[2]} since {self.begun()}{', but elsewhere:' if wrote else '.'}", "bold")), "", self.written() if own.field else column(*wrote[:me.height // 2]), w=me.width - 4)
+    why = had and had.get("why")
+    if not (why or made.by): return text(*shine("Looking at what changed"))
+    wrote = [text(homed(path), cut=True, on=f"changed {path}") for path in show("altered") or {} if why or not path.startswith(had["top"] + "/")]
+    said = "The changes do not show." if why else f"Nothing changed in {had['top'].rpartition('/')[2]} since {self.begun()}{', but elsewhere:' if wrote else '.'}"
+    return column(text((said, "bold")), "", *[text((why or "", "dim")), ""] * bool(why), *map(noted, [] if why else self.drafts()), self.written() if own.field else column(*wrote[:me.height // 2]), w=me.width - 4)
   def head(self):
     head_ = text(("Changes  " * (not me.parts), "bold"), (many(len(made.files), "file"), "dim", "key /" * (several())), *counts(made.all), (f"  in {homed(made.top)}" * (made.prefix == "\0") or f"  since {self.begun()}" * (me.width >= 80), "faint"),
       right=way_out((f"{self.here() + 1} of {len(made.lines)}", "faint")), lead="  ", cut=True)
@@ -249,7 +254,7 @@ class Changes(Page):
     return all_
   def fills(self, said): own.field = own.field and own.field | {"text": said}
   def spans(self, first, last): stands(last); own.mark = first * (first != last); self.asks(False)
-  def begun(self): return "the last commit" if own.since == "HEAD" else own.since
+  def begun(self): return "the last commit" if own.since == "HEAD" or (made.got or {}).get("file") else own.since
 
   def line(self, n, line, marked, said, here):
     one, half = now_of(line), (across() - listed() - 4) // 2
@@ -265,7 +270,7 @@ class Changes(Page):
     else: node = code_row(one, bool(on_))
     most = max(6, me.room - 8 if here else me.room // 3)
     told_ = [x for key_ in keys_ for place_, those in said.get(key_, {}).items() for x in cards(place_, those, acts=len(said[key_]) > 1)]
-    notes = [box(column(text(("You", "bold"), right=("not sent yet", "accent")), text((note["text"], ""))), edge="bar", style="warn", left=6, on=f"noted {key_}") for at, key_, note in self.drafts() if at in keys_]
+    notes = [noted(one_) for one_ in self.drafts() if one_[0] in keys_]
     below = [column(*told_, most=most, tail=True)] * bool(told_) + notes + ([self.written()] if here and own.field else [])
     air = [""] * bool(not one.file and n + 1 < len(made.lines) and now_of(made.lines[n + 1]).file)
     return column(node, *below, *air)
@@ -354,7 +359,7 @@ class Changes(Page):
   def keys(self):
     if own.field: return [("enter", "send it" if own.field["ask"] else "comment", self.takes), ("shift+enter", "", lambda: self.type("type", "\n")), *self.closing("leave it")]
     ends = [("r", "look again", self.again), *self.closing("back")]
-    if not lines(): return [*[("p", "pull request", self.requests)] * ("files" in (seen() or {})), *ends]
+    if not lines(): return [*[("p", "pull request", self.requests)] * ("files" in (seen() or {})), *[("s", f"send {many(len(own.notes), 'comment')}", self.sends)] * bool(own.notes), *ends]
     one, said = self.one(), self.said()
     head, in_, files_ = one.sign == "f", one.path in own.chosen, f" {many(len(chosen()), 'file')}" * bool(chosen())
     next_ = [*ORDERS][[*ORDERS].index(own.order) - 2]
@@ -405,5 +410,6 @@ press("sorts", tip="click to put the files in this order")(lambda name: one("Cha
 def changes(since=""):
   """Read what the work changed, line by line, and talk about it there"""
   one("Changes").parks()
-  own.since = since or "HEAD"
+  own.leads, own.since = since, since or "HEAD"
   show_view("Changes")
+press("changes", tip="click to see what changed")(lambda *_: changes())
