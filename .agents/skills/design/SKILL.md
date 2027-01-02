@@ -32,8 +32,6 @@ What several folders share stands in a skill whose name begins with `design-`, a
 | Which Python runs the programs, and how it is built | `crates/furb-agent/interpreter/AGENTS.md` |
 | One kit | `kits/<name>/AGENTS.md`, where it has one |
 
-How to write the thing stands in the skill of its craft, such as `rust`, `window`, `kits`, `repair` or `testing`.
-
 ## How a decision is taken
 
 1. Say the question in one line, and which criterion it serves.
@@ -75,12 +73,7 @@ When poor code reached main, repair also what let it through: the brief, the ski
 A row holds the question, what was taken, its weight, and the strongest other with its weight and the reason why it lost. The reason is what a later
 reader needs: it tells him when the decision no longer holds.
 
-Good, since who doubts it knows what he must show:
-
-| Question | Decision | Weight, and the strongest other |
-|---|---|---|
-| Where a rule about commands acts | At the event `call`, in the step that made it, so the command never began | 90. A wrapper of `bash()` (48): `call("bash")` passes it |
-
+Good is "At the event `call`, in the step that made it, so the command never began: 90. A wrapper of `bash()` (48): `call("bash")` passes it", since who doubts it knows what he must show.
 Bad is "In a robust hook, 90": it can neither be checked nor taken back.
 
 - Keep the refused ways. One that is not named comes back as a new idea.
@@ -101,14 +94,11 @@ Bad is "In a robust hook, 90": it can neither be checked nor taken back.
 
 ## Where a rule lives
 
-In the Python text that the model reads and that runs in its sandbox (82). An agent can read the rule that wakes it, and change it with no
-build. `ask_model()` alone sees to it that each step leaves an agent that owes an answer either asked, or waiting for a call that is
+**The awareness rule** decides where code lives: what helps a model to understand itself, and can run in its sandbox, is Python in the text that it reads (82). So an agent can read the rule that wakes it, and change it with no
+build. The kernel and Rust keep only what cannot run there, or what would teach a model nothing. `ask_model()` alone sees to it that each step leaves an agent that owes an answer either asked, or waiting for a call that is
 still open after that step, or for a moment (92). What leaves it with neither is told as a wait for nothing.
 Refused: all rules in Rust (68), since agents could then be no kit and each change would need a build. A judge process beside the
 agent (55), since it is one more truth.
-
-**The awareness rule** decides where each piece of code lives. Code that helps a model to understand itself, and that can run in the sandbox,
-is Python in the text that the model reads. The kernel and Rust keep only what cannot run there, or what would teach a model nothing.
 
 ## What stays out
 
