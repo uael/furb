@@ -334,17 +334,10 @@ def changes(file=""):
   show_view("Changes")
 press("changes", tip="click to see what changed")(changes)
 class Changes(Page):
-  """What stands there until a kit shows what changed: which one does, the press that brings it, and each file that the work wrote."""
-  beside, tools, comes, why = True, ("enter",), False, ""
-  def offer(self): return show("brings", "changes") or ["No kit shows here what changed. ", "/kits"]
-  def body(self): return [column(text(self.offer()[0]), "", text(*shine("Installing it") if self.comes else [(self.why, "warn")]), *["", *changed_rows(within())][:bool(show("altered")) * 999], left=2)]
-  def keys(self): return [("enter", "try again" if self.why else "install it" if self.offer()[1][:9] == "/install " else f"go to {self.offer()[1]}", self.gets)] * (not self.comes) + super().keys()
-  def gets(self):
-    line = self.offer()[1]
-    if line[:9] != "/install ": return order(line)
-    self.comes, self.why = True, ""
-    run("await install({what})", what=line[9:], says=line, then=self.heard)
-  def heard(self, _, why): self.comes, self.why = not why, why or ""
+  """What stands there while no kit shows what changed: the press to the kits, and each file that the work wrote."""
+  beside, tools = True, ("enter",)
+  def body(self): return [column(text("No kit shows here what changed"), *["", *changed_rows(within())][:bool(show("altered")) * 999], left=2)]
+  def keys(self): return [("enter", "go to /kits", lambda: order("/kits")), *super().keys()]
 @menu("changed")
 def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: adds(f"@{inside(path)} ")), copies(path, "its path")] if path else []
 def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read

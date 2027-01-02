@@ -26,12 +26,12 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates. Where you and its author changed the same lines, yours stays |
 | [Fleet](../kits/fleet) | `/fleet` opens your sessions on your phone or another computer, over Tailscale |
 | [Logos](../kits/logos) | Each project's logo in the list of sessions, and each service's before its account |
+| [Git](../kits/git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
 
 ## Your code
 
 | Kit | What it does |
 | --- | --- |
-| [Git](https://github.com/uael/furb-git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
 | [Branch](https://github.com/uael/furb-branch) | The branch, its pull request and its checks, at the top of the window |
 | [Rewind](https://github.com/uael/furb-rewind) | Back to an earlier message with `/rewind`, files included. `/revert` undoes a single change |
 | [Guard](https://github.com/uael/furb-guard) | Asks before risky commands, which nothing does until you install it. You can also name files that no agent may open, like `.env`. What gets deleted outside the project goes to the trash. `/read_only` stops all changes |

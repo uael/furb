@@ -540,6 +540,182 @@ see And ended
 model x = 1\ny = 2\nchoose("Which?", {"red": 90}, his="It is gone", within=9)
 go
 see ✗ Failed at line 3'''
+git-changes = '''git window 4 | /changes shows the changes, he leaves a word at a line, a file or an image, and the agent answers there
+$ printf 'def add(a, b):\n  return a - b\n' > b.py && git add -A; git -c user.name=a -c user.email=a@b commit -qm two && sed 's/a - b/a + b/' b.py > c && mv c b.py
+model say("It is a sum by its name", about="b.py:2")
+open
+see/60 model.py
+send /changes
+see/20 return a + b
+key down down down
+key a
+see Ask at b.py:2
+send Why plus?
+see/20 It is a sum by its name
+key esc
+see 2 comments
+press b.py:2
+see return a + b
+key d
+gone Why plus?
+key esc
+see 2 comments ✓ settled'''
+git-function = '''git window 9 | He opens a function that an agent wrote into a file, and asks at a line for a change
+model await write("sums.py", """def add(a, b):\n  return a + b\n"""); say("It stands")
+model say("Three it is", about="sums.py:2"); say("Seen")
+open
+see/60 model.py
+send Write it
+see/20 It stands
+send /changes
+see/20 1 of 3
+key down down
+key enter
+see About sums.py:2
+send Take three
+key up
+key enter
+see About sums.py:1
+send Name it total
+key s
+see/20 Seen
+see sums.py:1 You Name it total
+read > return a + b Take three
+send /changes
+see/20 Three it is
+see Name it total'''
+git-stays = '''git window 4 | What he said at a line that he took out stays there through a commit that moves it, and a word of the agent at the line that it names
+$ git init -q; printf 'A\nB\nC\nD\n' > b.py; touch d.py; git add -A; git -c user.name=a -c user.email=a@b commit -qm one; printf 'A\nB\nD\n' > b.py
+model await bash("(echo m; cat b.py; echo x) > c; mv c b.py"); say("Of it", about="b.py:3"); say("Done")
+open
+see/60 model.py
+send /changes
+see/20 1 of 5
+key down down down enter
+see About b.py:3
+type Keep it
+wait 0.3
+key enter
+see not sent yet
+$ printf 'n\nA\nB\nC\nD\n' > b.py; git add -A; git -c user.name=a -c user.email=a@b commit -qm two; printf 'n\nA\nD\n' > b.py; echo q > d.py
+key r
+see/20 + q
+press Keep it
+see 5 of 8
+key esc esc
+send Go on
+see/20 Done
+send /changes
+see/20 + x
+see Of it
+press 3   A
+key a
+see Answer at b.py:3
+key esc
+press Keep it
+see 6 of 10'''
+git-side = '''git window 9 | A press on what changed at the side opens /changes, whose list of files stays beside the page
+$ git init -q; for n in 1 2 3 4 5 6 7; do echo a > part-$n.py; done; git add -A; git -c user.name=a -c user.email=a@b commit -qm one
+model for n in range(1, 8): await write(f"part-{n}.py", (await read(f"part-{n}.py")).replace("a", "b"))\nsay("It stands")
+open 170x40
+send Write them
+see/20 It stands
+press +7  −7
+press part-7.py
+see/20 19 of 21
+key esc
+send /changes
+see/20 19 of 21
+press M part-5.py
+see 13 of 21
+menu M part-5.py
+see Add it to my message
+key esc
+size 170x12
+wheel up 9 M part-5.py
+see M part-1.py
+see 13 of 21'''
+git-find = '''git window 4 | He finds a file by its name, what he wrote elsewhere stays, and one press puts the largest change or the newest first
+$ git init -q; touch b.py c.py d.py; git add -A; git -c user.name=a -c user.email=a@b commit -qm one; echo b | tee b.py > c.py; seq 9 > d.py; touch -t 202001010000 b.py d.py
+open 70x40
+see/60 Describe
+send /changes
+see/20 1 of 14
+type /
+type c.p
+gone b.py
+key enter
+see 3 of 14
+key down enter
+see About c.py:1
+type Not so
+wait 0.3
+press d.py
+see not sent yet
+press 3 files
+see b.py
+key esc
+see 5 of 5
+press Size
+key enter down down down down shift+up shift+up enter
+see About d.py:2-4
+type Keep it
+wait 0.3
+press Newest
+key m
+see About c.py
+key esc'''
+git-commit = '''git window 9 | He has the files that he chose committed with his message, and a pull request opened with words of the agent
+$ git init -q; mkdir 'Plan "b"'; for at in 'Plan "b"/c' part-1 part-2; do echo a > "$at.py"; done; git add -A; git -c user.name=a -c user.email=a@b commit -qm one; for at in 'Plan "b"/c' part-1 part-2; do echo b > "$at.py"; done
+model await bash("git add . ':!part-2.py' && git -c user.name=a -c user.email=a@b commit -qm 'Red door'"); say("Both are in")
+model say("It is open")
+open 70x55
+send /changes
+see/20 1 of 9
+key space shift+down
+see c commit 2 files
+key c
+see Commit these 2 files
+type Red door
+wait 0.3
+press + b
+wait 0.3
+press + b
+see send or leave this
+key enter
+see/20 Both are in
+read Commit Plan "b"/c.py, part-1.py with this message: Red door
+send /changes
+see/20 1 of 3
+key p
+see With what title?
+key enter
+see/20 It is open
+read Push and open a pull request, with a title that says'''
+git-below = '''git window 9 | In a folder of many projects he sees what the agent changed in one of them, and asks there
+$ mkdir one; cd one && git init -q && echo old > a.txt; git add -A; git -c user.name=a -c user.email=a@b commit -qm one; cd .. && rm -rf .git
+model await write((await read("one/a.txt")).replace("old", "new")); say("It stands")
+model await write("b.py", "b"); say("Seen", about="one/a.txt:1")
+open 130x40
+send /changes
+see/20 No git holds
+key esc
+send Write it
+see/20 It stands
+send /changes
+see/20 1 of 3
+see /p/one
+key down down
+key a
+see/20 one/a.txt:1
+send Why new?
+see/20 Seen
+read Why new?
+$ cd one && git add -A; git -c user.name=a -c user.email=a@b commit -qm two
+key r
+see/20 Nothing changed in one since the last commit, but elsewhere:
+press /p/b.py
+holds/9 grep /b.py ../opened'''
 
 [pauses]
 more = '''engine engine 3 | /pause holds the agent: what runs may end, and nothing begins until /resume. Then it knows that a program which still waits goes on, and from where, so it does not write it again
@@ -5984,25 +6160,6 @@ type /install d
 see dew Falls softly
 key enter
 see The kit dew is on'''
-changes = '''client window 3 | From his first start two presses on the counts of what changed bring and open the official kit that shows each line. With no network it says so
-$ $HUB
-$ cd ../them/uael; cp -R furb-dew furb-git; cd furb-git; printf 'class Changes(Page):\n  def body(self): return [text(kept["changes"].leads)]' > window.py; git add .; $GIT commit -qm One
-$ sed -i.net 's,HUB=[^ ]*,HUB=http://0:9,' ../python3
-model t = await read("a.py"); await write(t.append("x = 2")); say("In")
-open 150x40
-send Go
-press +1
-see The kit Git shows each line that changed
-key enter
-see Can't reach GitHub
-see enter try again
-key esc
-gone enter try again
-$ mv ../python3.net ../python3
-send /changes a.py
-key enter
-see Changes esc ×
-see a.py'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
