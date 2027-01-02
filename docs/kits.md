@@ -1,6 +1,6 @@
 # Kits
 
-Kits are extensions. Twelve of them come with furb and are already on, the others you install by name:
+Kits are extensions. Thirteen of them come with furb and are already on, the others you install by name:
 
 ```
 /install git

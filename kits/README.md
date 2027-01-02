@@ -286,7 +286,7 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 | `Program("hear.py", heard, "word")` | starts a program of your kit on the machine of the session, and ends with its link. `Program("", heard, "python3", "-c", code)` runs one where the user sits, such as for a microphone, and with `here=True` the file comes from the kit as it is installed there. Each side writes JSON lines: `.say(at=1)`, `.end()`, and `heard(line)`, with `None` at its end and the reason in `.why` |
 | `t.log.append(said := Said(t, row, at, "", title, sort="branch end"))` | adds a row to the conversation `t`, which your `@draws("branch end")` draws. `news.unseen()` returns the rows since the user last saw the end, and `news.line = said.key` draws the line `new` above one |
 | `note("branch.pins", [..])` | saves something for the user, for `me.notes` in each of their windows, also after a restart |
-| `state("mine", open=False)` | an object that stays with the view of this session, also after a restart |
+| `state("mine", open=False)` | an object kept with this session's view over restarts, tuples as lists |
 | `notice("copied")`, `copy(text)`, `again(1)` | shows a line for some seconds, copies to the clipboard, draws once more in a second |
 
 ## See it
