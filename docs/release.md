@@ -33,7 +33,7 @@ Agents, and every command they run, write only to the project folder and a few c
 
 - `/login` with API keys for Anthropic, Azure and Amazon Bedrock, or with a command that prints the key (e.g. from your password manager)
 - `/logout`
-- `/onboard`, a guided setup: account, model, sidebar, kits, and your phone at the end
+- `/onboard`, a guided setup: your phone and other computers, account, model, sidebar, and kits
 - the sidebar has a card for each folder, with its branch, what changed since the last commit and who needs you. Open one to see its agents. It can be on the left, on the right or hidden
 - a question from an agent no longer interrupts what you're typing. It waits in one row and your draft comes back after the answer
 - there's a new default theme, Lilac. `/theme` has the others

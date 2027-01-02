@@ -65,10 +65,10 @@ def doctor():
   """Find and fix problems with your setup."""
   show_view("Doctor")
 
-WALK = {"accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
-  "kits": ("Kits", "What furb can do, and what you can add."), "fleet": ("Fleet", "Your phone and your other machines."), "import": ("Import", "What other tools left here and at home.")}
+WALK = {"fleet": ("Fleet", "Your phone and your other machines."), "accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
+  "kits": ("Kits", "What furb can do, and what you can add."), "import": ("Import", "What other tools left here and at home.")}
 WORTH = {"guard": "Asks before risky commands. Without it, furb never asks.", "git": "Shows all changes on one page. You can comment on any line.", "web": "Searches the web and reads pages.", "tasks": "Keeps a list of what you ask for. A task stays there until it's done."}
-steps = state("onboard", step="", none=False, more=False, since=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, and when he began
+steps = state("onboard", step="", none=False, more=False, since=0, came=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, when he began, and when that step opened
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
@@ -78,7 +78,7 @@ def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (s
 def lacking(): return [name for name in WORTH if name not in me.kits] if setting("kits.store.on") else []
 
 def enters(step):
-  steps.step, steps.more = step, False
+  steps.step, steps.more, steps.came = step, False, me.now
   one("Setup").at = step  # the way back leads to its row
   show_view(WALK[step][0])
 def next_one(): those = [*WALK]; return next((step for step in walk() if those.index(step) > those.index(steps.step)), "")
@@ -96,6 +96,7 @@ def known():
   return not before(steps.since + 8) or given("models", 60) is not None and show("begins") is not False and (not one("Import") or one("Import").rows()[0].name) and (not one("Fleet") or look("fleet", "stands", every=2) is not None)
 def then_(): return f"Continue to {next_one().capitalize()}" if next_one() else "Finish" + " without importing" * (steps.step == "import" and len(left_over()) == len(elsewhere()))
 
+def afar(every=60): return sorted({m["by"].rsplit(" on ", 1)[1] for m in given("models", every) or [] if " on " in m.get("by", "")})  # the computers whose models answer here
 def accounts_(v, by):
   if v.doing: return "", []
   also = show("outside") or ()
@@ -103,10 +104,15 @@ def accounts_(v, by):
     if steps.none and not lone: v.at = "go"  # he signed in
     steps.none = lone
   for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
+  why, far = "", afar(60 if lone is False else 5)
+  if steps.none and (near := (look("fleet", "stands", every=2) or {}).get("computers")):  # one that joined brings its models some seconds later
+    gone = {one["machine"]: one["why"] for one in look("fleet", "fleet", every=5) or []}.get(near[0])
+    if not gone and before(steps.came + 20): return f"Looking for the models of {near[0]}.", [goes_on(then_())]
+    why = f"{near[0]} {'is ' * (gone == 'asleep')}{gone}. " if gone else f"{near[0]} lends no model. "
   if steps.none:
     fails = [by[at] for a in me.accounts if (at := f"{a['of']} {a['name']}") in by]  # one that is there and does not answer says why
-    return "No account yet. Pick one to sign in." if not fails else "An account is here and does not answer. Mend it, or pick another.", [*fails, *[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "chatgpt", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
-  return "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60) and any(a["of"] == "codex" and not a.get("why") for a in me.accounts)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by], item("", ("Your accounts", "bold"))] * bool(also)]
+    return why + "No account yet. Pick one to sign in." if not fails else "An account is here and does not answer. Mend it, or pick another.", [*fails, *[by[f"at {s}"] for s in dict.fromkeys([*also, *[a["of"] for a in me.accounts], "codex", "chatgpt", "openrouter", "anthropic", "claude", "another"]) if f"at {s}" in by], item("", ("Or", "bold")), goes_on("Sign in later"), item("demo", "Watch furb fix a program first, no account needed", does=[("enter", "watch", demo)])]
+  return f"{' and '.join(far)} brings its models. Add an account of your own below, or go on." if far else "furb uses the first account until it hits its limit, then the next one." + " Codex is signed in on this machine, so furb uses that too." * bool(look("setup", "found", every=60) and any(a["of"] == "codex" and not a.get("why") for a in me.accounts)), [goes_on(then_()), *[item("", ("Also on this machine", "bold")), *[by[f"at {of}"] for of in also if f"at {of}" in by], item("", ("Your accounts", "bold"))] * bool(also)]
 def model_(v, by):
   model, some = view.talk.state.get("model"), False
   for i in by.values():  # enter takes it for new sessions too, as ctrl+s does
@@ -173,6 +179,7 @@ def holds(step):
   match step:
     case "accounts":
       ready, also = [a["name"] for a in me.accounts if a["of"] != "local" and (a.get("until") or not a.get("why")) or any(m.get("by") == a["name"] for m in given("models", 60) or [])], [f"a key for {name}" if whose else name for name, whose in show("outside").values()]
+      ready += [f"the models of {at}" for at in afar()]
       return [(", then ".join(ready) or "none yet", "dim" if ready else "warn"), (f". Found: {also[0]}{f' and {len(also) - 1} more' * (len(also) > 1)}" if also else "", "dim")]
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
@@ -204,7 +211,7 @@ class Setup(Sheet):
   def type(self, _, said): return not said  # his first word begins the work, and a key with no letter does nothing
 @command
 def onboard():
-  """Set up furb step by step: accounts, model, sidebar, kits."""
+  """Set up furb step by step: devices, accounts, model, sidebar, kits."""
   if steps.step: return enters(steps.step)
   steps.since = me.now
   show_view("Setup")
