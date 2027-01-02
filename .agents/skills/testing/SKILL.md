@@ -37,7 +37,7 @@ Write no unit test where such a test can see the fault, also when it is slower, 
 The random walks held while each verb of a new kit raised: so each verb has a scene that asserts what it changed, and each new kind of call plays once on the real program.
 
 ## 3. Which command answers your question?
-`await play_furb("work-day.beside")` plays a story, and with steps in place of a name your own case in the window. `AGENTS.md` has those for an open change and a whole part. `trial.py` stands in `.agents/skills/testing/`, works on a copy that goes with its command, and says its words when you call it with none.
+`await play_furb("work-day.beside")` plays a story, and with steps in place of a name your own case in the window. `AGENTS.md` has those for an open change and a whole part. `trial.py` beside this works on a copy, and says its words when you call it with none.
 
 | You ask | Run |
 | --- | --- |
@@ -46,6 +46,7 @@ The random walks held while each verb of a new kit raised: so each verb has a sc
 | Does a check see this fault? | `trial.py <path>.. --plant <file> <old> <new> -- <command>` |
 | Is this red mine or main's? | `trial.py HEAD -- <command>`, three times each, since one play of each decides nothing |
 | What happens in this walk? | `walk(seed)` in `check/engine.py` plays one by its number, and `w.log` holds each event with its calls |
+| Does furb hold with my kit off, alone, and turned off while its page is open? | `check/sets.py -NAME =NAME ~NAME`, and with `+NAME` one of outside |
 | Does my change hold on the logs of a living session? | Copy `heap` first and then `log`, by `backup()` of sqlite3, into its folder below `sessions/` of a `FURB_HOME` of its own, and `~/.cache/furb/kits-1` into its home. Start that daemon by `sandbox-exec` with no network, no signal and no write outside, and none to `sessions/*/jobs/`: else the open commands of these agents run a second time |
 
 ## 4. See it fail, for the right reason
