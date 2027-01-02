@@ -342,6 +342,7 @@ class World:
   def step(self, line):
     if re.search(r"leep.4\d*\[", line): raise Red("write each number of a sleep whole, as `leep 4776|leep 4777`: only a whole one gets the number of this play, and `477[67]` finds the sleep of a play beside it")
     line = re.sub(r"(leep.4\d{3})(?![\d.])", rf"\1.{self.at.stat().st_ino % 9999}", line)  # so none finds that of a play beside it
+    line = re.sub(r"(?<=HIN )\d+", lambda n: f"{min(390, int(n[0]) * World.pace.func(self)):.0f}", line)
     for n, name in [*enumerate(self.names, 1), *SHORT.items(), ("P", str(self.folder)), ("R", os.environ.get("STILL", str(root))), ("T", str(root))]: line = re.sub(rf"\${n}(?!\w)", lambda _: name, line)
     verb, _, rest = line.partition(" ")
     verb, _, seconds = verb.partition("/")
