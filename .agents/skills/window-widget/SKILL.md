@@ -97,6 +97,6 @@ All widgets run again at each key, each move of the wheel, each second and each 
 
 ## Its check
 
-A kit holds what a person must be able to do in its `check.py`: `play.prove(KIT, {name: (story, (old, new))})`, as `ran/check.py` beside `ran/window.py`. What a key, a press or a draft does in it at an odd moment stands beside that as a law of `check/hands.py`, in a second: `@law((FILE, old, new), kits=[KIT])`.
+A kit holds what a person must be able to do in its `check.py`: `play.prove(KIT, {name: (story, (old, new))})`, as `ran/check.py` beside `ran/window.py`. What a key, a press or a draft does in it at an odd moment stands beside that as a law of `check/hands.py`, in a second: `@law(old, new, kits=[KIT])`.
 After a change of what stands where on the page, play `kill window`, `kill daemon` and `kill all` in a long session, and see that the page stands that stood: no other story looks at that.
 A function of a key that returns nothing took it, and `return False` hands it on to the one before, the newest first. So a new use of a named key goes into the function of that name, or that one returns False. One that notes a first press and returns False asks itself what lies open.

@@ -174,7 +174,7 @@ def table(rows, ends=(), room=0):
   says = [n for n, cells in enumerate(zip(*rows)) if n and sum((w > 24) * 3 - (w > 0) for w in map(measured, cells[1:])) > 0]  # a number with one long cell is no sentence
   over = lambda: room and sum(wide[n] for n in stay) - 2 - room
   while over() > 0 and says and wide[widest := max(says, key=wide.__getitem__)] - over() < 26: stay.remove(widest); says.remove(widest)
-  least = [max(0, *map(measured, " ".join(map(letters, cells)).split())) + 2 for cells in zip(*rows)]
+  least = [max(0, *map(measured, " ".join(map(letters, cells)).split(" "))) + 2 for cells in zip(*rows)]
   while over() > 0 and (those := [n for n in stay if wide[n] > least[n]]): wide[max(those, key=wide.__getitem__)] -= 1  # no word breaks while another column can wrap
   below = [n for n in range(len(wide)) if n not in stay]; rule = parted() if below else row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cells[at]), w=wide[at], inset=2, end=[*ends, *[""] * len(wide)][at]) for at in stay]) for n, cells in enumerate(rows)]

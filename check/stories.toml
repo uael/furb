@@ -7223,12 +7223,12 @@ run for name in "one", "two", "three", "four": await call("furb", {"do": "begin"
 $ until furb sessions | grep four; do sleep 0.1; done; furb say four Now
 holds furb log four | grep -o 'ended: up\|began reply' | head -n 1 | grep up
 holds test $(cat ../h/trees/*/*/built | wc -l) = 4 && ! test -e built
-$ cd ../h/trees/*/two; echo mine > note; cd ../three; $GIT.c commit -q --allow-empty -m own; for s in one two three; do furb end $s; done
+$ cd ../h/trees/*/two; echo mine > note; cd ../three; $GIT.c commit -q --allow-empty -m own; furb run one 'await bash("mkdir gone"); me.cwd = "gone"'; for s in one two three; do furb end $s; done
 holds test "$($SQL ../h/index 'select count(*) from session where ended and not busy')" = 3
 $ kill -9 $DAEMON; $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0)"; git worktree add -q ../own; touch -t 202001010000 ../own $(ls -d ../h/trees/*/.[oft]*); furb sessions
 holds test ! -e $(echo ../h/trees/*)/one
 holds test "$(echo $(ls ../h/trees/*))" = "four three two" && test -e ../own/worktree.sh
-$ furb run one 'print("it is", me.cwd, await bash("cat built"))'
+$ furb run one 'me.cwd = ".."; print("it is", me.cwd, await bash("cat built"))'
 see /one up
 holds cat ../h/trees/*/one/built && git -C $(echo ../h/trees/*)/one branch --show-current | grep furb/one
 holds furb log one | grep 'began run.*\(worktree.sh\|it is\)' | tail -n 2 | head -n 1 | grep worktree.sh && test $(furb log one | grep -c 'began bash.*worktree.sh') = 2

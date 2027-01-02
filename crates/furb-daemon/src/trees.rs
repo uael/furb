@@ -296,10 +296,9 @@ impl Site {
     }
     // Each time that the folder is made the claim is new, and so is the key.
     let new = fs::metadata(&claim).and_then(|one| one.modified()).at(&claim)?.duration_since(UNIX_EPOCH).unwrap_or_default().as_nanos();
-    // He can have begun below the top, where the script stands.
-    let up = "../".repeat(info.folder.strip_prefix(&info.tree).map_or(0, |below| below.components().count()));
-    let runs = if up.is_empty() { command.to_owned() } else { format!("cd {up} && {command}") };
-    Ok(Some((format!("{}{SETUP}{new}", info.id), format!("await bash({}, timeout=3600)", json!(runs)), command.to_owned())))
+    // By `call`, since bash() takes the folder of the agent, which can have gone into one that this script makes.
+    let runs = format!("await call('bash', {}, '', 3600.0, {}, (0,), made=Out)", json!(command), json!(info.tree));
+    Ok(Some((format!("{}{SETUP}{new}", info.id), runs, command.to_owned())))
   }
 
   /// Takes each worktree away that furb made for new sessions, where none worked for a day and all that was done stands elsewhere too.

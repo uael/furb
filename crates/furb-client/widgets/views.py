@@ -134,10 +134,11 @@ def there_for(folder, name):
   """The name with its machine, that machine, and the folder there. No other machine has one that furb made."""
   s = in_view(); name = name if "@" in name else name + at_of(s); at = name.rpartition("@")[2]; folder = folder or s.get("folder") or me.folder
   return name, at, folder.replace(s["tree"], top_of(s), 1) if s.get("made") and at != s.get("at", "") else folder
+def stands_there(at, place): return next((s for s in [in_view(), *every_session()] if s and s.get("at", "") == at and place in (s.get("folder"), where(s), top_of(s))), None)
 def begins_apart(folder="", name="", other=""):
   """Begin in a new folder of that project, set up by its script once he said yes."""
   to, at, place = there_for(folder, name)
-  s = next((s for s in [in_view(), *every_session()] if s and s.get("at", "") == at and place in (s.get("folder"), where(s), top_of(s))), None)
+  s = stands_there(at, place)
   goes = lambda: begins_in(folder, to, other, tree=True, place=place)
   def asks_(script):
     if not script: return goes()
@@ -153,7 +154,7 @@ def begins_in(folder="", name="", other="", takes=False, tree=False, place=""):
   """One in view with no word yet makes place, and his draft and his model come along. What he types from now on is for the new one. other: where it begins when that machine can't have this one. takes: he chose a place for the one in view, so it goes there with its name, or stays when more was set up in it and only his words go."""
   keys.on = ""
   if view.id in moving: return notice(f"A session on {moving[view.id].to or own_machine()} is starting already", "warn")
-  name, _, at_ = there_for(folder, name); name = name.removesuffix("@"); own_ = called_by_him()
+  name, its, at_ = there_for(folder, name); name = name.removesuffix("@"); own_, left_ = called_by_him(), stands_there(its, place or at_) or {}
   if takes: name = own_ + name
   from_, was, there_ = view.id, is_bare() and (takes or not own_), name.rpartition("@")[2] or own_machine()
   chosen_ = lambda: next(filter(None, map(chose, [*view.talk.log, *unsent()][::-1])), "")
@@ -179,7 +180,7 @@ def begins_in(folder="", name="", other="", takes=False, tree=False, place=""):
     left = {**(waited.get("own") or as_kept(firsts["drafts"])), "marks": d["marks"]}; stamps(left, d)
     note(f"window.{from_}", {**{k: v for k, v in had.items() if k not in ("later", "keys")}, "drafts": left})
     if here_: takes_state()
-    if got.get("made") and (left := (stands.get(from_, {}).get("git") or {}).get("files")): notice(f"This folder begins from the last commit. {many(left, 'changed file')} stay{'s' * (left == 1)} in {stands_in(stands[from_])}", "dim", 20)
+    if got.get("made") and (left := (left_.get("git") or {}).get("files")): notice(f"This folder begins from the last commit. {many(left, 'changed file')} stay{'s' * (left == 1)} in {stands_in(left_)}{f' on {its}' * bool(its)}", "dim", 20)
     if gone: send("remove", from_, lambda _, why: why and notice(f"The session before this one is still there: {why}"), row=row)
   def goes(at, else_=""): begins(name, model, at, lambda got, why: comes(got, why, at, else_), tree); return True
   goes(place or at_, other)

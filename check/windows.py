@@ -29,9 +29,7 @@ def page(kit):
 def lost():
   """Each planted fault of the laws of the window that has not its one place any more: its law would only say so minutes later, at GitHub."""
   import hands
-  faults = [(law.__name__, *one) for law, those, _ in hands.LAWS for one in those]
-  texts = {path: (ROOT / path).read_text() for _, path, *_ in faults}
-  return {f"{law} of check/hands.py": f"whose planted fault stands {n} times in {path}: {old}" for law, path, old, _ in faults if (n := texts[path].count(old)) != 1}
+  return {f"{law.__name__} of check/hands.py": f"whose planted fault stands {n} times in {path}: {old}" for law, those, _ in hands.LAWS for path, old, _ in those if (n := hands.stands(path, old)) != 1}
 
 def reds(tree="", kits=()):
   with tempfile.TemporaryDirectory() as folder:
