@@ -134,6 +134,7 @@ def kits_(v, by):
 def joined(s): return len([one for one in s.get("devices", ()) if not one.get("removed")]) + len(s.get("computers", ()))
 def fleet_(v, by):
   s = look("fleet", "stands", every=2) or {"on": True}
+  if v.at == "tailscale" and "on" in by: v.at = "on"  # he connected it for that
   return "", [goes_on(then_() + " without another device" * (not joined(s)) if s["on"] else "Not now", "".join(f"While {name} answers, its sessions stand beside yours. /new @{name} starts one there." for name in s.get("computers", ())[:1]) or "Open this anytime with /fleet.")]
 def import_(v, by): return "Found on this machine, from other tools. Import what you want to keep using. The originals stay untouched.", [goes_on(then_())]
 on("strikes")(lambda *_: steps.step and not keys.on and setattr(steps, "more", True))  # who left it for his input finds all by /config

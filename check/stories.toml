@@ -3844,6 +3844,7 @@ holds/20 grep login.tailscale.com/a/x ../opened
 $ touch ../tailscale.in
 window 1
 see Use furb on all your devices
+see enter turn it on
 press Not now
 see 6 of 6
 key down enter
