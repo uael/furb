@@ -2,8 +2,8 @@
 
 uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/sets.py [STATE ..] [--part=1/4] [--png=/tmp/FOLDER] [--list] [--plant]
 A state is `-git`, all but that one, `=git`, that one alone, `~git`, off and on again while it is at work, `small`, `normal` or `full`, and `+puns`, one of outside beside all that are built in. Without those beside the tree, as at GitHub, there is no `full` and no `+`. With no state it plays all, and --part one share of them. --plant adds a kit that needs the questions, which `-questions` has to see."""
-import ast, concurrent.futures, os, pathlib, re, subprocess, sys
-import play
+import ast, concurrent.futures, os, re, subprocess, sys
+import play, reds
 
 KITS = {one.parent.name: one.parent for one in sorted(play.root.glob("kits/*/kit.toml"))}
 OUTSIDE = {play.named(one): one for one in play.beside() if play.named(one) not in KITS} if "--near" not in sys.argv else {}
@@ -107,8 +107,9 @@ def main():
   print(play.which_furb())
   play.stills()
   with concurrent.futures.ThreadPoolExecutor(int(os.environ.get("AT_ONCE", 4))) as pool:
-    bad = [state for state, reds in zip(those, pool.map(lambda one: Set(one).judged(), those)) if print(f"RED {state}\n  " + "\n  ".join(reds) if reds else f"holds: {state}", flush=True) or reds]
-  print(f"{len(those) - len(bad)} of {len(those)} states hold" + f". RED: {' '.join(bad)}" * bool(bad))
+    bad = [(state, red) for state, red in zip(those, pool.map(lambda one: Set(one).judged(), those)) if print(f"### sets.{state}\n  " + "\n  ".join(red) if red else f"holds: {state}", flush=True) or red]
+  print(f"{len(those) - len(bad)} of {len(those)} states hold" + f". RED: {' '.join(state for state, _ in bad)}" * bool(bad))
+  for state, red in bad: print(f"1 {reds.whose(f'kits/{state[1:]}/')} sets.{state}: {' '.join(red[0].split())[:300]}, and {len(red) - 1} more. `check/sets.py {state}` plays it")  # as check/wall.py says a red story, for check/reds.py
   sys.exit(bool(bad))
 
 if __name__ == "__main__": main()
