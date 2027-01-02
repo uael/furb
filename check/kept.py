@@ -1,7 +1,7 @@
 """kept: two kits that keep a thing under one name of `me` change that of each other, and one that reads a name which the engine or the widgets no longer give fails.
 
-uv run -q --no-project -p 3.14 python -B check/kept.py            the engine, each kit in kits/ and those beside the tree, as they lie there. The check of each kit asks it for its own names
-uv run -q --no-project -p 3.14 python -B check/kept.py --commit   the index as it will stand, and each kit beside it as its last commit has it: check/hooks/pre-commit asks this"""
+uv run -q --no-project -p 3.14 python -B check/kept.py            each kit as it lies there, as the check of each asks
+uv run -q --no-project -p 3.14 python -B check/kept.py --commit   the index, and each kit outside as last committed: check/hooks/pre-commit asks this"""
 import ast, itertools, os, re, subprocess, symtable, sys
 import play
 
@@ -45,7 +45,7 @@ def gone(was="HEAD", now=""):
     all_ = side(git("ls-tree", "-r", "--name-only", now) if now else git("ls-files"))
     left -= set().union(*(at(now)(one)[0] for one in all_))
     those = {one: git("show", f"{now}:{one}") for one in all_ if one.endswith(f"/{kit}") and one[:5] == "kits/"} | {str(one / kit): text(one / kit, True) for one in play.beside()}
-    told += [f"{path} reads {' and '.join(sorted(lost))}, which this commit takes away: mend it in here, or where it stands in a repository of its own commit there first a form that reads both" for path, one in those.items() if (lost := said(one)[1] & left - said(one)[0])]
+    told += [f"{path} reads {' and '.join(sorted(lost))}, which this commit takes away: mend it in here, or first in its own repository by a form that reads both" for path, one in those.items() if (lost := said(one)[1] & left - said(one)[0])]
   return "\n".join(told)
 
 if __name__ == "__main__": sys.exit("\n".join(filter(None, [clashes(commit="--commit" in sys.argv), "--commit" in sys.argv and gone()])) or 0)
