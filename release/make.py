@@ -42,7 +42,7 @@ def part(target, out):
 def version():
   """The one of Cargo.toml, and once that is out its last number counts the commits since, so of two furbs the higher one is newer, also where one was built on a machine of its own."""
   one, parts = re.search(r'(?m)^version = "(.+)"', (ROOT / "Cargo.toml").read_text())[1], lambda number: [*map(int, number.split("."))]
-  out = re.findall(r"(?m)^v(\d+\.\d+\.0)$", ran("git", "tag", "--merged"))
+  out = re.findall(r"(?m)^v(\d+\.\d+\.0)$", ran("git", "tag"))  # also one that was cut beside main
   if parts(one)[2] or parts(one) < max(map(parts, out), default=[]): sys.exit(f"Cargo.toml says {one}. The last number counts commits, so a release of its own ends in .0 and is higher than {' and '.join(out)}")
   return one[:-1] + ran("git", "rev-list", "--count", "--first-parent", f"v{one}..HEAD").strip() if one in out else one
 

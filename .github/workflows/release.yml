@@ -1,5 +1,5 @@
 # A release of a commit on main: built and tried on each system.
-# Until 2 January 2027 the newest commit of which nothing red can cost somebody his work comes out by itself, by the word of the owner, so the install line brings the furb of today. Then `workflow_run` and NEWEST go.
+# The newest commit of which nothing red can cost somebody his work comes out by itself, by the word of the owner, so the install line brings the furb of today.
 # A release with a number of its own ends as a draft that only the owners see: raise the version in Cargo.toml, `gh workflow run release.yml`, `-f app=true` for one with the app of the Mac, look at the draft and press Publish with "Set as the latest release", since README.md takes the latest.
 name: release
 on:
