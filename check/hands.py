@@ -1042,6 +1042,16 @@ def opens_at_new(h):
   h.lies(20); assert re.search(r"↑ over \d{3} new lines", h.page)
   h.press("new lines").rest(); assert h.feed["first"] == first
 
+@law("those[a:b]) / (b - a)", "those[a:a + 1])", "max(measured(most), measured(least))", "measured(most)", "(n + 1) * free // n_ - n * free // n_", "1")
+def curves(hand):
+  """A curve ends at the edge of its room, each of its numbers is named by one click, and those of one column stand by their middle."""
+  curve = hand().own["curve"]
+  for those, wide in ([*range(1, 21)], 70), ([0, 48] * 60, 64), ([1, -12345678], 30):
+    *steps, foot = drawn(curve(those, wide, "call", lambda a, b: f"at {a} {b}", str(max(those)), ("first", "last")))
+    assert len(steps) == 6 and {sum(len(p[0]) for p in one) for one in [*steps, foot]} == {wide}, steps
+    seen = [p[1].split()[1:] for p in steps[0] if p[1]]; assert [n for a, b in seen for n in range(int(a), int(b))] == [*range(len(those))]
+    if wide == 64: assert {p[0] for p in steps[3] if p[1]} == {"█"} and {p[0].strip() for p in steps[2] if p[1]} == {""}, steps
+
 @law("(least > high or most + tall < low)", "0", " sight.parts.get(key_) != part_", " 0", "- me.height, skip + 2 * me.height)", "+ 9, skip + 9)", " tall and tall", " (tall or 0)")
 def near_alone(h):
   """Of a message of 1,200 rows a page holds those near the screen, and all that he sees."""

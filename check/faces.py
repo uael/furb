@@ -18,7 +18,7 @@ KINDS = {
 }
 DRAWS = re.compile("[\u2500-\u259f\u2800-\u28ff\u25b0\u25b1]")
 ICON = re.compile("[\u2190-\u21ff\u2300-\u23ff\u25a0-\u25ff\u2600-\u27bf]")
-NAMES = {"ICONS", "SPIN", "keyed", "rim"}  # where a sign gets its name, a key its look and a card its edge
+NAMES = {"ICONS", "SPIN", "keyed", "rim", "beam", "curve"}  # where a sign gets its name, a key its look, a card its edge and a number its height
 PLANT = '''"""A docstring may show ✗ and ─."""
 def planted(rows):
   text("✗ failed"); text("▄"); text("." + " " * 9); text("a".ljust(9)); sum(len(one) for one in rows); text("\\x1b[1m"); text("a", "#aabbcc")

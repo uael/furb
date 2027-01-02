@@ -180,6 +180,18 @@ def table(rows, ends=(), room=0):
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cells[at]), w=wide[at], inset=2, end=[*ends, *[""] * len(wide)][at]) for at in stay]) for n, cells in enumerate(rows)]
   if below: rest = [column(x, *[text((letters(rows[0][at]) + "  ", "dim"), *cells[at], lead="  ") for at in below if letters(cells[at]).strip()]) for x, cells in zip(rest, rows[1:])]
   return column(head, *([y for x in rest for y in (rule, x)] if long else [rule, *rest]))  # long cells wrap
+def beam(long, look="", inset=0):
+  """A bar so many cells long, as a piece of a text with role="code"."""
+  return [" " * inset + "▆" * long, look]
+def curve(those, wide, look="", on=lambda a, b: "", most="", ends=("", "")):
+  """A number as it moved, in six rows of steps, with `most`, its largest one in words, before them and its first and last name below. Numbers that share a column stand there by their middle, and on(a, b) names a click on those[a:b]."""
+  low = min(0, *those); least = f"{low:g}"; left = max(measured(most), measured(least)) + 2
+  free, span_ = max(1, wide - left), max(0, *those) - low or 1; n_ = min(len(those), free)
+  parts = [(n * len(those) // n_, (n + 1) * len(those) // n_, (n + 1) * free // n_ - n * free // n_) for n in range(n_)]  # some have a cell more, so it ends at the edge
+  high = [(sum(those[a:b]) / (b - a) - low) / span_ * 48 for a, b, _ in parts]
+  rows = [text(*[(" ▁▂▃▄▅▆▇█"[max(0, min(8, round(h - 8 * y)))] * w, look, on(a, b)) for h, (a, b, w) in zip(high, parts)], lead=({5: most, 0: least}.get(y, "").rjust(left - 2) + "  ", "dim aside"), cut=True, role="code") for y in range(5, -1, -1)]
+  first, last = ends; room = wide - measured(first) - measured(last)
+  return column(*rows, text((first + " " * max(2, room - left) + last, "dim"), lead=" " * max(0, min(left, room - 2)), cut=True, role="code"))
 def numbered(n, on_): return (f"{'›' if on_ else ' '} {n + 1}  ", "bold warn" if on_ else "dim")
 def writes_now(): return bool(state("draft").text or show("speaks"))  # a kit that hears him says so
 def hasty(q):
