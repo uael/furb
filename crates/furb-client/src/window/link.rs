@@ -8,7 +8,7 @@ use std::{collections::{HashMap, HashSet}, io::{BufRead as _, BufReader, Read as
 /// The milliseconds before it joins again, by how many links ended since one stood for [`LONG`]. The first are few: a kill is over soon.
 const AGAIN: [u64; 6] = [0, 50, 100, 250, 1000, 5000];
 const LONG: Duration = Duration::from_secs(10);
-/// So many lines wait at most, for the widgets as for the daemon.
+/// Lines that wait at most, for either side.
 const MOST: usize = 1000;
 /// So many bytes of the daemon go into one step, so that a key never waits for all that it has to say.
 const STEP: usize = 1 << 20;

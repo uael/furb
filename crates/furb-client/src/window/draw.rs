@@ -60,7 +60,6 @@ const LEAST: usize = 3;
 type Line<'a> = List<'a, Cell>;
 type Rows<'a> = List<'a, Line<'a>>;
 
-/// What outlives a frame.
 #[derive(Default)]
 pub(crate) struct Painter {
   theme: HashMap<String, Style>,
@@ -329,7 +328,7 @@ impl Painter {
   /// The pointer came to this place, or left. True when that changed what lies over a row.
   pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool { mem::replace(&mut self.point, at) != at && self.brings() }
 
-  /// Lays over a row what it has for a pointer anywhere in it, with no step of the widgets: it comes at once, and no name in the row takes it away.
+  /// Lays over a row what it has for a pointer anywhere in it, at once and with no step of the widgets.
   fn brings(&mut self) -> bool {
     self.rows.truncate(self.bare.0);
     self.base.truncate(self.bare.1);
@@ -1042,7 +1041,7 @@ impl<'a> Frame<'_, 'a> {
   }
 
   /// The end of a list of named widgets, without the rows that `skip` hides, and one more screen above for the next scroll. Rows move by
-  /// the wheel or for what a person seeks. An end that gets shorter leaves empty ones, over which the page closes at once, by the clock, and in
+  /// the wheel or for what a person seeks. An end that gets shorter leaves empty ones, over which the page closes by the clock, and in
   /// one step where it is `calm`. It gives way to `clear`, a widget over it. `first` begins at that
   /// widget, or at the end where all from there on fits, `into` so far into it, as a row and how many it had: a page left at another size.
   /// What is `far` stands below the screen and is only measured. `top` hides so many rows from the first.
@@ -1368,7 +1367,7 @@ mod tests {
     assert_eq!([hinted(14), hinted(13)], [["  type to find"], [""]]);
   }
 
-  /// One light went from word to word, so with ten at work each was lit once in many seconds, and one that came or went made another one flash.
+  /// One light for all words lit each of ten once in many seconds.
   #[test]
   fn each_word_that_glows_is_lit_again_within_seconds_and_none_flashes_as_others_come_and_go() {
     let words = ["payments", "searches", "running"];

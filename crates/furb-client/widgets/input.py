@@ -351,7 +351,7 @@ def takes(to=None):
   change(at[2] - bool(thing), draft.caret, (thing or name) + gap)  # a thing takes the place of its @ too
 press("take", tip="click to use this one")(takes)
 @wheel("take")
-def rolls(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
+def _(rows): hand.pick = max(0, min(max(lit_name(), 0) + rows, len(found()) - 1))
 def is_guess(name, about, *_):
   """Whether no word of this name begins with his letters. Enter alone never takes it."""
   sign, low, _ = word()

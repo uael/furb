@@ -45,7 +45,6 @@ pub struct Cell {
   pub style: Style,
   /// Where the name stands that a press here has, or 0.
   pub on: u32,
-  /// In columns.
   pub wide: u16,
 }
 
@@ -123,7 +122,6 @@ pub enum Act {
   Status(String, String),
   /// Draw this PNG in base64 where the signs with its number stand, over so many columns and rows. With no bytes the face lets go of it.
   Image {
-    /// The ink of its cells.
     number: usize,
     wide: usize,
     high: usize,
