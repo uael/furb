@@ -4,6 +4,14 @@ This page explains why furb is built the way it is. [AGENTS.md](../AGENTS.md) te
 
 To change a decision, bring a fact that isn't here, weigh both again and edit the row. The contracts (`needs.md`, `lib.rs`, `kits/README.md` and `kits/PROVIDER.md`) aren't repeated on this page.
 
+## Where furb goes
+
+furb is meant to be a room where people and models work on the same thing, and you open it wherever you are: in your terminal, as an app on your Mac and your phone, and in a browser, with the same sessions and the same widgets everywhere. Each of them draws with the controls of its own system, so an app feels at home there and shows nothing of a terminal. It's for people who build software in a terminal all day, then for their teams, then for those who make something of their own out of it.
+
+One day you no longer look for another harness. A session lives for months. You say what you want, walk away, and check the finished work in a minute. What you miss, furb builds while you watch, and its agents find its faults before you do. It costs less than any other for the same work, with any model.
+
+All of that rests on one bet: a model that writes programs and keeps them needs fewer replies. If real tasks show otherwise, the design moves. furb won't become a chat with tools beside it, a window with a switch for every taste, or something that needs a guide.
+
 ## The agent
 
 A model that writes programs needs fewer round trips, and what one reply makes is still there for the next. Most of these decisions keep that memory alive and cheap.

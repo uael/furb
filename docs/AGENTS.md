@@ -1,6 +1,6 @@
 # docs: what a person can do with furb, and where it goes
 
-`designer` owns what people read here, with `README.md`, the website in `docs/site` and each picture, logo and film. `product` owns `design.md` and this page, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
+`designer` owns what people read here, with `README.md`, the website in `docs/site` and each picture, logo and film. `product` owns `design.md`, which also says where furb goes, and this page, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
 
 | You | Do |
 |---|---|
@@ -12,14 +12,6 @@
 - For people `README.md`, `start.md`, `functions.md`, `kits.md` with a row for each kit, and `drive.md`. For who writes a kit `kits/README.md`, and why furb is as it is `design.md`. `docs/site` is the website, uael.github.io/furb, which `sh docs/site/build.sh OUT` makes, Start and Kits out of these pages. It, `start.md`, `release.md` and each article in `docs/blog` say what `README.md` shows, so a number changes in all. `/help` and `/config` say each command and each setting. `README.md`, `start.md`, `kits.md` and `drive.md` hold for the release that the line in `README.md` installs, which each green commit of `main` makes: so the words for something new go in right behind its code. `python3 -B docs/check.py` is red when a page names what is not there, and never when a sentence is wrong: play what it promises.
 - Play each command of a page as it stands, behind `check/door.py`, whose `HOME` is new, twice in that home, since a script runs again, and once where it refuses. `LENDS=FOLDER` in front, by its real path, keeps what a play writes there: the door refuses all else, and the play goes on as if it stood. Let one that waits come to its own end: cut before its bound, it looks like a hang. Begin his shell by `env -i`, since the door names this tree in `FURB_ROOT`, and an installed furb then takes the kits of the tree.
 - **Before you write anew, lead or reorder what strangers read** (one sentence of fact in its place needs only the page around it), load `positioning-furb` and `prose`: there stands how such a page is made, who judges it and what may not be claimed.
-
-## Where furb goes
-
-A room in which people and models work on the same thing, and which a person opens where he is: in his terminal, as an app on his Mac and his phone, and in a browser, with the same sessions and the same widgets. Each of these faces draws them with the parts of its own system, so that an app feels made for its place and shows nothing of a terminal. Each reply is a program that runs at once and whose names live on. It is for somebody who builds software all day in his terminal, then for his team, then for those who make something of their own from it.
-
-One day this is true: he never looks for another harness. A session lives for months. He says what he wants, goes away, and checks finished work in a minute. What he misses, furb makes while he watches. Its agents find its faults before he does. It costs less than any other for the same work, with any model.
-
-The bet: a model that writes programs and keeps them needs fewer replies. When real tasks show otherwise, the design moves. It will not be a chat with tools beside it, a window with a switch for each taste, or a thing that needs a guide.
 
 ## What people expect here
 
