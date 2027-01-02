@@ -129,7 +129,7 @@ async def goal(want: str):
     raise Refused(f"Not reached after 20 rounds: {missing}")
 ```
 
-`ask` gives the job to the agent that you're talking to, and it can take as many steps as it needs. `consult` starts a new agent that knows nothing of your conversation, and waits until it has answered with a list of strings. So the agent that did the work isn't the one that decides if it's finished, and as long as the list has something in it, the loop goes on.
+`ask` gives the job to the agent that you're talking to, and it can take as many steps as it needs. `consult` starts a new agent that knows nothing of your conversation, and waits until it has answered with a list of strings. That's on purpose. The agent that did the work knows what it meant to do and easily overlooks what's missing, while the new one only has what's really in the folder. As long as its list has something in it, the loop goes on. When a command can decide, like your tests, put that in place of `consult`, because it costs nothing.
 
 Press Ctrl+Y, paste the function, and then give it a goal that no single command could check. Here it is on humanize:
 
