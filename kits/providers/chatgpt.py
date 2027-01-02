@@ -175,10 +175,10 @@ def models(account, settings):
 
 
 def joins(account, settings):
-  """Sign in as an open tool. Its terms want his yes for work without him, and one account."""
+  """Sign in as an open tool. Terms want his yes for work without him and one account."""
   others = [one["name"] for one in settings["accounts"] if one["of"] == "chatgpt" and one["name"] != account.name and not one.get("off")]
   if others: raise Fault("person", "OpenAI lets furb use one account this way, and that is %s" % others[0])
-  say(says="OpenAI wants your yes: may furb's agents use your plan while you are away too? Your browser opens next. Esc says no.")
+  say(says="OpenAI wants your yes: may furb use your plan while you are away? Your browser opens. Esc says no. It may refuse a company account: use another or /login codex.")
   if answers("Enter yes to allow it").lower() != "yes": raise Fault("person", "without your yes furb does not use your plan this way")
   host = load(file := os.path.join(HOME, "host.json")) or {"id": "urn:uuid:%s" % uuid.uuid4()}
   save(file, dict(host, client=None))
