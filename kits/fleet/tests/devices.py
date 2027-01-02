@@ -418,14 +418,16 @@ def stays(w):
 @law("if not may(one.device) or ", "if ", "door.py")
 @law('elif kept(f"devices/{self.node.id}").get("removed"):', "elif 0:", "door.py")
 @law("if (no?.big) why = no", "")
+@law("if at not in self.had", "if 0", "window.py")
 def ends(w):
-  """One press removes a device with what it had open, which reads why, and one more press lets it in again"""
+  """A phone shows where he adds it once it is in. One press removes it with what it had open, which reads why, and one more press lets it in again"""
+  w.steps("press Add a phone", "see Point its camera at the code")
   w.pairs()
-  w.steps("see open now", "press pixel")
+  w.steps("see pixel", "see connected", "press pixel", "see Your phones", "type pixel", "see open now", "key delete")
   w.page.get_by_text("This device was removed on box").wait_for()
   w.steps("see pixel", "see removed")
   w.until(lambda: not w.kept("open")["here"], 5, "its window is open")
-  w.step("press pixel")
+  w.step("key enter")
   w.comes(lambda: w.page.locator("#lost").is_hidden(), "it does not come back")
   w.sees("One.")
   w.steps("key esc", "type /fleet off", "key enter", "see turn it on")
@@ -882,12 +884,12 @@ def settings(w):
 @law('(now.get("Peer") or {}).values() if label', 'now["Peer"].values() if label', "way.py")
 @law('{"computer": kept', '{"no": kept', "look.py")
 @law('("[!.]*") if (WAYS / at.name).exists()]', '("[!.]*") if 0]', "look.py")
-@law('state("onboard").more != asked()', "0", "window.py")
 @law("if door.line else", "if 0 else", "look.py")
+@law('m["machine"]) for m in others()]', 'm["machine"]) for m in ()]', "window.py")
 def fleet(w):
   """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   with beside(w) as (home, env, runs, network, sees, door, last):
-    w.steps("key esc", "send /onboard", "see/20 Start working", "press Fleet", "see/20 While mini answers", "see this computer", "press Show a code", "see/10 Hide the code", "gone/10 this computer", "key esc", "see/10 1 other device connected", "press Fleet", "see/20 this computer", "key esc", "key esc")  # he sees both at work before he goes on
+    w.steps("key esc", "send /onboard", "see/20 Start working", "press Fleet", "see/20 While mini answers", "see This computer", "press Add a computer", "see/10 Type /fleet in furb there", "key esc", "see/10 Your phones", "press Add a phone", "see/10 Point its camera at the code", "key esc", "see/20 Your phones", "key esc", "see/10 1 other device connected", "key esc")  # he sees both at work before he goes on
     asks = lambda: subprocess.run([w.home / "ways/mini"], env=w.env | {"PATH": env["PATH"]}, stdin=-3, stdout=-1, stderr=-2, timeout=60)  # as git, which says all and then reads
     got = asks()
     if got.returncode or b'{"hello"' not in got.stdout: raise Red(f"the end of what he says ends the answer too: {got}")
@@ -906,6 +908,9 @@ def fleet(w):
     last.callback(link.kill)
     w.steps("send /fleet", "see/20 Your computers", "type mini", "see 1 found", "key delete", "see/30 let it in again")
     w.until(lambda: link.poll() and "was removed on box" in sees().get("why", "") and not (w.home / "ways/mini").exists(), 20, sees)
+    w.steps("key ctrl+u", "press Add a computer", "see/10 Waiting for your other computer")
+    subprocess.run([sys.executable, "-B", "-c", "import look; look.lets('nmini', 'mini', True)"], env={**w.env, "PATH": env["PATH"]}, cwd=w.kit, check=True, timeout=60)
+    w.steps("see/30 connected", "key enter", "see/30 open furb there", "type mini", "see 1 found", "key delete", "see/30 let it in again")
     w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
     w.until(lambda: not sees().get("why", "x"), 20, sees)
     alone = runs("import way; way.status = lambda: {'BackendState': 'Running', 'Peer': None}; print(way.silent('mini', OSError()))")

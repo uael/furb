@@ -5,7 +5,7 @@ from way import OFF, Door, Shut, asks, label, status, tailscale
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")  # by its older name, which each way to a machine, each job and each container knows
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
 AGENT, UNIT = pathlib.Path.home() / "Library/LaunchAgents" / f"{LABEL}.plist", KEPT / f"{LABEL}.service"
-def qr(said):
+def qr(said, signs):
   """The code for a camera, two rows of it in one, or nothing for more than 106 bytes: version 3, 4 or 5, level L, mask 0."""
   raw, at = said.encode(), collections.defaultdict(int)
   if len(raw) > 106: return ""
@@ -30,7 +30,7 @@ def qr(said):
     for y in range(size)[::1 if n % 2 else -1]:
       for x in right, right - 1:
         if (y, x) not in at: at[y, x] = int(next(left, 0)) ^ (y + x + 1) % 2
-  return "\n".join("".join("█▄▀ "[at[y, x] + 2 * at[y + 1, x]] for x in range(-2, size + 2)) for y in range(-2, size + 2, 2))
+  return "\n".join("".join(signs[at[y, x] + 2 * at[y + 1, x]] for x in range(-2, size + 2)) for y in range(-2, size + 2, 2))
 
 def kept(name):
   try: return json.loads((KEPT / name).read_text())
@@ -78,7 +78,7 @@ def turns(on, port=0):
   """Open the way, also after a restart of this machine, or end it for each device."""
   if on:
     for one in KEPT, KEPT / "devices", KEPT / "machines": one.mkdir(0o700, True, True)  # here alone, so the door never brings a deleted home back
-    puts("on", {"port": port, "furb": os.environ["FURB"]})
+    puts("on", {**(kept("on") or {"since": time.time()}), "port": port, "furb": os.environ["FURB"]})  # the same again while it is on, or the door begins anew
     if age("open") > 5: begins()
   else:
     (KEPT / "on").unlink(missing_ok=True)
@@ -147,17 +147,16 @@ def lets(id, name, on):
 def stands():
   if not (on := kept("on")): return {"on": False, **needs()}
   if min(age("open"), age("on")) > 20: puts("on", on); begins()
-  way, devices, called = kept("open"), [], False
+  way, devices, lacks = kept("open"), [], []
   for at in sorted((KEPT / "devices").glob("[!.]*")):
     one, bell, now = kept(f"devices/{at.name}"), kept(f"notices/{at.name}"), at.name in way.get("here", [])
     if one.get("computer"): continue
-    called, why = called or bool(bell), bell.get("why")
+    why = bell.get("why")
     says, ink = ("removed", "dim") if one.get("removed") else (f"cannot be called: {why}", "bad") if why else (("open now" if now else "last used {}") + ", notices on" * bool(bell), "good" if now else "dim")
-    devices.append({"removed": False, **one, "id": at.name, "seen": at.stat().st_mtime, "says": says, "look": ink})
-  lacks = ["", "**To be called when an agent asks you**, on your iPhone: press Share in Safari, then Add to Home Screen. Open furb from there and press 🔔"] if devices and not called else []
-  for key, why in way.get("apart", {}).items(): lacks += ["", f"**{key}** of your other computers does not hold here: {why}"]
-  if why := kept("stays"): lacks += ["", f"**After a restart** of this computer no device gets in {why}"]
-  return {"on": True, **way, **({"qr": qr(way["url"])} if way.get("url") else needs()), "devices": devices, "computers": [at.name for at in (KEPT / "machines").glob("[!.]*") if (WAYS / at.name).exists()], "lacks": lacks}
+    devices.append({"removed": False, **one, "id": at.name, "seen": at.stat().st_mtime, "says": says, "look": ink, "rings": bool(bell)})
+  for key, why in way.get("apart", {}).items(): lacks += [f"**{key}** of your other computers does not hold here: {why}"]
+  if why := kept("stays"): lacks += [f"**After a restart** of this computer no device gets in {why}"]
+  return {"on": True, "since": on.get("since"), **way, **({"qr": [qr(way["url"], one) for one in ("█▄▀ ", " ▀▄█")]} if way.get("url") else needs()), "devices": devices, "computers": [at.name for at in (KEPT / "machines").glob("[!.]*") if (WAYS / at.name).exists()], "lacks": lacks}
 
 # His computers: Tailscale names them, so each finds the others by itself. `machines/NAME` holds where furb answered there, and `ways/NAME` is what `furb --at NAME` runs.
 
