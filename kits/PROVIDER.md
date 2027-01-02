@@ -54,7 +54,7 @@ The process:
 
 ## From rows to messages
 
-To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same rows, up to the last one of `first-first`, and those in one folder share all up to the last one of `first-here`: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
+To the model the whole context is one Python program: each row is Python, and you add no word. Between two `turn` rows, all `program ..` rows joined are what the model wrote, and all others are what it reads next, with a newline between them. An image goes right after the row that names it. All agents on a machine begin with the same rows, up to the last one of `first-machine`, and those in one folder share all up to the last one of `first-folder`: set a mark for the cache after both. furb never changes a row that it sent, and the same rows must always give the same bytes, or nothing comes from the cache.
 
 ## Which models there are
 

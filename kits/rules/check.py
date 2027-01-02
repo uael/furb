@@ -25,13 +25,13 @@ def odd(w):
   w.put(".claude/rules/two.md", "---\npaths: b\n--- \nNever here")
   for path, held in ("old.md", b"R\xe8gle"), ("a.png", b"\x89PNG\0"), (name, b"---\npaths: a\n---\nR\xe8gle two"): (w.folder / path).write_bytes(held)
   w.go("forget()")
-  past = w.past("first-here")
+  past = w.past("first-folder")
   assert all(one in past for one in ("Root rule", "R\ufffdgle---", "R\ufffdgle two", "paths: b")) and "/a.png" not in past and "Never" not in past and not (w.folder / "ran").exists()
   w.go("@Deep rule stands in my way")
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nsay('Hi')")
   w.step("set", "me.anew = 1")
   w.settle()
-  assert w.past("first-here").count("Deep rule") == 1
+  assert w.past("first-folder").count("Deep rule") == 1
 
 def holds(w):
   """However many projects lie below, the first writes in them wait with their program, by one look, until the agent has read the rules nearest to each, once. Then they go by themselves, or a stop ends one. In its own folder none waits. Of a copy only the other lines come, and a write waits for them where they say more. One that is the same to the letter holds nothing and tells nothing"""
@@ -41,7 +41,7 @@ def holds(w):
   look, looks, there = w.do_look, [], lambda: {one.parent.name for one in w.folder.rglob("x")}
   w.do_look = lambda *words: looks.append(1) or look(*words)
   got = w.go("for at in '.', 'deep': await write(at + '/x', 'x')\nawait asyncio.gather(*[write(at + '/x', 'x') for at in ('deep/er', *(f'own/p{n}/a/b/c' for n in range(100, 120)))])\nprint('written', 'now')")
-  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/p" not in w.past("first-here") and len(looks) == 2 and w.replies()
+  assert there() == {w.folder.name, "deep"} and "Rule 119." in got and "Deeper rule" in got and "own/p" not in w.past("first-folder") and len(looks) == 2 and w.replies()
   w.go("later = 1")
   assert "written now" in w.past()
   w.go("await write('own/p119/a/x', 'x')\nme.cwd = 'own/p000'\nawait write('x', 'x')")

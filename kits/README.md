@@ -83,7 +83,7 @@ _again()
 
 ## What the agent reads
 
-At its start an agent reads the docstring of the module, `watch: runs a command ..`: one line that says when it wants the kit, and nothing of one that gives it no verb. `await kit("watch")` shows the signature and docstring of each def and class that has one. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
+At its start an agent reads the name of the kit alone, so take one that says what it is for, and nothing of one that gives it no verb. `await kit("watch")` shows the docstring of the module, `watch: runs a command ..`, and the signature and docstring of each def and class that has one. With `shown = true` in `kit.toml`, or once the user sets `kits.watch.shown`, each agent reads all of it from the start: for verbs that it has to know unasked.
 
 Say what a verb returns and what its name doesn't tell, in about 100 tokens for the kit, 1,000 at most. A name that begins with `_` stays private to your kit.
 

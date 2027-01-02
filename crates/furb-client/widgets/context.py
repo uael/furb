@@ -44,9 +44,9 @@ def told_as(name, head):
   first, at = name.split(" ")[0], lambda each: f"  {clock(view.talk.acts[each].at)}" if each in view.talk.acts else ""
   (from_, _, about_), rest_ = name.partition(" about "), head.removeprefix(f"history.append([{name!r}, ")
   if re.match(r"\(?said\d+ := ", rest_) or name[:1] == "@" or about_ and rest_ == head: return "Messages", from_.rstrip("."), f"  about {short(about_, 60)}" * bool(about_), "md"  # the engine gives each message such a name, whatever he who said it is called. A long about leaves no room for it in the head
-  if of_ := re.match(r'"""([\w-]+):', head) or re.fullmatch("kit (.+)", name): return "Tools", f"Tools of the kit {of_[1]}", "", None
+  if of_ := re.match(r'"""([\w-]+)[:"]', head) or re.fullmatch("kit (.+)", name): return "Tools", f"Tools of the kit {of_[1]}", "", None
   if name[:13] == "program first": return "System prompt", re.match(r"[^\n:]*", head[2:])[0].replace("My ", "Its ") if head[:2] == "# " else "Program", "", None  # by what it says of itself
-  if re.fullmatch("first(-(text|first|here|mine|now))?", name):
+  if re.fullmatch("first(-(kits|machine|folder|agent|now|text|first|here|mine))?", name):
     what, said = re.match(r"[\w., ]*", head)[0].strip(), says_in(head)
     if of_ := FILE.match(said): return "Memory files" if of_[1].endswith(".md") else "Files", homed(of_[1]), "", of_[1].rpartition(".")[2]
     if what == "history.append": return ("Skills", said.partition(",")[0], "", "md") if said[:10] == "The skill " else ("Results", said.partition("\n")[0], "", "")

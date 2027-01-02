@@ -113,7 +113,7 @@ def bound(w):
   for n in range(150): w.put(f"home/.claude/skills/far{n}/SKILL.md", skill(f"far{n}", "Far " * 60, "x"))
   for name in "ab": w.put(f"home/plug/skills/{name}/SKILL.md", skill(name, "Far", "x"))
   w.go("forget()")
-  past = w.past("first-here")
+  past = w.past("first-folder")
   assert ", far149," in past and "plug:* (2)" in past and len(past) < 12500 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
 OWN = "LOW = 3\nasync def rows_of(path):\n  'The rows of a file, each with its number.'\n  return [*enumerate((await read(path)).lines, LOW)]\ndef once():\n  'One.'\n  return 1\ndef stays(): return 'here'\nprint(once())\nsay('a')"

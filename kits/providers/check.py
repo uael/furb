@@ -26,7 +26,7 @@ def row(name, text):
 
 def begins(machine="A", folder="B", own="me.name"):
   """The rows of a setup, of the machine, its folder and its own, each program with what it gave."""
-  return [["program first-first", "# My setup\n"], ["first-first", machine], ["program first-here", "# My folder\n"], ["first-here", folder], ["program first-mine", own + "\n"], ["first-mine", "ada"]]
+  return [["program first-machine", "# My setup\n"], ["first-machine", machine], ["program first-folder", "# My folder\n"], ["first-folder", folder], ["program first-agent", own + "\n"], ["first-agent", "ada"]]
 
 
 def texts(said):
@@ -491,7 +491,7 @@ def made_up(world):
   holds(w.done().text == "x, b[1:], *z = a.b(1)\n" and w.ask().done().text == "z = 1\n", w.replies[-1].text)
   holds(w.ask().done().text == "print('again and again')\n" * 11, w.replies[-1].text)
   world(a="text x = 1\\n" + "".join("# %s\\n" % ("*" * n) for n in range(1, 200))).ask().done("cut")  # no two lines are the same
-  world(a="text x = '''\\n" + "  one_same_row\\n" * 250).ask().done("cut: %s: the reply wrote the same again and again. What of it stands as a comment never ran" % w.of)
+  world(a="text x = '''\\n" + "  one_same_row\\n" * 250).ask().done("cut: %s: the reply wrote the same again and again" % w.of)
   w = world(a="text x = '''\\n" + "None\\n" * 4 + "'''\\n" + "pass\\n\\n1\\n__doc__\\n...\\n" * 9)
   holds(w.done().text == "x = '''\n" + "None\n" * 4 + "'''\n", w.replies[-1].text)
   for wrote, text in (" Doue = None\\n" * 40, ""), ("# done\\n", ""), (" \\n hy = 0\\n", ""), ("b = 0\\n" * 5, "b = 0\n" * 5), ("a = None\\n# b c\\n" * 9 + "say(1)\\n", "a = None\n# b c\n" * 5), ("go(1)\\ngo(2)\\ngo(3)\\n" * 9, "go(1)\ngo(2)\ngo(3)\n" * 9), ("z = [\\n" + "  0,\\n" * 20 + "]\\n", "z = [\n" + "  0,\n" * 20 + "]\n"), ("go(1)\\n" + "".join("x%d = 1\\n" % n for n in range(20)), "go(1)\n" + "".join("x%d = 1\n" % n for n in range(20))), ("x = \'\'\'\\n" + "  one_same_row\\n" * 45 + "\'\'\'\\n", "x = \'\'\'\n" + "  one_same_row\n" * 45 + "\'\'\'\n"), ("a = None\\nprint(a)\\n" * 3, "a = None\nprint(a)\n" * 3), ("】【\\n", ""), ("\\n_ = None\\n\\nprint(\"\")\\n\\n# # \\n\\n# _ = None\\n" * 9, ""), ("print(\"\")\\n_ = None\\ny = 2\\n", "print(\"\")\n_ = None\ny = 2\n"), ("# done\\ny = 2\\n", "# done\ny = 2\n"), ("if x:\\n  x = \'\'\'\\n\'\'\'\\n  pass\\n", "if x:\n  x = \'\'\'\n\'\'\'\n  pass\n"), (" print(len(x))\\ny = 2\\n", "print(len(x))\ny = 2\n"), ("  print(len(x))\\ny = 2\\n", "  print(len(x))\n"), (" if x:\\n", " if x:\n"), ("  hy = 0\\n", "  hy = 0\n"), (" a = b\\n", " a = b\n"), (" x = 2\\n", " x = 2\n"), (" x\\n", " x\n"), (" oant\\n", ""), (" print(1)\\n", ""), ("  print(x)\\n", "  print(x)\n"), ("for x in y:\\n" + "".join("    print(%s)\\n" % c for c in "abcde"), "for x in y:\n" + "".join("    print(%s)\n" % c for c in "abcde")), ("x = \'\'\'\\n" + "".join("# w%d\\n" % n for n in range(210)) + "\'\'\'\\n", "x = \'\'\'\n" + "".join("# w%d\n" % n for n in range(210)) + "\'\'\'\n"), ("if x:\\n    go(x, 1)\\n go(x, 100)\\n", "if x:\n    go(x, 1)\n go(x, 100)\n"), ("for x in y:\\n    go(x, 1)\\n break\\n", "for x in y:\n    go(x, 1)\n break\n"), (" b = 2\\nprint(a)\\n", " b = 2\nprint(a)\n"), ("n = 0\\n" + "n += 1\\n" * 20, "n = 0\n" + "n += 1\n" * 20), ("... go(1)\\n", "... go(1)\n"), ("def f():\\n    y = 1\\n   return y\\n", "def f():\n    y = 1\n   return y\n"), ("try:\\n    go()\\n Kuk = None\\n", "try:\n    go()\n Kuk = None\n"), (" t = \'\'\'\\n b\\n\'\'\'\\n", "t = \'\'\'\n b\n\'\'\'\n"), ("if x:\\n    print(x)\\npass\\n1\\n...\\npass\\n", "if x:\n    print(x)\n"), ("if x:\\n    go(x, 1)\\n    print(x)\\n Kuk = None\\n", "if x:\n    go(x, 1)\n    print(x)\n"), ("if x:\\n    print(x)\\n Kuk = None\\n", "if x:\n    print(x)\n"), ("if x:\\n    print(x)\\n. if x else None\\n", "if x:\n    print(x)\n"), ("if x:\\n    go(x, 1)\\n     mere = None\\n", "if x:\n    go(x, 1)\n"):
@@ -677,7 +677,7 @@ def together(world):
   for w.history in kept_, [*setup, *kept_]: each = wrote(w.ask("e", model))
   holds(each < 300, "after a cut an agent writes what each one begins with")
   holds(all((at := [said.index(one) for one in ("Go", "x = 1", "y = 2", "one", "It went well")]) == sorted(at) for said in ("\n".join(texts(one["body"])) for one in w.asked()[-2:])), "a program that a cut left does not stand between what it read and what it gave")
-  setup, newer = begins("Another rule. " * 2000, "A verb. " * 1000), [["program first-here", "more\n"], ["first-here", "A newer verb. " * 100]]
+  setup, newer = begins("Another rule. " * 2000, "A verb. " * 1000), [["program first-folder", "more\n"], ["first-folder", "A newer verb. " * 100]]
   each = [wrote(w.ask("e", model)) for w.history in ([*setup, ["@ada", "Go"], ["turn", "11"]], [*setup, ["@ada", "Go"], *newer, ["turn", "12"]], [*setup, *newer, ["past", "It went on"], ["turn", "13"]])]
   holds(max(each[1:]) < 700, "after a cut what is new in the setup takes all of it out of the cache:", each)
   ends()
@@ -1209,7 +1209,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "used": [*[("> 86400 and os.utime(at", "> 9e99 and os.utime(at")] * (sys.platform == "darwin"),  # Linux itself notes the first read of a day
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],
     "together": [("if self.first or", "if True or"), ("*[self.heads[one] for one in self.marked]", ""),
-      ("*self.ended, ", ""), ('("first-first", "first-here") if', '("first-here",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
+      ("*self.ended, ", ""), ('("first-machine", "first-folder", "first-first", "first-here") if', '("first-folder",) if'), ("key=touched", "key=len"), ("itertools.takewhile(", "filter("), (' * history[0][0].startswith("program ")', " * 0"), ("not asked or ", ""), (" and name not in words", "")],
     "apart": [('  late = "no list', '  late = why = "no list'), (' and "who" not in known and', " and 0 and"), (' and "who" not in known and', " and"), (' and account.given not in settings["accounts"]: why', ": why")],
     "local": [("all_ if found else", "all_ or")],
     "models.desk": [("side_by_side(asks, own, 13)", "[asks(one) for one in own]")],

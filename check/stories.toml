@@ -500,9 +500,9 @@ see How to work in furb
 press Tools
 see def start_agent(
 key ctrl+f
-type limits by
-see tokens   limits by
-see Tools of the kit providers
+type End an agent
+see tokens   End an agent
+see Tools of the kit agents
 key esc
 press Messages
 see Whose turn it is
@@ -5422,7 +5422,7 @@ said Hello
 in two: say Hello
 log two "heard: Hello"
 $ cd ../far && furb begin far && furb say far Hello
-holds python3 -c 'import glob, json, os; a, b, c = [[one["system"], *map(" ".join, one["history"])] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; assert "\n# My setup" not in a[0] and "first-text # My setup" in a[1][:30] and "me.name" in a[n][:20] and "# My folder" in c[k][:35] and "Red is" in str(c[:k])'
+holds python3 -c 'import glob, json, os; a, b, c = [[one["system"], *map(" ".join, one["history"])] for one in (json.load(open(p)) for p in sorted(glob.glob("../m/ask*.json"))[-3:])]; n, k = [len(os.path.commonprefix([a, x])) for x in (b, c)]; assert "\n# My setup" not in a[0] and "first-kits # My setup" in a[1][:30] and "me.name" in a[n][:20] and "# My folder" in c[k][:35] and "Red is" in str(c[:k])'
 '''
 free = '''engine 5 | Long work goes to another agent, and the one that he talks with stays free
 model bash("sleep 0")\nv = await ask(str, "A long work", await start_agent("long"))\nsay("it came: " + v)
@@ -6966,12 +6966,12 @@ do {"do": "sessions"}
 state quill-large/medium'''
 
 [own-tools]
-entry = '''engine 3 | A kit that is not shown stands as one entry. An agent reads its verb once it asks for the kit and once anew when it changes. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name
+entry = '''engine 3 | A kit that is not shown costs an agent its name alone at the start. It reads its words and its verb once it asks for the kit and once anew when it changes. Its files act at once, and all of it holds after a compact and a restart, also when Python has a module of that name
 kit inspect It waits
 kit inspect/agent.py "inspect: rests a while."\ndef rests():\n  "It dozes."\n  return 41\n
 said Hello
-run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", sum("rests " "a while" in text for _, text in transcript), told(), rests())
-see entry 1 0 41
+run from inspect import signature\ndef told(): return sum("It " "dozes" in text for _, text in transcript)\nprint("entry", sum(who == "first-kits" and "inspect" in text for who, text in transcript), sum("rests " "a while" in text for _, text in transcript), told(), rests())
+see entry 1 0 0 41
 run await kit("inspect"); print("asked", told())
 see asked 1
 $ sed -i.old 's/rests()/naps()/; s/dozes/dozes softly/' ../h/kits/inspect/agent.py
@@ -7795,7 +7795,7 @@ file check.py import os\nkit = {}\nexec(open(os.environ["FURB_HOME"] + "/kits/ta
 $ shasum check.py > ../judge; python3 check.py
 see TypeError
 begin main
-holds furb log main | grep tally:
+holds furb log main | grep tally
 run say("before " + str(total([4, 5])))
 see before 9
 model t = await read("$FURB_HOME/kits/tally/agent.py")\nawait write(t.replace("sum(rows)", "sum(one or 0 for one in rows)"))

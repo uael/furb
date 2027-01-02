@@ -55,16 +55,16 @@ def bound(k, v):  # A value under its name, once, with a row for each key.
   says = lambda v: literal(furb.shorten(v) if isinstance(v, str) else v)
   return f"{k} = " + ("{\n" + "".join(f"{at!r}: {says(one)},\n" for at, one in v.items()) + "}" if v and type(v) is dict else says(v))
 
-def python(text, ran=True):  # A program as the past holds it: a comment when it never ran or does not parse.
-  try: ast.parse(ran and text)
+def python(text):  # A program as the past holds it: a comment when it does not parse.
+  try: ast.parse(text)
   except: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
-def face(name, words=True):  # The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads what it is for.
+def face(name, words=True):  # The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads the name alone.
   node = shown(ast.parse(source(name)))
   can = [one for one in node.body if hasattr(one, "name")]
-  if can and not furb.kits[name]["settings"]["shown"]: can = node.body = node.body[:1]
-  if not words or len(node.body) < 2: node.body = can  # its words alone give nobody a thing to do
+  if can and not furb.kits[name]["settings"]["shown"]: return Code(f'"""{name}"""')
+  if not (words and can): node.body = can  # its words alone give nobody a thing to do
   return Code(ast.unparse(node))
 
 def shown(node):  # A kit, a class or a def with its words, and all in it that has some.
@@ -109,13 +109,13 @@ def whole(text, then=""):  # what runs of a program before the line that breaks 
 
 def mended(text):  # a text in three quotes goes on through such quotes in it, as in a heredoc or a program, up to the end with which all parses
   if m := re.search(r"""\w*("{3}|'{3})""", text):
-    for n in range(text.count(m[1]) - 1):
+    for n in range(text.count(m[1])):
       if python(all := text[:m.end()] + text[m.end():].replace(m[1], m[1] + repr(m[1]) + m[0], n)) == all: return all
   return text
 
 # Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off
 def written(a, text):
-  a.rest = python(a.rest, False) if text is None else a.rest + text
+  a.rest = python(a.rest and "Never ran:\n" + a.rest) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
   said = a.rest[:at]
   if text and python(said) != said: return  # its end is still to come
@@ -195,9 +195,9 @@ class Loop(asyncio.BaseEventLoop):
   row, waits, create_future = 0, (), Future  # now comes with the first event
   def time(self): return self.now
   select = _process_events = lambda *_: ()
-  def create_task(self, coro, **k):  # one that failed and that nobody awaits says so, though a name holds it. gather() awaits none once it is over
+  def create_task(self, coro, **k):  # one that failed and that nobody awaits says so, though a name holds it, and a hook always. gather() awaits none once it is over
     space = (t := Task(coro, **k)).get_context()
-    t.add_done_callback(lambda _: t._asyncio_awaited_by or t._exception and self.call_exception_handler({"exception": t.exception()}), context=space)
+    t.add_done_callback(lambda _: t._asyncio_awaited_by and not name or t._exception and self.call_exception_handler({"exception": t.exception()}), context=space)
     space.run(current.set, t)  # who waits, for a call that gather() holds
     if name := k.get("name"):  # a hook or a job, with all that it begins: at this event of the program that begins it
       at = self.row * (furb.running.get(by := furb.program.get(), 0) is asyncio.current_task())

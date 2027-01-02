@@ -596,7 +596,7 @@ def moves_whole(hand):
   h, _, comes = to_box(hand); h.enter(); h.shows("goes out once box answers"); h.clears(); h.types("blue door").press("room ▾"); assert "Start" in h.page and comes() == [("new", "red door")] and h.draft == "blue door" and [one["in"] for one in h.of("remove")] == ["main"]; h.sees("Start on box in")
   h = hand(wide=100).stands("far", name="main@box", at="box", project="q", folder="/home/ada/far").knows(1).goes("far"); h.says("Hi", to="far"); h.rest(); assert "main@box" in (top := next(row for row in h.page.split("\n") if row.strip())), top
   h, _, comes = to_box(hand); h.says("a task", "@ada"); comes(); assert not h.of("remove") and h.draft == "red door" and h.goes("main").draft == ""
-  h, _, comes = to_box(hand, lambda h: (h.makes("printed", name="first-first", text="x"), h.tells())); last = h.view.talk.last; comes(); assert last and h.of("remove")[0]["row"] == last, h.of("remove")
+  h, _, comes = to_box(hand, lambda h: (h.makes("printed", name="first-machine", text="x"), h.tells())); last = h.view.talk.last; comes(); assert last and h.of("remove")[0]["row"] == last, h.of("remove")
   h, late, comes = to_box(hand, lambda h: h.sends("/effort high")); assert late[0]["model"] == "opus/high", late
   h.refused(late[0], "nobody here answers for the model 'opus/high'"); assert late[1]["model"] == ""; h.shows("box has no account for"); comes(); assert h.draft == "red door"
 
@@ -1450,8 +1450,8 @@ def filled(hand, wide=150):
   h = hand(wide=wide, high=60)
   row = lambda who, said: (who, f'history.append([{who!r}, r"""{said}"""])')
   read_ = lambda n, path, code: row(f"read{n}", f"{path}, 2 of 2 lines\n{code}")
-  h.gives["context"] = [part_in(*one) for one in [("furb", "# furb: you.\n# Work in small steps.\nclass Engine: pass"), ("program first-text", "# My setup: what follows\nfor name in kits: 0"), ("first-text", '"""two-agents: others beside you."""\ndef fork(): ...'), row("first-first", "$ uname -srm\nTRS-80"), ("first-here", 'known_skills = """tone: how to sound\nlook: how to look"""'),
-    row("first-here", "/home/ada/room/AGENTS.md, 1 of 1 lines\nEach price is in cents."), ("first-now", 'me.name, me.model = ("main", "opus")'), row("@ada", "Repair the total"), ("program reply1", "await read(\"src/cart.py\")"),
+  h.gives["context"] = [part_in(*one) for one in [("furb", "# furb: you.\n# Work in small steps.\nclass Engine: pass"), ("program first-kits", "# My setup: what follows\nfor name in kits: 0"), ("first-kits", '"""two-agents: others beside you."""\ndef fork(): ...'), ("first-kits", '"""web"""'), row("first-machine", "$ uname -srm\nTRS-80"), ("first-folder", 'known_skills = """tone: how to sound\nlook: how to look"""'),
+    row("first-folder", "/home/ada/room/AGENTS.md, 1 of 1 lines\nEach price is in cents."), ("first-now", 'me.name, me.model = ("main", "opus")'), row("@ada", "Repair the total"), ("program reply1", "await read(\"src/cart.py\")"),
     *(read_(n, "src/cart.py", f"def total{n}(items):\n  return {n}") for n in (2, 3, 4)), read_(5, "src/tax.py", "def tax(price):\n  return 7" + " # by country" * 20), row("bash6", "$ pytest\n12 passed")]]
   h.state(used=20000, cached=15000).key("f4").rest()
   return h
@@ -1512,7 +1512,7 @@ def shows_python(hand):
   """Each part of the context stands there under the name of what it is: a program as Python, and what somebody said with no Python around it."""
   h = filled(hand); parts = h.parts_read(); [h.said_of(p) for p in parts]; h.rest()
   for p in parts: p.lang is None and ast.parse(h.said_of(p))
-  assert [p.title for p in parts][:8] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
+  assert [p.title for p in parts][:9] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "Tools of the kit web", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
   h.clicks("kind Everything").shows("for name in kits: 0", "Repair the total", "/home/ada/room", no=["history.append(['@"])
 
 @law((Context, ' else NAMED_AS.sub(r"\\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2])', ""), 'name=f"said{x.row}", ', "")
@@ -1528,7 +1528,7 @@ def opens_that_one(hand):
 def inks_what_it_binds(hand):
   """What furb binds has the ink of a Python string to its last line, what somebody said stands there as he said it, in the colors of its own language."""
   h = filled(hand).stands("notes", name="./Review notes").knows(1); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
-  h.gives["context"] = [h.gives["context"][0], *[part_in("first-first", f"{name} = {said_}") for name in ("machine", "known_skills")], *[part_in("first-here", f"history.append(['first-here', {said_.replace('#', of + chr(10) + '#')}])") for of in ("/home/ada/room/AGENTS.md, 1 of 1 lines", "The skill tone, /a")],
+  h.gives["context"] = [h.gives["context"][0], *[part_in("first-machine", f"{name} = {said_}") for name in ("machine", "known_skills")], *[part_in("first-folder", f"history.append(['first-folder', {said_.replace('#', of + chr(10) + '#')}])") for of in ("/home/ada/room/AGENTS.md, 1 of 1 lines", "The skill tone, /a")],
     *[part_in(name, f"history.append([{name!r}, {said_}])") for name in ("turn", "rules", "@ada", "docs/a.md", "bash9", "./Review notes about a.md")],
     *[part_in(name, f"history.append([{name!r}, said7 := {said_}])") for name in ("main.ask7", "Review notes@shop.ask7", "Shell notes.", "program review.ask7", "core@~/shop", "furb", "look about src/a.py", "tone about " + "long words " * 20)],
     part_in("door keeper", f"history.append(['door keeper', (said8 := me.said8) and {said_}])"), part_in("@bob", f"history.append(['@bob', said41 := {said_}])"), part_in("@cyd", f"history.append(['@cyd', (said52 := me.said52) and {said_}])"), part_in("program past", f"forget(('reply7',), {said_})"), part_in("bash8", "history.append(['bash8', '1%\\r2%\\x1b[1m Each'])"), part_in("@eve", "history.append(['@eve', 'It\\'s \"Each\" (a[0])'])")]
@@ -1610,7 +1610,7 @@ def part_stays(hand):
   """The part that he opened stays open when a newer list gives it another place, and one that is gone there leads back to them all."""
   h = filled(hand); h.press("Messages").press("@ada").sees("1 part ", "Repair the total")
   first, rest = h.gives["context"][:2], h.gives["context"][2:]
-  h.gives["context"] = [*first, part_in("first-text", '"""kit: more."""'), *rest]; h.state(used=21000).rest(4).sees("1 part ", "Repair the total")
+  h.gives["context"] = [*first, part_in("first-kits", '"""kit: more."""'), *rest]; h.state(used=21000).rest(4).sees("1 part ", "Repair the total")
   h.gives["context"] = [*first, part_in("past", "It is repaired")]; h.state(used=3000).rest(4).sees("It is repaired", "Messages of", no=["Repair the total"])
 
 @law("_ - 1}", "_}", "before(lasts)", "1", "0 if past_of() == int(row_) else ")

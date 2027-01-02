@@ -6,9 +6,10 @@ _KEY = re.compile(r"\b(?:sk|pk|hf|npm|glpat|gh[pousr]|github_pat|xox[abprs])[-_]
 _IMAGE = re.compile(r"(?m)^\[(image [\w-]+\.\w+)\]$")
 
 async def MINE():
-  had = _sizes()["first-mine"]
+  own = lambda: sum(_sizes()[name] for name in ("first-agent", "first-mine"))  # the second one in an older furb
+  had = own()
   for one in me.pinned:  # each is a step of its own, so one that fails stops no other
-    yield f"await pinned({one!r})" if _sizes()["first-mine"] - had < _room({}) / 2 else f"print('No room is left at this start for', {one!r})"
+    yield f"await pinned({one!r})" if own() - had < _room({}) / 2 else f"print('No room is left at this start for', {one!r})"
 
 async def pinned(code):
   async with asyncio.timeout(20):  # among the names of the agent, and never among those of the engine, where each step of a start runs

@@ -57,31 +57,32 @@ class Call(Future):
 	def cancel(self,msg=None):
 		if not self.done():self.heard=True;send('stop',self.id)
 		return super().cancel(msg)
+def over(id=''):a=Call(id);a.set_result(None);return a
 def call(kind,*words,made=None,show=None):
 	if kind=='reply':words=me.model,me.sent,note('turn',f"reply{loop.row+len(out)+1}, {words[0]}")or transcript[me.sent:]
 	id=send(kind,*words);calls[id]=names[id]=a=Call(id,made,show);return a
-def bash(command,stdin='',timeout=600,ok=(0,),show=None):return call('bash',''+command,stdin,float(timeout),me.cwd,ok,made=Out,show=show)
+def bash(command,stdin='',timeout=600,ok=(0,),show=None):return call('bash',''+command,''+stdin,float(timeout),me.cwd,ok,made=Out,show=show)
 def read(path,show=None):
 	if(code:=callable(path)and inspect.getsource(path)):path=f"furb://{path.__module__}/{path.__qualname__}"
-	return call('read',path,me.cwd,code,made=Text,show=show)
+	return call('read',str(path),me.cwd,code,made=Text,show=show)
 def write(path,text=None):
-	text=path if text is None else Text(path,text)
+	text=path if text is None else Text(str(path),text)
 	if type(text)is str:raise Refused('write(path, text)')
 	return call('write',text.path,text,me.cwd,text.disk,made=Text,show=lambda rows,code=source(program.get()),old={*text.disk.split('\n')}:[n for(n,row)in enumerate(rows,1)if row not in old and row not in code])
-def ask(answer_type,message,to=''):return call('ask',to or me.name,typed(answer_type),message)
+def ask(answer_type,message,to=''):return call('ask',str(to or me.name),typed(answer_type),str(message))
 def answer(value,id):
 	for owed in asks:
 		if owed.endswith(id)and fits(value,asks[owed]):break
 	else:raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
-	del asks[owed];news.discard(program.get());send('answer',owed,value)
-def say(text,to='',about=''):settled();send('say',to,str(about),str(text))
+	del asks[owed];news.discard(program.get());send('answer',owed,value);return over()
+def say(text,to='',about=''):settled();send('say',*map(str,(to,about,text)));return over()
 def settled():news.difference_update({(who:=program.get()),'@'+who})
 def stop(name=''):
 	name,own=str(name),program.get()
 	if(his:=name[:5]in'reply'and hand.get()[:1]=='@'):held.add('@')
 	asks.pop(name,None)
 	for(k,a)in calls.items():
-		if his and k in asks or(name in(k,a.program)if name else a.program[:5]not in('','first')and a.program!=own):
+		if his and k in asks or(name in(k,a.program)if name else a.program not in('',own)and'first'not in a.program):
 			held.discard(k)
 			if k in running and running[k].cancelling():running.pop(k).cancel();held.add(k)
 			running.get(k,a).cancel(f"by {own}")
@@ -89,10 +90,11 @@ def stop(name=''):
 def pause(name=''):held.add(str(name));send('pause',str(name))
 def resume(name=''):held.remove(str(name));send('resume',str(name))
 def forget(keep=(),text=''):stay={*keep,*asks,*news,*running}-{program.get()};transcript[:]=[['program past',f"forget({keep}, {literal(shorten(text))})"],*(t for t in transcript if(by:=t[0])[0]=='@'or stay&{by,by.split().pop()}or sets_up(t))];send('told','past',text);me.sent,me.anew=0,loop.row
-def sets_up(t):return re.fullmatch('(program )?first(-(text|first|here|mine|now))?',t[0])
+def sets_up(t):return re.fullmatch('(program )?first(-(kits|machine|folder|agent|now|text|first|here|mine))?',t[0])
+def starts():running['first']=it=current.get();it.add_done_callback(lambda _:running.pop('first'))
 async def begin():
-	program.set('first');current.get().add_done_callback(lambda _:running.pop('first'));running['first'],me.reply,n,steps,step=current.get(),0,len(transcript),set_up(),('text','# My setup'+source('furb').rpartition('\n# My setup')[2]);recall()
-	while step:a=Call('first-'+step[0].lower());a.set_result(None);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
+	program.set('first');starts();me.reply,n,steps,step=0,len(transcript),set_up(),('kits','# My setup'+source('furb').rpartition('\n# My setup')[2]);recall()
+	while step:a=over('first-'+step[0]);a.rest=step[1]+'\n';written(a,'');await loop.create_task(run(a,space=globals()));step=await anext(steps,None)
 	new=[*filter(sets_up,transcript[n:])]
 	for t in filter(sets_up,transcript[:me.sent]):
 		if t in new:new.remove(t)
@@ -163,7 +165,7 @@ def ask_model():
 	for id in thinks:running[id].cancel()
 	mine={'@'+id for id in running.keys()-thinks};owes="'@"in str(news-asks.keys()-mine);news.intersection_update(mine);me.why=new
 	if stuck():return
-	a=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*asks,*["a person a say()"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks on older words: stop it if new ones change that)")*(k in running)for k in running|outside if k not in thinks)or"nothing"}");loop.create_task(run(a))
+	a=call('reply',f"{time.strftime("%c %z")}, in {me.cwd}. You owe: {", ".join([*map(" ".join,asks.items()),*["a person a say()"]*owes])or"nothing"}. What runs: {", ".join(k+(f" (goes on from line {n})"if(n:=calls[k].line)else" (still thinks on older words: stop it if new ones change that)")*(k in running)for k in running|outside if k not in thinks and k[:4]not in"furb look")or"nothing"}");loop.create_task(run(a))
 	if owes:news.add('@'+a.id)
 	me.sent,me.reply=len(transcript),a.id
 async def run(a,text='',who='',did='',sets=False,space=names):
@@ -171,7 +173,7 @@ async def run(a,text='',who='',did='',sets=False,space=names):
 	if who:transcript.append([(name:=f"by the hand of {who}, not yours: {id}"),f"# {name}\n"+(did and f"#· {did}\n")+python(text)])
 	try:
 		while'first'in running and id[:5]!='first':await asyncio.wait([running['first']])
-		if sets:running['first']=current.get();current.get().add_done_callback(lambda _:running.pop('first'))
+		if sets:starts()
 		while(part:=await a.parts.get()):
 			row,line,code=0,code.count('\n'),source(id,code+part)
 			while(late:=[b for b in calls.values()if'reply'in b.id and b.at>a.at and not(line or b.done())]):await asyncio.wait(late)
@@ -188,22 +190,19 @@ async def run(a,text='',who='',did='',sets=False,space=names):
 	a.cancel();del running[id]
 
 # My setup: what follows I write myself
-def span(lo=1, hi=-1):
-  return lambda rows: range(1, len(rows) + 1)[lo - (lo > 0):hi if hi > 0 else hi + 1 or None]
+def span(lo=1, hi=-1): return lambda rows: range(1, len(rows) + 1)[lo - (lo > 0):hi + (hi < 0) or None]
 
-def grep(pattern, around=0):
-  return lambda rows: {n + m for n, row in enumerate(rows, 1) if re.search(pattern, row) for m in range(-around, around + 1)}
+def grep(pattern, around=0): return lambda rows: {n + m for n, row in enumerate(rows, 1) if re.search(pattern, row) for m in range(-around, around + 1)}
 
 async def set_up():
-  for part in "FIRST", "HERE", "MINE", "NOW":
-    if part == "HERE": yield part, f"# My folder\nme.cwd = {me.cwd!r}"
-    for name, kit in [*kits.items()]:
+  for part, door in dict(machine="FIRST", folder="HERE", agent="MINE", now="NOW").items():
+    if part == "folder": yield part, f"# My folder\nme.cwd = {me.cwd!r}"
+    for name in [*kits]:
       try:
-        if part in kit:
-          async for step in kit[part](): yield part, step
+        if steps := kits.get(name, {}).get(door):
+          async for step in steps(): yield part, step
       except Exception as x: yield part, f"raise Refused({f'The kit {name}: {x}'!r})"
   yield part, "# Who I am\nme.name, me.model" + "\n# My names from before\nCode('\\n'.join(crossed))" * bool(crossed)
 
-# What each kit gives me
 for name in kits:
-  if face(name): tell("first-text", face(name))
+  if face(name): tell("first-kits", face(name))

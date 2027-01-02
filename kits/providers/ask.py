@@ -136,7 +136,7 @@ class Try:
       self.places.append(stands("said", sofar))  # where stands what followed on this very past: who has it in the cache, and the thought
     setup = [read[0][0] for _, read in itertools.takewhile(lambda pair: all(name.startswith("first") for name, _ in pair[1]), self.turns)]
     ends = {name: n for n, name in enumerate(setup)}
-    self.heads = {stands("said", digest(self.account.name, self.places[ends[name]])): ends[name] for name in ("first-first", "first-here") if name in ends}  # what agents of this machine begin with, and those of a folder
+    self.heads = {stands("said", digest(self.account.name, self.places[ends[name]])): ends[name] for name in ("first-machine", "first-folder", "first-first", "first-here") if name in ends}  # what agents of this machine begin with, and those of a folder
     self.ended = [n for n, (_, read) in enumerate(self.turns[:-1]) if read[-1][0] == "turn"][-1:]  # where the ask before this one ended
     self.marked = sorted(self.heads, key=touched)[:1 if self.ended else 2]  # four marks at most, so a later reply renews the older one
     self.shared = [self.places[n] for n in self.ended] or self.marked  # what others begin with too: forks all but the last turn
@@ -303,8 +303,7 @@ class Program:
     was = self.text.count("\n") // 40
     self.says(line if self.text else self.head + line)
     if self.text.count("\n") // 40 > was and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
-      self.over = "loop"
-      raise Fault("cut", "the reply wrote the same again and again. What of it stands as a comment never ran")
+      raise Fault("cut", "the reply wrote the same again and again")
 
 
 def here():

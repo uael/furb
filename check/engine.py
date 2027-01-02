@@ -175,19 +175,19 @@ def _():
   w.load("web", "async def _sees(): await call('look', 'web', 'now', [])\nstart(_sees)\n")
   w.say("Which?", "judge.ask7", "str")
   w.reply("pause(program.get())\nlater = 1\n")
-  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7. .*\(goes on from line 1\)", w.past("turn").splitlines()[-1])
-also("The turn says what is owed", "[*asks, *['a person a say()']", "[*['a person a say()']")
+  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7 str. .*\(goes on from line 1\)", w.past("turn").splitlines()[-1])
+also("The turn says what is owed, and of which type", "*map(' '.join, asks.items())", "*asks")
 
 @law("Each thing that a session begins with stands behind a program of its own, after a cut too, and he gets the same by writing it himself", 'filter(sets_up, transcript[n:])', 'filter(sets_up, transcript[n + 1:])')
 def _():
   w, _ = start("(known_rules := await rules())\nknown_rules\nprint([one async for one in set_up()])\n")
   begun = [row for row in w.sent if w.heap.furb.sets_up(row)]
-  assert w.sent[0][1][:10] == "# My setup" and w.sent[:len(begun)] == begun and "async def set_up(" in w.sent[0][1] and "def FIRST" not in w.past("first-text") and "def rules" in w.past("first-text") and "set_up()" in TEXTS[0].partition("\n# My setup")[0]
+  assert w.sent[0][1][:10] == "# My setup" and w.sent[:len(begun)] == begun and "async def set_up(" in w.sent[0][1] and "def FIRST" not in w.past("first-kits") and "def rules" in w.past("first-kits") and "set_up()" in TEXTS[0].partition("\n# My setup")[0]
   w.done()
   *own, yields = [line for who, line in w.heap.furb.transcript if who[:5] == "reply"]
   assert own[0] == own[1] and own[0][:14] == "known_rules = " and own[0] in [line for _, line in begun]
   ran, made = "".join(line for who, line in begun if who[:8] == "program "), ast.literal_eval(words(yields))
-  assert [*dict.fromkeys(who for who, _ in begun if who[:8] == "program ")] == [f"program first-{one}" for one in ("text", "first", "here", "now")] and "".join(f"{one}\n" for _, one in made) == ran.partition("face(name))\n\n")[2]
+  assert [*dict.fromkeys(who for who, _ in begun if who[:8] == "program ")] == [f"program first-{one}" for one in ("kits", "machine", "folder", "now")] and "".join(f"{one}\n" for _, one in made) == ran.partition("face(name))\n\n")[2]
   w.reply("known_rules = 'mine'\nsay('Hi')\nforget([], 'So far.')\n")
   w.done()
   w.say("Go on")
@@ -224,7 +224,7 @@ def _():
 also("A row that was read keeps its name until a newer start replaces it", 't[0] = "gone"', 't[0] = "old"')
 also("What an agent with a name of several words asks stays through a cut", "stay & {by, by.split().pop()} or", "by.split()[-1] in stay or")
 also("A row whose name only ends as one that stays goes", "stay & {by, by.split().pop()} or", "by.endswith((*stay,)) or")
-also("An agent whose name begins as the rows of a setup is seen as any other", '"(program )?first(-(text|first|here|mine|now))?"', '"(program )?first.*"')
+also("An agent whose name begins as the rows of a setup is seen as any other", '"(program )?first(-(kits|machine|folder|agent|now|text|first|here|mine))?"', '"(program )?first.*"')
 also("What came behind the words stands in front from the next cut on", "  transcript[me.sent:] = ", "  transcript[n:] = ")
 also("While a program still runs, the first reply behind a cut finds the setup as it is now, and once", "if me.reply and not (me.sent or thinks):", "if 0:")
 also("The text of a cut stands behind the setup, and what stays word for word behind it", "if not sets_up(t)]", "if not sets_up(t)][::-1]")
@@ -249,14 +249,8 @@ def _():
     w.reply("say('Hi')\nforget([who for who, text in transcript if 'long. It' in text])\n")
     w.done()
   finally: del KITS["long"], KITS["list"]
-  assert "It stands in reply" in w.past("first-mine") and w.past().count("It is long. It is") == 25 and "listed Bread" in w.past("first-mine"), w.past()
+  assert "It stands in reply" in w.past("first-agent") and w.past().count("It is long. It is") == 25 and "listed Bread" in w.past("first-agent"), w.past()
 also("What a setup runs finds a verb of a kit that has the name of a thing of Python", "stuck, typed", "stuck, current as task, typed")
-
-@law("A kit finds each module that the engine has imported once", "difflib, ", "")
-def _():
-  w, _ = start()
-  w.load("old", '"""old: x"""\nsaid = difflib.ndiff, itertools.chain\n')
-  assert "said" in w.heap.furb.kits["old"]
 
 @law("No other Text than that of furb comes in, and a str with no path says so", "del Text", "0")
 def _(): assert "cannot import" in start("from kernel import Text\n")[0].past() and "Refused: write(path, text)" in start("await write('x')\n")[0].past()
@@ -276,7 +270,7 @@ def _():
   for id in [*w.open][-2:]: w.end(id, error="Late")
   assert w.past().count("Late") == 2
 also("A fault behind that of the first one is told", "error and not (at[current].done()", "error and not (0")
-also("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
+also("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by and not name or", "name is None or")
 
 @law("A command that fails is told once, though a program only waits for its end", '"completion" in str(f)', "0")
 def _():
@@ -284,6 +278,10 @@ def _():
     w, _ = start("bad = bash('bad')\n" + code)
     w.end([*w.open][-1], ["$ bad, exit 1", "Bad\n", 1, True])
     assert w.past().count("Bad\n") == 1, (code, w.past())
+  w.load("waits", "@on('say')\nasync def _bad(*_):\n  running['it'] = current.get()\n  await asyncio.sleep(0)\n  del running['it']\n  1/0\n@on('say')\nasync def _sees(*_): await asyncio.wait([running['it']])\n")
+  w.say("Go")
+  assert w.past().count("ZeroDivisionError") == 1, w.past()
+also("So is a fault of a hook for which another one waits", "_awaited_by and not name or", "_awaited_by or")
 
 @law("What a task gathers behind the end of its program is told to nobody, and what nobody awaits is told", "(a.heard or all(at[current].done() for _, at in a.waits))", "1")
 def _():
@@ -453,31 +451,33 @@ def _():
   w = World()
   w.done()
   assert w.log.count(None) == 1 and "Read a page." in w.past("first") and "load(" not in w.log[1][0]
-  for code in ("say('Hi')", "at = me.cwd", "at = loop.time()"):
+  for code in ("say('Hi')", "stop('bash1')", "at = me.cwd", "at = loop.time()"):
     try: heap([w.loads("early", code)])
     except Exception: continue
     raise AssertionError(code)
   assert heap([w.loads("own", "me.jobs = [1]")]).furb.me.jobs == [1]
 
-@law("Each kit is asked for its steps once those before it ran", "[*kits.items()]:", "[*kits.items()][::-1]:")
+@law("Each kit is asked for its steps once those before it ran", "[*kits]:", "[*kits][::-1]:")
 def _():
-  KITS.update(slow="async def FIRST():\n  print('aside')\n  yield repr((await bash('slow'))[:])\nasync def HERE(): yield \"'of the folder'\"", odd="FIRST = {'odd': 3}\nclass Lost(Exception): 'Gone.'", far="async def _far(): return {'a': await bash('far'), 'b': {'c': 'x' * 30000 + 'deep' + 'x' * 30000}}\nFIRST, HERE = {'far_ones': _far, 'none': lambda: ''}, 'far_ones'")
+  KITS.update(slow="async def FIRST():\n  print('aside')\n  yield repr((await bash('slow'))[:])\nasync def HERE(): yield \"'of the folder'\"", gone="async def FIRST(): yield 'gone = 1'\ndef going(): 'Goes.'", odd="FIRST = {'odd': 3}\nclass Lost(Exception): 'Gone.'", far="async def _far(): return {'a': await bash('far'), 'b': {'c': 'x' * 30000 + 'deep' + 'x' * 30000}}\nFIRST, HERE = {'far_ones': _far, 'none': lambda: ''}, 'far_ones'")
   try: w = World()
-  finally: del KITS["slow"], KITS["far"], KITS["odd"]
+  finally: del KITS["slow"], KITS["gone"], KITS["far"], KITS["odd"]
   for one in "rules", "slow", "far":
     assert w.all("bash") == [one]
+    if one == "slow": w.load("gone")
     w.done()
   told = "\n".join(text for who, text, *_ in w.told if who[:5] == "first")
-  at = [told.index(one) for one in ("rules ran", "slow ran", "The kit odd: ", "['first-here', 'of the folder'", "me.name, ")]
-  assert at == sorted(at) and "class Lost(Exception):" in told and ["first", "history.append(['first', 'aside'])"] in w.told and w.sent == [] and "\n'a': 'far ran'" in (far := w.past("first-first")) and "none =" not in far and "deep" not in far
+  at = [told.index(one) for one in ("rules ran", "slow ran", "The kit odd: ", "['first-folder', 'of the folder'", "me.name, ")]
+  assert at == sorted(at) and "gone = 1" not in told and "The kit gone" not in told and "class Lost(Exception):" in told and ["first", "history.append(['first', 'aside'])"] in w.told and w.sent == [] and "\n'a': 'far ran'" in (far := w.past("first-machine")) and "none =" not in far and "deep" not in far
   w.step("run", "print(far_ones['b']['c'][30000:30004])")
   assert w.told[-1][1] == "deep"
   w.step("run", "print(known_rules['b.md'])")
   assert w.told[-1][1] == 'He said "no"'
 also("What such a kit gave is whole for a program, and only its row is cut", "(k for k, f in first", "(bound(k, v) for k, f in first")
 also("A kit in the form of furb 0.5 gives what it gave, each value behind its name", 'if type(first := kit.get("FIRST")) is dict', "if 0")
-also("What is of the folder stands behind all that is alike", '"FIRST", "HERE"', '"HERE", "FIRST"')
+also("What is of the folder stands behind all that is alike", 'dict(machine="FIRST", folder="HERE"', 'dict(folder="HERE", machine="FIRST"')
 also("A kit with a wrong FIRST costs no other one its own", "except Exception as x: yield part", "except KeyError as x: yield part")
+also("A kit that is turned off while the start runs is asked for nothing more, and is no fault", "kits.get(name, {}).get(door)", "kits[name].get(door)")
 also("What stands behind a faulty step of the start runs as a program of its own", "step = await anext(steps, None)", "step = 'Refused' not in transcript[-1][1] and await anext(steps, None)")
 
 @law("A broken line takes from a reply what stands behind it alone, and half a block never runs", "else whole(said)", "else said")
@@ -503,18 +503,12 @@ also("What Python takes stays as it is", "(good := whole(said))", "(good := '')"
 also("A text with no mark of a raw one keeps what it escapes", "+ repr(m[1]) + m[0]", "+ repr(m[1]) + 'r' + m[1]")
 also("It ends where all is whole, and not at the first such quote", "== all: return all", "!= 0: return all")
 
-@law("What never ran of a reply that was cut stands there as a comment", "python(a.rest, False)", "a.rest")
+@law("What never ran of a reply that was cut stands there as a comment that says so", 'a.rest and "Never ran:\\n" + a.rest', "a.rest")
 def _():
   w, id = start()
   for one in "bash('one')", "bash('two')": w.step("wrote", id, one + "\n")
   w.end(id, None, "cut: it broke off")
-  assert w.all("bash") == ["one"] and "# bash('two')" in w.past(id), w.past(id)
-
-@law("What a word is about goes out as text, also when it is a number or a call", "to, str(about)", "to, about")
-def _():
-  w, _ = start()
-  w.reply("say('So', about=7)\n")
-  assert ["say", "main", "", "7", "So"] in [[one[0], "main", *one[2:]] for one in w.state["calls"]], w.state["calls"]
+  assert w.all("bash") == ["one"] and "# Never ran:\n# bash('two')" in w.past(id), w.past(id)
 
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
@@ -582,7 +576,7 @@ hears = on('later')
 near, cached, UserId, count = weakref.ref(one), functools.lru_cache(up), typing.NewType('UserId', int), type('count', (), {})
 now = up()
 """)
-  looks = ["Plug.all, one.it[0] is one, near() is one, One.__slots__", "Point(), hash(Point()) == hash((1,)), Point.__annotate__(1)", "both, both is Red(3), [*Red]", "bad.args, bad.b, saw(), up.__closure__[0] is saw.__closure__[0]", "T, UserId(3), type(count()) is count, cached.cache_info()", "sorted(show(['a', 'b', 'c', 'd'])), inspect.getsource(counts)[:12], len(source('furb')), len(source('first-text'))"]
+  looks = ["Plug.all, one.it[0] is one, near() is one, One.__slots__", "Point(), hash(Point()) == hash((1,)), Point.__annotate__(1)", "both, both is Red(3), [*Red]", "bad.args, bad.b, saw(), up.__closure__[0] is saw.__closure__[0]", "T, UserId(3), type(count()) is count, cached.cache_info()", "sorted(show(['a', 'b', 'c', 'd'])), inspect.getsource(counts)[:12], len(source('furb')), len(source('first-kits'))"]
   def look():
     w.step("run", f"print([*map(eval, {looks})])")
     return w.told[-1][1]
@@ -655,6 +649,12 @@ def _():
   for n in range(4000):
     text = "".join(dice.choices(["'", '"', '"""', "'''", "\\", "\n", "\r", "\0", "\ud800", "a", "\xe9", "{", "#"], k=n % 14))
     assert ast.literal_eval(literal(text)) == text, repr(text)
+
+@law("What furb does for itself is not named as what runs, since an agent took it for the helpers that it waited for", ' and k[:4] not in "furb look"', "")
+def _():
+  w, _ = start("one = call('furb', {'do': 'end'})\ntwo = call('look', 'x')\nthree = bash('make')\nawait say('Hi')\nsay('Ho')\nprint('after')\n")
+  assert w.said == ["Hi", "Ho"] and [text for who, text, *_ in w.told if who[:5] == "reply"] == ["after"] and w.replies() and re.search(r"What runs: bash\d+$", w.past("turn").splitlines()[-1]), w.past()[-900:]
+also("An await of say() or answer() goes on at once, and shows nothing", "  a.set_result(None)\n  return a\n", "  return a\n")
 
 @law("One ask of a person costs one reply, as one of an agent does, and his word beside it is still owed", "news - asks.keys() -", "news -")
 def _():
@@ -872,14 +872,24 @@ def _():
   for _ in "ab": w.step("run", f"stop({id!r})")
   assert str(w.told).count("caught") == 1 and id not in w.state["running"]
 
-@law("Of a kit that stands in one entry an agent reads the words once it asks for them", 'and not furb.kits[name]["settings"]["shown"]', "and 0")
+@law("What an agent gives a verb goes out as the text that it is, or raises before anything begins", "*map(str, (to, about, text))", "to, about, text")
+def _():
+  for code in "bash({})", "bash('c', {})", "read({})", "write({}, 't')", "ask(str, {})", "ask(str, 'q', {})", "say({})", "say('t', {})", "say('t', '', {})":
+    for value in 7, {"a": 7}:
+      w, _ = start()
+      n = len(w.log)
+      w.reply(code.format(value) + "\n")
+      made = [one for row in w.log[n:] if row for one in json.loads(row[1])["calls"] if one[0] == code.split("(")[0]]
+      assert all(value not in one for one in made) and (made or "Traceback" in w.past()), (code, made)
+
+@law("Of a kit that is not shown an agent reads the name alone, and its words once it asks for them", 'and not furb.kits[name]["settings"]["shown"]', "and 0")
 def _():
   World.less = frozenset({"web"})
   try:
     w, _ = start()
     w.load("web", KITS["web"].replace("pages", "sheets"))
   finally: World.less = frozenset()
-  assert '"""web: pages' in w.past("first") and "def page" not in w.past()
+  assert '\n"""web"""' in w.past("first-kits") and "web: pages" not in w.past() and "def page" not in w.past()
   w.step("run", "await kit('web')")
   assert "def page" in w.past("kit web")
 
