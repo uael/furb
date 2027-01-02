@@ -164,7 +164,7 @@ furb run docs 'await goal("python3 -m doctest README.md", "Mend the examples in 
 <img src="docs/cost.svg" width="840" alt="What each try cost, on 26 feature requests, two tries each. Claude Sonnet 5.6: furb $0.46 a try, Pi $0.59, both solved 41 of 52. GPT-6.2 Sol: furb $0.31 a try and 35 of 52 solved, Pi $0.38 and 37 of 52.">
 </picture>
 
-furb and [Pi](https://pi.dev) each got the same 26 feature requests in 26 open-source projects, twice, with the same models at medium effort, and hidden tests decided. A trial build of furb 0.6.0 cost 22% less with Claude Sonnet and 17% less with GPT-6.2 Sol. Which of the two solves more, so few tries can't show. Earlier builds of furb were tried on the same requests, and what went wrong there was fixed, which may favor it.
+furb and [Pi](https://pi.dev) each got the same 26 feature requests in 26 open-source projects, twice, with the same models at medium effort, and hidden tests decided. Two trial builds of furb 0.6.0, one in each round, cost 22% less with Claude Sonnet and 17% less with GPT-6.2 Sol. Which of the two solves more, so few tries can't show. Earlier builds of furb were tried on the same requests, and what went wrong there was fixed, which may favor it.
 
 | Model | Agent | Solved | Cost |
 |---|---|---|---|

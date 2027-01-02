@@ -119,7 +119,7 @@ def blog(files, out_now):
   (out / "feed.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>furb</title><id>{at}blog.html</id><link href="{at}blog.html"/><link rel="self" href="{at}feed.xml"/><updated>{told[0][0]}T00:00:00Z</updated>' + "".join(
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
 
-HIDDEN = set()  # online for who has the address, and listed nowhere, until its writer says that it is out
+HIDDEN = {"i-wanted-a-loop"}  # online for who has the address, and listed nowhere, until its writer says that it is out
 posts = [*docs.glob("blog/*.md")]
 out_now = [one for one in posts if one.stem not in HIDDEN]
 if out_now: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
