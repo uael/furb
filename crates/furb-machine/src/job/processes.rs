@@ -504,8 +504,28 @@ mod system {
 #[expect(clippy::unwrap_used, reason = "a test ends at the first thing that is not so")]
 mod tests {
   use super::{Kin, Leader};
+  use crate::job::together::Together;
   use rustix::process::Pid;
-  use std::{os::unix::process::CommandExt as _, path::Path, process::Command};
+  use std::{env, os::unix::process::CommandExt as _, path::Path, process::{self, Command}, sync::atomic::{AtomicUsize, Ordering::SeqCst}, thread};
+
+  #[test]
+  fn of_four_that_grow_only_the_two_without_room_end() {
+    let path = env::temp_dir().join(format!("holds-{}", process::id()));
+    for _ in 0..300 {
+      let (looked, ended) = (AtomicUsize::new(0), AtomicUsize::new(0));
+      let grows = || {
+        let mut own = loop { if let Ok(own) = Together::open(&path) { break own; } };
+        if (1_u64..60).any(|part| own.judges(part.min(30) << 25, |(_, less)| (less + (part.min(30) << 25) <= 60 << 25).then_some(()).ok_or(())).unwrap().is_err()) {
+          drop(own);
+          ended.fetch_add(1, SeqCst);
+        }
+        looked.fetch_add(1, SeqCst);
+        while looked.load(SeqCst) < 4 { thread::yield_now(); }
+      };
+      thread::scope(|scope| (0..4).for_each(|_| drop(scope.spawn(grows))));
+      assert!(ended.into_inner() < 3);
+    }
+  }
 
   #[test]
   fn who_got_the_number_of_an_ended_command_is_no_part_of_it() {

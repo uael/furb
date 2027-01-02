@@ -83,8 +83,9 @@ impl Load {
     if let Some((path, _)) = &spec.together && self.all.is_none() {
       self.all = Together::open(path).ok();
     }
-    let others = self.all.as_mut().zip(spec.together.as_ref()).and_then(|(all, (_, share))| Some((*share, all.says(weight.sum).ok()?)));
-    Ok(match weight.fits(spec.memory, others) {
+    let fits = |others| weight.fits(spec.memory, others);
+    let all = self.all.as_mut().zip(spec.together.as_ref()).and_then(|(all, (_, share))| all.judges(weight.sum, |others| fits(Some((*share, others)))).ok());
+    Ok(match all.unwrap_or_else(|| fits(None)) {
       Ok(wait) => {
         if weight.halted { self.kin.settles(self.leader, || halts(folder)); }
         // One look that takes long, as at many pages, is no reason to do nothing else.

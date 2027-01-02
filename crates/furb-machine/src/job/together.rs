@@ -3,7 +3,7 @@
 
 use crate::{base::opened, job::processes::Leader};
 use rustix::process::getpid;
-use std::{fs::File, io::{self, Read as _, Seek as _}, iter::zip, os::unix::fs::FileExt as _, path::Path};
+use std::{fs::File, io::{self, Read as _, Seek as _}, iter::zip, os::unix::fs::FileExt as _, path::Path, thread, time::Duration};
 
 /// A row names the process that guards a command by its number and birth, and behind them what the command holds. With no birth it is free.
 const ROW: usize = 20;
@@ -32,9 +32,22 @@ impl Together {
     Ok(Self { file, at, said: 0 })
   }
 
-  /// Says what this command holds, and gives what all others hold, and those that hold less by what stands there. Who has to go drops this
-  /// first, so he counts for no other one.
-  pub(crate) fn says(&mut self, holds: u64) -> io::Result<(u64, u64)> {
+  /// What `fits` makes of what all others hold, and those that hold less by what stands there. Who has to go drops this first, so he counts
+  /// for no other one. Of two that see each other at one moment the second can have room behind the first, so each asks again alone. Who
+  /// stands still with that lock keeps nobody.
+  pub(crate) fn judges<T, E>(&mut self, holds: u64, fits: impl Fn((u64, u64)) -> Result<T, E>) -> io::Result<Result<T, E>> {
+    let first = fits(self.says(holds)?);
+    if first.is_ok() || (0..50).all(|_| self.file.try_lock().is_err() && { thread::sleep(Duration::from_millis(1)); true }) {
+      return Ok(first);
+    }
+    let alone = fits(self.says(holds)?);
+    if alone.is_ok() {
+      self.file.unlock()?;
+    }
+    Ok(alone)
+  }
+
+  fn says(&mut self, holds: u64) -> io::Result<(u64, u64)> {
     if self.said.abs_diff(holds) > LITTLE {
       self.file.write_all_at(&holds.to_le_bytes(), self.at + HOLDS)?;
       self.said = holds;
