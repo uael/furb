@@ -123,7 +123,7 @@ def unlocks(name):
 
 
 def relay(port):
-  """One request of another machine of his, with the key added here, so it never leaves. A stop ends stdin, and this with it."""
+  """One request of another machine of his, whose key is added here and never leaves. It ends with stdin."""
   import socket, threading
   head = b""
   while b"\r\n\r\n" not in head:
@@ -132,7 +132,8 @@ def relay(port):
   head, rest = head.split(b"\r\n\r\n", 1)
   first, *lines = head.split(b"\r\n")
   lines = ["%s: %s" % one for one in heads(port).items()] + [line.decode("latin-1") for line in lines if not line.lower().startswith(b"authorization:")]
-  its = socket.create_connection(("127.0.0.1", port))
+  its = socket.create_connection(("127.0.0.1", port), 2)
+  its.settimeout(None)
   its.sendall(b"\r\n".join([first, *(line.encode("latin-1") for line in lines), b"", rest]))
   def back():
     while more := its.recv(65536):

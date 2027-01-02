@@ -142,26 +142,30 @@ def broken(event):
 
 @contextlib.contextmanager
 def opened(url, body, heads, timeout):
-  """An answer, whose every break is an OSError. What this machine is asked goes through no proxy and follows no way out of it. furb://box:11434 is that port of another machine of his."""
+  """An answer, whose every break is an OSError. This machine is asked by no proxy or redirect. furb://box:11434 is port 11434 of his other machine."""
   from http.client import HTTPConnection, HTTPException
-  from urllib import request  # here, since both hold 2.4 MB, and a maker can ask by a program of its own
+  from urllib import request  # 2.4 MB
   ways, lent = [], url.startswith("furb:")
 
   class Carried(HTTPConnection):
     def connect(self):
+      if not lent:  # WSL
+        self.sock = socket.create_connection((self.host, self.port), 2)
+        return self.sock.settimeout(self.timeout)
       self.sock, its = socket.socketpair()
       self.sock.settimeout(self.timeout)
-      with its: ways.append(subprocess.Popen([os.environ.get("FURB", "furb"), "carries", self.host, "port %d" % self.port], stdin=its, stdout=its, stderr=subprocess.PIPE))  # it ends with the socket
+      with its: ways.append(subprocess.Popen([os.environ.get("FURB", "furb"), "carries", self.host, "port %d" % self.port], stdin=its, stdout=its, stderr=subprocess.PIPE))
   near = lent or urllib.parse.urlsplit(url).hostname in ("127.0.0.1", "localhost", "::1")
   own = [request.ProxyHandler({}), type("Stays", (request.HTTPRedirectHandler,), {"redirect_request": lambda *_: None})] * near
-  if lent: own.append(type("Lent", (request.AbstractHTTPHandler,), {"furb_request": request.AbstractHTTPHandler.do_request_, "furb_open": lambda self, one: self.do_open(Carried, one), "furb_response": request.HTTPErrorProcessor.http_response}))
+  how = url.split(":")[0]
+  if near: own.append(type("Near", (request.HTTPHandler,), {how + "_request": request.AbstractHTTPHandler.do_request_, how + "_open": lambda self, one: self.do_open(Carried, one), "furb_response": request.HTTPErrorProcessor.http_response}))
   asked = request.Request(url, body if isinstance(body, bytes) else body and json.dumps(body).encode(), {"Content-Type": "application/json", "User-Agent": "furb", **heads})
   try:
     with request.build_opener(*own).open(asked, timeout=timeout) as answer: yield answer
   except (HTTPException, OSError) as no:
     if isinstance(no, urllib.error.HTTPError) or not ways and isinstance(no, OSError): raise
     said = ""
-    with contextlib.suppress(IndexError, subprocess.TimeoutExpired): said = ways[0].communicate(timeout=1)[1].decode(errors="replace").strip()  # why the link ended
+    with contextlib.suppress(IndexError, subprocess.TimeoutExpired): said = ways[0].communicate(timeout=1)[1].decode(errors="replace").strip()
     raise OSError(said or repr(no))
 
 
