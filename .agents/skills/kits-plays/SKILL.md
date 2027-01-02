@@ -4,7 +4,7 @@ description: Use before you write, play or repair a story of a kit of furb on th
 ---
 # A kit on the real program
 
-`play.prove("kits/branch", {name: ("""branch window 2 | WORDS\nopen\nsee WORDS""", (old, new))})` plays a story of a kit as one of `check/stories.toml`, with that kit on. `check/play.py` says each step at its top. `play.prove` takes one fault for each law, and `prove` of `kit.py` a list. The words that a law seeks also stand in a traceback, so a law on a program `web.py` says that `web.py", line` stands nowhere.
+`play.prove("../furb-branch", {name: ("""branch window 2 | WORDS\nopen\nsee WORDS""", (old, new))})` plays a story of a kit with its own repository. Below `kits/` stories go in `check/stories.toml`, as CI has no furb. `play.prove` takes one fault for each law, and `prove` of `kit.py` a list. The words that a law seeks also stand in a traceback, so a law on a program `web.py` says that `web.py", line` stands nowhere.
 
 - In a step `model` each `\n` begins a new row of the program, also inside a string: write `chr(10)` there.
 - Wait for what is so and never for the hint of a key, since the foot loses keys. `state rests` is an agent at rest, in a play with no window: once one is open a play reads the screen, so wait for words there.

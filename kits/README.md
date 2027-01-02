@@ -292,17 +292,17 @@ Only the names in [`window.py`](../crates/furb-client/widgets/window.py), such a
 ## See it
 
 ```sh
-uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py kits/branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
+uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py ../furb-branch 'open 120x24' 'wait 1' look 'type /branches' 'key enter' 'wait 1' 'png /tmp/a.png'
 ```
 
 After `cargo build` this opens the real window with your kit, does the steps of `check/play.py`, and prints the screen at each `look` and the end. Look at the image too, and at `open 70x28`.
 
-They also make a test of your window in `check.py`:
+In a kit's own repository they also test its window, in `check.py`:
 
 ```python
 import play
 
-play.prove("kits/branch", {"lists": ("""branch window 2 | The branches of the folder stand in a list, and enter goes to one
+play.prove("../furb-branch", {"lists": ("""branch window 2 | The branches of the folder stand in a list, and enter goes to one
 $ git init -qb main . && git -c user.name=a -c user.email=a@b commit -qm One --allow-empty && git branch red
 open 120x24
 type /branches
@@ -313,6 +313,6 @@ key enter
 holds grep heads/red .git/HEAD""", ("goes(name))", "copy(name))"))})
 ```
 
-Run it as above, with `--with pyte` before `python`.
+Run it with `--with pyte`.
 
 `ctrl+g` in `/kits` puts a kit of `$FURB_HOME/kits` on GitHub.
