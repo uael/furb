@@ -113,22 +113,11 @@ fn began(row: &Row) -> Option<i64> {
   if name.starts_with("reply") || name.starts_with("run") { row_of(name) } else { None }
 }
 
-/// A page of a log for a face: at most `most` rows before one, down to `until` in any case, and at most `more` on to where the first of their
-/// programs began, 600 for 99 of 100 replies, while it has room in 1 MB. The row that began a program gives its work its place and title.
+/// A page for a face, as [`Log::before`] bounds it. The row that began a program gives its work its place and title.
 pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64, more: i64) -> Result<(Vec<Row>, bool)> {
-  let (mut size, mut from, mut least) = (0, i64::MAX, 0);
-  log.before(before, |entry, got| {
-    if got.len() <= most {
-      least = entry.row - more;
-    }
-    if entry.row < until && (size > 1 << 20 || got.len() >= most && entry.row < from.max(least)) {
-      return false;
-    }
-    if let Some(row) = row(entry, false, log) {
-      size += entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum::<usize>();
-      from = began(&row).filter(|began| *began >= row.row - more).map_or(from, |began| began.min(from));
-      got.push(row);
-    }
-    true
+  log.before(before, most, until, more, |entry| {
+    let row = row(entry, false, log)?;
+    let (size, began) = (entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum(), began(&row));
+    Some((row, size, began))
   })
 }

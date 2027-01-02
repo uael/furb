@@ -255,12 +255,25 @@ impl Log {
     }))
   }
 
-  /// What `takes` makes of the rows before one, the oldest first, and whether it took all: it gets the newest first, and says when it is full.
-  pub fn before<T>(&self, row: i64, mut takes: impl FnMut(&Entry, &mut Vec<T>) -> bool) -> Result<(Vec<T>, bool)> {
+  /// At most `most` rows before one, the oldest first, and whether none is left: down to `until` in any case, and within 1 MB at most `more`
+  /// on to where their first program began. `look` gives a row as it shows, its size and that beginning.
+  pub fn before<T>(&self, row: i64, most: usize, until: i64, more: i64, look: impl Fn(&Entry) -> Option<(T, usize, Option<i64>)>) -> Result<(Vec<T>, bool)> {
     let mut find = self.asks(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
     let mut rows = find.query([row])?;
-    let (mut got, mut all) = (Vec::new(), true);
-    while all && let Some(row) = rows.next()? { all = takes(&self.entry_at(row)?, &mut got); }
+    let (mut got, mut all, mut size, mut from, mut least) = (Vec::new(), true, 0, i64::MAX, 0);
+    while let Some(row) = rows.next()? {
+      let at: i64 = row.get(0)?;
+      if got.len() <= most {
+        least = at - more;
+      }
+      all = at >= until || size <= 1 << 20 && (got.len() < most || at >= from);
+      if !all { break; }
+      if let Some((one, takes, began)) = look(&self.entry_at(row)?) {
+        size += takes;
+        from = from.min(began.filter(|began| *began >= least).unwrap_or(from));
+        got.push(one);
+      }
+    }
     got.reverse();
     Ok((got, all))
   }

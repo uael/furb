@@ -76,9 +76,9 @@ async def _there(machine, command, timeout, files=True):
   return Out(f"{machine}: {command}", text, 0)
 
 async def _asks(name):
-  """Says once that a command there waits for a person, such as at the guard of that machine, whose card nobody sees here."""
-  for more in 20, 40, 240:
-    await asyncio.sleep(more)
+  """Says once that a command there waits for a person, as at the guard there, whose card nobody sees here."""
+  while True:
+    await asyncio.sleep(180)
     for one in await _furb("sessions"):
       if one["name"] == name and one["does"] == "asks": return tell("agents", f"{name} waits for the answer of a person there, and your command with it. stop() ends both: {one['question'][:2000]}", "reply")
 
