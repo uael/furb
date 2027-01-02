@@ -6337,6 +6337,7 @@ open
 holds/30 test ! -e $FURB_HOME/kits/theme && grep -q like $FURB_HOME/kits/web/kit.toml && grep nord $FURB_HOME/furb.toml
 window 1
 type /theme
+see Choose the colors
 key enter
 see two-hues
 key esc
