@@ -2,7 +2,7 @@
 
 Nearly everything you can do in furb comes from a kit, which is a folder with some Python in it. [Nineteen of them](#come-with-furb) are there from the start, for example the one that connects your models and the one that shows your pull request. This page is about those you can add, and about what you allow a kit to do when you install it.
 
-## Start with this one
+## Start with Guard
 
 Until you change it, furb runs every command that the model comes up with and doesn't ask you. If you'd like to be asked before something like `git push` or `sudo`, type `/install guard`.
 

@@ -263,3 +263,13 @@ pre.w.reeled { --cell: calc(100cqw / var(--columns)); font-family: Mono, Dots, m
 .more dt { font: 500 17px/1.4 var(--mono); white-space: nowrap } .more dd { margin: 0; font-size: 18px; line-height: 1.4; color: var(--dim) }
 @media (max-width: 1100px) { .more dl { grid-template-columns: 1fr } }
 @media (max-width: 700px) { .more dl div { grid-template-columns: 1fr; gap: 4px; padding: 16px 0 } }
+
+/* Two short runs side by side, each in the narrow window that a phone shows, so that no third large one follows */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(40px, 6vw, 110px); align-items: start }
+.pair article { display: grid; grid-template-rows: subgrid; grid-row: span 3 } .pair h2 { font-size: clamp(34px, 3.5vw, 56px); line-height: 1.04; letter-spacing: -.035em; align-self: end }
+.pair article > p { margin: 24px 0 0; max-width: 31em; color: var(--dim) }
+.pair .film { margin: 36px 0 0; max-width: 470px }
+.pair .reel { position: relative; min-height: 70px } .pair .step { height: 30px } .pair .step span { display: none }
+.pair .step[aria-current] { flex: 2.5 } .pair .step[aria-current] span { display: block; position: absolute; left: 0; top: 16px; width: calc(100% - 64px) }
+@media (max-width: 1000px) { .pair { grid-template-columns: minmax(0, 1fr); gap: 100px } .pair article { display: block } }
+@media (max-width: 700px) { .pair h2 { font-size: 44px } .pair .film { max-width: 460px } }
