@@ -1,0 +1,8 @@
+title = "Web"
+about = "Lets agents search the web and read pages. They also read PDFs and what is said in YouTube videos. It needs no key."
+
+[settings.reader]
+title = "Read blocked pages"
+type = "yes or no"
+default = true
+about = "Some public pages show nothing to a program, and PDFs, videos and pages that need a browser do not either. With yes, search.parallel.ai and mcp.exa.ai read them for you. They are told the address, but never one in your own network or one that holds a key"

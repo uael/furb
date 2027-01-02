@@ -1,12 +1,12 @@
 # Kits
 
-A kit is an extension of furb. Most of what you see in furb is one: fifteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
+A kit is an extension of furb. Most of what you see in furb is one: sixteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
 
 ```
-/install web
+/install browser
 ```
 
-If you add three, take Web so that it can look things up, [Guard](https://github.com/uael/furb-guard) so that it asks before `git push` or `sudo`, and [Rewind](https://github.com/uael/furb-rewind) so that you can take back what it did. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
+If you add two, take [Guard](https://github.com/uael/furb-guard) so that it asks before `git push` or `sudo` and [Rewind](https://github.com/uael/furb-rewind) so that you can take back what it did. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
 A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb lists what it finds in its code, such as running commands or writing files, and then asks. The list is for you to judge by: nothing holds an installed kit to it. An agent that wants to install a kit always has to ask you.
 
@@ -22,7 +22,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 
 | Kit | What it does |
 | --- | --- |
-| [Web](https://github.com/uael/furb-web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
 | [Browser](https://github.com/uael/furb-browser) | A real browser that agents can click through and look at. Needs Google Chrome and Node |
 | [MCP](https://github.com/uael/furb-mcp) | MCP servers, including the ones you've already set up in Claude Code, Codex, Pi or OpenCode |
 | [Schedule](https://github.com/uael/furb-schedule) | Work at a set time: once, every 20 minutes, every weekday at nine |
@@ -72,6 +71,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Git](../kits/git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
 | [Theme](../kits/theme) | `/theme` changes the colors of the window, and you can make your own |
 | [Shortcuts](../kits/shortcuts) | Send a message when the work is done, `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer |
+| [Web](../kits/web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
 
 ## Make your own
 

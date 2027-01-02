@@ -4449,6 +4449,13 @@ see What should we work on
 key ctrl+b
 see shop
 raw a=T'''
+web = '''web real 9 | From the first start an agent searches and reads the web
+model await search_web("tomllib in the library of Python", span(1, 40)); await page("https://example.com", span())
+model say("read")
+say Look it up
+see/60 read
+read https://docs.python.org/3/library/tomllib
+read This domain is for use in'''
 
 [more-than-words]
 images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, also once they are sent, a press opens it, and the model sees it behind them
