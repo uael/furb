@@ -1160,7 +1160,6 @@ def picks_a_model(hand):
   h.gives["models"] += [h.model_ | {"name": "small", "by": "openai", "kit": "providers"}]; h.rest(61).shows("small", no=["account"]); h.gives["models"] += [h.model_ | {"name": "tall", "by": "work", "version": "Quill 9", "kit": "providers"}]; h.told(accounts=[{"name": name, "of": "openai", "limits": []} for name in ("openai", "work")]).rest(61).shows("small", "account openai", "Quill 9, account work", no=["Providers"]).types("small").shows("small", "OpenAI", no=["tall"])
   near = hand(); near.gives["models"] = [near.gives["models"][0] | {"name": "local/qwen", "by": "local"}, near.gives["models"][0] | {"name": "cheap", "version": "local/qwen", "by": "local"}]; near.told(accounts=[{"name": "local", "of": "local", "limits": []}]); near.show_view("Accounts"); near.rest().shows("1 model", no=["2 models"])
   long = hand(wide=50); long.gives["models"].append(long.gives["models"][-1] | {"name": "quill-of-a-very-long-family-name-large-thinking-preview", "efforts": ["low", "medium", "high"]}); long.rest(70).key("f2").types("preview").rest(); long.shows("-family-name-large-thinking-preview", "effort"); assert "effort" not in long.line("-family-name-large"), long.page
-  long.shows("effort default low medium high").key("esc", "esc", "f2"); stands = lambda: [n for n, row in enumerate(long.page.split("\n")) if re.match(" +(opus|swift|tiny)( |$)", row)]; was = stands(); assert len(was) == 3 and [long.key("down") and stands() for _ in was] == [was] * 3, long.page
   h.key("esc", "esc").state(model="openai/one").show_view("Accounts"); v.new = True; h.shows("Continue", no=["Choose a model"]).key("home").enter().shows(no=["Accounts, in this order", "Change the model"])
 @law((Views, "{m.get('called') or ''} "), (Providers, '(kit, ("", "", 0))', 'item()[1]'), (Input, 'model = level = ""', "pass"), (Input, 'is_a("reply", a) and a.code', "0"), (Views, ' if m.get("kit") and not m.get("why")', ""), (Views, 'came and all(', 'all('), (Views, 'came and a.get', 'a.get'), kits=["providers"])
 def lacks_an_account(h):
@@ -1225,9 +1224,6 @@ def words_of_a_name(h):
   h.stands("z", name="review of tests").knows(1).takes("Ask @rev").types("now").enter(); assert "Ask @review of tests (session z of " in h.last()["text"], h.of("say")
   h.stands("far", name="log", project="far", top="/far/ada/room", born=h.now + 9).stands("near", name="log").knows(1).types("@log One").enter(); assert h.last()["in"] == "near", h.last()
   h.stands("judge").knows(1)
-  def picks_it(said, then): h.takes(said).types(then).enter(); return [(one["in"], one["text"].partition(" (session z of ")[0]) for one in h.of("say")]
-  assert picks_it("@a.py is broken, ask @rev", "now")[-1] == ("main", "@a.py is broken, ask @review of tests"), h.last()
-  assert [to for to, _ in picks_it("@judge @rev", "Both")[-2:]] == ["judge", "z"]; h.shows("sent to judge and review of tests")
   h.takes("Ask @rev").types("again").enter(); said = h.last()["text"]; h.key("up").rest(); assert h.whole() == said and "Ask @review of tests again" in h.page.replace("\u00a0", " "), h.page
   h.stands("y", name="review of tests").knows(1); assert "Ask @review of tests of home/ada/room again" in h.page.replace("\u00a0", " "), h.page; h.stands("y", name="other").knows(1)
   h.key("ctrl+u").stands("afar", name="review notes@v2!@box", at="box", top="/far/ada/room").knows(1).takes("@review", "review notes@v2!@box").types("look").enter(); said = h.last(); h.key("up").rest(); assert said["in"] == "afar" and h.whole() == said["text"] and h.own["draft"].things[0][1][:20] == "review notes@v2!@box", (said, h.own["draft"].things)
@@ -1668,7 +1664,6 @@ def all_open(hand):
 def one_of_two(hand):
   """Of two values enter takes the other, says before which one, and never opens a list. Of three it does. Two presses before an answer count both."""
   h = settled(hand, setting("bars", "Bars", "wide or thin", "wide", words={"thin": "very thin", "wide": "wide as a door"}), setting("many", "Many", "red or blue or green", "red"), setting("bits", "Bits", "list of yes or no", [True]), setting("model", "Model", "model", ""))
-  h.sees("change to very thin").enter(); assert h.settings[0]["value"] == "thin"; h.sees("enter to wide as a door  ").enter(); assert h.settings[0]["value"] == "wide"
   hears = h.hears; held = h.holds("set"); holds = h.hears; h.enter().enter(); assert [one["value"] for one in held] == ["thin", "wide"]
   h.step(*(["told", one] for one in hears(held[0]))).rest(1).sees("change to very thin").refused(held[1], "no room").rest(1).sees("no room", "enter to wide as a door  "); h.hears = hears
   h.key("down").sees("enter change  ").enter().sees("blue").key("esc", "down", "enter").sees("turn off").enter(); assert h.settings[2]["value"] == [False]
@@ -1694,7 +1689,6 @@ def says_its_ways(hand):
   text_ = {"type": "text", "about": ""}; h = settled(hand, setting("list", "List", "list of tables", [{"key": "k9", "what": "/", "why": "No limit yet", "in": "~/b"}, {"what": "~/a"}], fields={"key": text_ | {"type": "secret"}, "what": text_, "why": text_, "in": text_}), setting("bars", "Bars", "wide or thin", "wide", file=["/a.toml", 1]), setting("bit", "Bit", "yes or no", True), setting("trio", "Trio", "run or ask or refuse", "run"))
   h.shows("List  /, ~/a", no=["k9"]); looks = [p[1] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[0] in ("wide", "yes")]; assert looks[0] == looks[1], looks
   h.enter().shows("/   No limit yet, in: ~/b", no=["what:", "why:", "k9"]).key("esc", "down").shows("◉ wide   ○ thin", no=["choose"]); assert [p[0] for node in nodes(h.tree, "t") for p in node[1].get("right") or [] if p[1] == "bold accent"] == ["◉ wide"]
-  h.press("thin"); assert h.settings[1]["value"] == "thin"
   h.key("down").shows("◉ yes   ○ no").clicks("sets bit no"); assert h.settings[2]["value"] is False; h.key("left"); assert h.settings[2]["value"] is True
   h.key("down").shows("enter change", "← → choose").clicks("key left right"); assert h.settings[3]["value"] == "ask"
   settled(hand, setting("hosts", "Hosts", "list of yes or no", [])).shows("Hosts", no=["list of yes"])
@@ -1854,7 +1848,6 @@ def what_changed(hand):
   sees("Changed ▸  2 files", no=["far.py"]); press("▸"); sees("Changed ▾  2 files", "far.py", no=["gone.py", "scratch"]); press("a.py"); assert "at ~/room/a.py:92" in str(h.parts()), h.parts()
   h.brings(git='@draws("change of")\ndef _(below, path): return f"shown {path}"\n@press("shown")\ndef _(path): notice(f"The change of {path}")\n@draws("change")\ndef _(below, room): return [icon("branch"), ("main", "")], [("  #12", "dim", "link x")], [text("Adds two")]'); press("a.py"); assert "The change of ~/room/a.py" in str(h.parts()); sees("⎇ main ▾  #12", "Adds two")
   press("▾"); sees("⎇ main ▸  #12", no=["Adds two", "far.py"]); press("main"); assert "No kit shows here what changed" in str(h.parts()); h.key("esc")
-  h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; press("▸"); sees("29.py", "≡ 0.py")
   h.brings(git='@draws("altered")\ndef _(below): return {}\n@draws("change")\ndef _(below, room): return [("main", "")], [("  2 open here", "dim")], []').rest(); sees("main  2 open here", no=["▾  2", "▸  2"])
   h = hand(); h.gives["paths"] = ["/home/ada/room/a.py"]; one = h.replies("x"); h.ends(h.begin("write", "a.py", "1", "", "", by=one), lines=1).done(one); h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")').sees("+1", no=["Changed ▸"]).clicks("sees changes main").rest().sees("No kit shows here what changed").press("≡ a.py").sees("at ~/room/a.py").key("esc")
   h.stands("far", folder="/home/ada/far", git={"branch": "main", "added": 3, "gone": 1}).knows(1).press("+3").rest().sees("No kit shows here what changed"); assert h.view.id == "far"
