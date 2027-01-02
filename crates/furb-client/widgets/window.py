@@ -1275,7 +1275,7 @@ class Talk:
       return guarded("furb", w[2].split(" ")[0], order, w[2]) if self.come and row == self.last and self.id == view.id else None
     if kind in ("say", "answer"):
       if self.inside(w[0]): return
-      to, about = (w[0], w[1].rstrip("/")) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
+      to, about = (w[0], str(w[1]).rstrip("/")) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
       return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r["left"]))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS:  # one act of his is one row, whatever it ends

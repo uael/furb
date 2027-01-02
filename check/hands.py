@@ -1605,11 +1605,11 @@ def over_talk(hand):
     h.types("a").step(["size", 30, 40]); assert len(h.line("esc ×").strip()) <= 26; h.key("esc").step(["size", wide, 30])
     h.holder().room = False; h.key("down"); assert h.page.count(" move") < 2 and ("'inset': 3" in str(h.tree)) == (wide == 90)
 
-@law((Window, ' w[2][:1] =='), (Window, '1].rstrip("/")', '1]'), (Window, "not me.acting and isinstance(why, PermissionError)", "0"))
+@law((Window, "str(w[1])", "w[1]"), (Window, ' w[2][:1] =='), (Window, '1]).rstrip("/")', '1])'), (Window, "not me.acting and isinstance(why, PermissionError)", "0"))
 def says_to_window(h):
   """An agent that says plain words about "/" is read as in any other message. A command that only a person may give waits for his press."""
-  for said in "/theme", "The new look is there": h.makes("call", name="say#", kind="say", by="", line=None, words=["", "/", said]); h.tells().rest()
-  h.sees("gave this window /theme", "The new look is there", no=["window The", "about", "failed"])
+  for about, said in ("/", "/theme"), ("/", "The new look is there"), (7, "It holds"): h.makes("call", name="say#", kind="say", by="", line=None, words=["", about, said]); h.tells().rest()
+  h.sees("gave this window /theme", "The new look is there", "It holds", no=["window The", "about /", "failed"])
   h.makes("call", name="say#", kind="say", by="", line=None, words=["", "/", "/model opus/high"]); h.tells().rest(); assert not h.of("run"); h.sees("press its row", no=["failed"]).press("gave this window /model"); assert h.of("run")
 
 @law((Side, 'list_at(), int(', '0, int('), (Side, "height - 2 -", "height -"), (Side, 'read_on("usage", self.past, by)', "0"), (Side, '*= about == self.about', '= 0'), (Side, "self.past *= about == self.about; "), (Side, ' breadth() else one', " keys.on != 'Beside' else one"), (Window, "tell ground", "tell sheet"), (Window, "(self.sought and self.firm)", "self.sought"), (Window, ' and not self.sought'), (Views, ' ".join(lines)', '"'), (Window, "in letters(left_)", "0"))

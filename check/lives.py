@@ -79,12 +79,14 @@ def main():
   pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
   if not pages: nothing("none is there")
   kits = [str(one.parent) for one in sorted(hands.ROOT.glob("kits/*/window.py"))]
-  red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))] + [f"RED {why}" for why in [views(those[0], pages[0][0])] if why]
-  print("\n".join([*red, f"{len(pages)} real sessions of up to {max(len(page['rows']) for page, _ in pages)} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
+  longest = max(pages, key=lambda page: len(page[0]["rows"]))
+  opens = lambda *change: views(those[pages.index(longest)], longest[0], change)  # on the first page of a new session enter sends what he picks there
+  red = [f"RED {one['name']}: {why}" for one, page in zip(those, pages) if (why := lives(page, (), kits))] + [f"RED {why}" for why in [opens()] if why]
+  print("\n".join([*red, f"{len(pages)} real sessions of up to {len(longest[0]['rows'])} rows, {len(red)} red, the longest step {max(LONG):.3f} s"]))
   if red: sys.exit(1)
-  longest, fullest = max(pages, key=lambda page: len(page[0]["rows"])), max(pages, key=lambda page: len(page[1] or ()))
+  fullest = max(pages, key=lambda page: len(page[1] or ()))
   seen = {name: lives(fullest if name == "in his context" else longest, change) for name, change in PLANTS.items() if fullest[1] or name != "in his context"}  # a new session holds no context
-  seen["/kits of furb failed"] = views(those[0], pages[0][0], ((f"{hands.Widgets}/settings.py", 'show_view("Kits"', 'show_view("Nowhere"'),))
+  seen["/kits of furb failed"] = opens((f"{hands.Widgets}/settings.py", 'show_view("Kits"', 'show_view("Nowhere"'))
   if blind := [name for name, why in seen.items() if name not in (why or "")]: sys.exit(f"It is blind to a planted fault: {', '.join(blind)}")
   print(*(f"A planted fault is seen: {why}" for why in seen.values()), sep="\n")
 
