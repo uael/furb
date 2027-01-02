@@ -448,7 +448,7 @@ def _():
 also("A def by exec() keeps its text", '"exec": runs, ', "")
 also("One line that a command wrote loses its line break", "else one, *code", "else text, *code")
 also("So does that of an older furb", "furb.Out: lambda", "0: lambda")
-also("A part that an older furb does not lend is taken where it stands", "LEFT.get(k) or ", "")
+also("A part that an older furb does not lend is taken where it stands", "if isinstance(part := row[1], str)", "if isinstance(part := b'', str)")
 also("What an agent noted on it crosses too", "x[:]), vars(x))", "x[:]))")
 also("A start shows what the last twenty programs name", "[-20:]", "")
 also("A word of a string names nothing", '"name", 0', '"value", 0')
@@ -487,7 +487,7 @@ also("What is of the folder stands behind all that is alike", '"FIRST", "HERE"',
 also("A kit with a wrong FIRST costs no other one its own", "except Exception as x: yield part", "except KeyError as x: yield part")
 also("What stands behind a faulty step of the start runs as a program of its own", "step = await anext(steps, None)", "step = 'Refused' not in transcript[-1][1] and await anext(steps, None)")
 
-@law("A broken line takes from a reply what stands behind it alone, and half a block never runs", "good = whole(", "good = str(")
+@law("A broken line takes from a reply what stands behind it alone, and half a block never runs", "else whole(said)", "else said")
 def _():
   w, id = start()
   w.wrote(id, "bash('one')\nfor n in 1, 2:\n  bash('half')\n   bash(n)\n")
@@ -495,6 +495,25 @@ def _():
   w.reply("try: bash('two')\nfinally: x = 1\n】【 Doue\n")
   assert w.all("bash") == ["one", "two"], w.past()[-900:]
 also("Half a block", ' or "\\n" not in ast.unparse(last)', " or 1")
+
+@law("A heredoc holds the quotes of the text around it as they stand", "+ mended(said[len(good):])", "+ said[len(good):]")
+def _():
+  w, id = start()
+  one, two = 'cat > a.py <<\'PY\'\n"""Of a."""\nx = \'\'\'b\'\'\'\nPY\npython3 <<-EOF\n"""c"""\n\tEOF\necho {d}', 'cat <<PY\n"""\\t\nPY\n'
+  w.step("wrote", id, f'bash(r"""{one}""")\nfor n in 1, 2:\n  bash("""{two}""" + str(n))\n')
+  w.step("wrote", id, "x = 1\n")
+  assert w.all("bash") == [one, *(two.replace("\\t", "\t") + n for n in "12")], w.all("bash")
+  w.wrote(id, 'bash("""cat <<PY\n""" + str(3) + """\nPY""")\nbash("""cat """PY""")\ny = 1\n')
+  assert w.all("bash")[3:] == ["cat <<PY\n3\nPY"] and "SyntaxError" in w.past(id), w.past(id)
+also("What Python takes stays as it is", "(good := whole(said))", "(good := '')")
+also("A text with no mark of a raw one keeps what it escapes", "!r}{m[1]}", "!r}r{m[2]}")
+
+@law("A reply that was cut hears what of it never ran", "This never ran: {a.rest[:99]}", "{a.rest[:0]}")
+def _():
+  w, id = start()
+  for one in "bash('one')", "bash('two' 'three'", "x = None": w.step("wrote", id, one + "\n")
+  w.end(id, None, "cut: it broke off")
+  assert w.all("bash") == ["one"] and "cut: it broke off. This never ran: bash('two' 'three'" in w.past(id), w.past(id)
 
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():

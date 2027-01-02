@@ -99,13 +99,17 @@ def fits(v, t=None):  # Whether a value is of this type, as each refusal is.
   if o: return isinstance(v, o) and all(fits(x, a[-1]) for x in (v.values() if o is dict else v))
   return isinstance(v, t or type(None))
 
-def whole(rows, then=""):  # what runs of a program before the line that breaks it, and no half of a block
-  try: *_, last = ast.Pass(), *ast.parse("".join(rows)).body
+def whole(text, then=""):  # what runs of a program before the line that breaks it, and no half of a block
+  rows = re.split("(?<=\n)", text)
+  try: *_, last = ast.Pass(), *ast.parse(text).body
   except Exception as x: at = min(getattr(x, "lineno", 0) or 1, len(rows)) - 1
   else:
-    if not re.match(r"\s|(else|elif|except|finally)\b", then) or "\n" not in ast.unparse(last): return "".join(rows)
+    if not re.match(r"\s|(else|elif|except|finally)\b", then) or "\n" not in ast.unparse(last): return text
     at = last.lineno - 1
-  return whole(rows[:at], rows[at])
+  return whole("".join(rows[:at]), rows[at])
+
+def mended(text):  # a text in three quotes goes on through its heredocs, though these hold such quotes too
+  return re.sub(r"""(?ms)(\w*("{3}|'{3}))((?:(?:(?!\2).)*?<<\W*(\w+).*?^\t*\4\b)+)""", lambda m: m[1] + m[3].replace(m[2], f"{m[2]}{m[2]!r}{m[1]}"), text)
 
 # Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off
 def written(a, text):
@@ -113,8 +117,9 @@ def written(a, text):
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
   good = said = a.rest[:at]
   if python(said) != said:
-    if text: return  # its end is still to come
-    if a.id[:3] != "run": good = whole(re.split(r"(?<=\n)", said))
+    if text and python(good := mended(said)) != good: return  # its end is still to come
+    said = (good := whole(said)) + mended(said[len(good):])  # what Python takes stays as it is
+    good = said if a.id[:3] == "run" else whole(said)
   for one in filter(None, (good, said[len(good):])):
     a.parts.put_nowait(one)
     a.id[:3] == "run" or furb.transcript.append([f"program {a.id}", python(one)])

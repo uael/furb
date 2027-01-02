@@ -47,6 +47,6 @@ Once no program runs, the agent begins anew in a new memory, with its open calls
 | Question | What the engine does | The other way |
 |---|---|---|
 | A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. | Always beside (80): two seconds of thought are paid twice. Always anew (40): long thoughts are lost |
-| Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
+| Replies that do nothing | `stuck()` of the kernel counts them. At four the people are asked, and an agent or a script that gave the task gets the reason as the end of its ask, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
 
 The name `answer_type` is a ruling. A session keeps the engine that wrote its log until its next compact.

@@ -141,7 +141,7 @@ def receive(kind,*words):
 		case'run',*his:loop.create_task(run(call(kind,*his),*his))
 		case'wrote',id,text if id in running:written(calls[id],text)
 		case'done',id,value,error,*_ if(a:=calls.get(id))and not a.done():
-			if id in running:written(a,None if error else'');value=None
+			if id in running:error=error and error+f". This never ran: {a.rest[:99]}"*bool(a.rest);written(a,None if error else'');value=None
 			try:
 				if'bash'in id and value and value.pop():error=(error+'. It wrote:'if error else value[0])+'\n'+shorten(value[1],12000)+f"\n[All of it: $TMPDIR/../jobs/{id}/out]"*(len(value[1])>12000)
 				a.waits=a._callbacks[:];a.heard|=any(not at.get(program)or error and not(at[current].done()or'completion'in str(f))for(f,at)in a.waits)

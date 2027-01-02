@@ -255,6 +255,10 @@ class Program:
     self.text += line
     if line: say(text=line)
 
+  def again(self, line):
+    """Whether a name becomes None for the third time, and nothing between reads it."""
+    return "None" in line and re.search(r"(?m)^(%s%s){2}\Z" % (re.escape(line), r"(?:[ \t]*(?:#.*|\w+ ?= ?(?:None|\d+))?\n)*?"), self.text + self.held)
+
   def line(self, line):
     found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
     if not (self.begun or found):
@@ -272,14 +276,17 @@ class Program:
     if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if self.text[-1:] == "\n" == line[-1:]:
       stray = re.match(r"[ \t]+[^\s#]", line) and not re.search(r"(?m)^[ \t]+\S.*\n\s*\Z", self.text + self.held) and "unexpected indent" in str(self.broken(self.held + line))  # nothing from here on runs
-      idle = IDLE.match(line) or stray and re.match(r"\s+\w+ ?= ?(None|\d+)\s*$", line)
-      if idle and not stray and (len(re.findall(r"(?m)\S.*$|^\s{9}", self.held + line)) < 4 or self.quotes()):
+      idle = IDLE.match(line) or re.match(r"\s*\w+ ?= ?(None|\d+)\s*$", line) and (stray or self.again(line))
+      n = len(re.findall(r"(?m)\S.*$|^\s{9}", self.held + line))
+      if IDLE.match(line) and not stray and (n < 4 or n < 200 and self.quotes()):
         self.held += line
         return
-      if idle or stray: self.over = "made up"
-      if idle: return
+      if stray or idle and not self.quotes():
+        self.over = "made up"
+        if idle: return
+    was = self.text.count("\n") // 40
     self.says(line if self.text else self.head + line)
-    if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
+    if self.text.count("\n") // 40 > was and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
       self.over = "loop"
       raise Fault("cut", "the reply wrote the same again and again")
 
