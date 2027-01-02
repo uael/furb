@@ -255,25 +255,14 @@ impl Log {
     }))
   }
 
-  /// At most `most` rows before one, the oldest first, for which `look` gives something.
-  /// `size` grows by what `look` counts, and past 1 MB nothing follows the first.
-  pub fn before<T>(&self, row: i64, most: usize, until: i64, size: &mut usize, mut look: impl FnMut(Entry) -> Option<(T, usize)>) -> Result<(Vec<T>, bool)> {
+  /// What `takes` makes of the rows before one, the oldest first, and whether it took all: it gets the newest first, and says when it is full.
+  pub fn before<T>(&self, row: i64, mut takes: impl FnMut(&Entry, &mut Vec<T>) -> bool) -> Result<(Vec<T>, bool)> {
     let mut find = self.asks(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
     let mut rows = find.query([row])?;
-    let mut got = Vec::new();
-    while let Some(row) = rows.next()? {
-      let entry = self.entry_at(row)?;
-      if (got.len() >= most || *size > 1 << 20 && !got.is_empty()) && entry.row < until {
-        got.reverse();
-        return Ok((got, false));
-      }
-      if let Some((one, takes)) = look(entry) {
-        *size += takes;
-        got.push(one);
-      }
-    }
+    let (mut got, mut all) = (Vec::new(), true);
+    while all && let Some(row) = rows.next()? { all = takes(&self.entry_at(row)?, &mut got); }
     got.reverse();
-    Ok((got, true))
+    Ok((got, all))
   }
 
   pub fn after(&self, row: i64) -> Result<Vec<Entry>> { self.all("row > ? order by row", params![row]) }
