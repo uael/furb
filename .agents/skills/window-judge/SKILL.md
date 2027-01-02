@@ -7,11 +7,11 @@ description: Use before you begin a change of the window of furb, and before you
 
 ## The loop
 
-1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list. When a person proposes a look, weigh it against your own best one, and say in three sentences what it gains, what it costs and which you take.
+1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list.
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant.
 3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. First what the whole says, then the parts, then the cells. Go on while a round still finds a fault. Lay the view beside its drawing, and repair each difference or write it down as a decision.
+5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. Go on while a round still finds a fault.
 6. **Then move**: play the flow and leave the path. Take one film of many acts in a row, since a fault often stands between two acts.
 7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
 
@@ -27,7 +27,7 @@ look="uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/l
 $look 'model say("It is done")' 'open 120x40' 'send Go' 'see It is done' look 'png /tmp/now.png'
 ```
 
-All steps stand at the head of `check/play.py`. Each `model` is for the next reply of any session, so one that you `begin` takes one too. `\n` in it begins a line of that program, also within a text of it: write `chr(10)` there.
+All steps stand at the head of `check/play.py`. Each `model` is for the next reply of any session, so one that you `begin` takes one too.
 
 A second window on a session that goes on now shows a change as he will see it. All windows of one person share the draft and the view of a session, and the draft is his: what you type stands in his own input. So open a view by its press, send nothing, and put all views away before your first step and after your last one.
 
@@ -41,8 +41,6 @@ A second window on a session that goes on now shows a change as he will see it. 
 | what breaks beside a goal | `walk 150 7`, `kill daemon`, `kill window`, `kill link` |
 
 ## What you look at
-
-At full size, a cell of 9 by 18 pixels or more, a judge sees nearly every fault: `png` draws one of 15 by 33.
 
 - **Each detail that the change touches gets a crop at double size**: a bar, a seam, a sign, a hue, the end of a row.
 - **One with a side of more than 1,568 pixels**, a screen of 104 columns by `png`, is made smaller before a model sees it.
@@ -58,7 +56,7 @@ A detail that somebody shows on a picture of his own: crop his picture there fir
 
 ## Judge an image
 
-Do this in this order and write each answer down, since an answer with no place in the image is an opinion.
+Do this in this order and write each answer down, with its place in the image.
 
 **First where the eye goes.** Name the three things that pull most, by size, contrast and hue: the largest bright area, the loudest color, the boldest text. Then write what he must know at this moment. A thing that pulls and does not matter now is a fault, and so is one that matters and does not pull.
 
@@ -84,7 +82,7 @@ Do this in this order and write each answer down, since an answer with no place 
 | S14 | Is it beautiful: would he show this very screen to a friend with nothing explained, and does a fresh agent that never saw it say from the image alone what each thing is, why it stands there and what he can do there? One that it names wrong or passes over is a no | A |
 | S15 | While several requests go on, does he see at one look which program and which answer belong to which message, what is done and what is open? | A |
 
-**The verdict follows from the answers**, so two judges reach the same one:
+**The verdict follows from the answers**:
 - a "no" with weight A: **not ready**;
 - three or more "no" with weight B: **not ready**;
 - one or two "no" with weight B: **nearly**, with the list;
@@ -123,7 +121,7 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 ## Beside others
 
-Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself. For each name the program that solves it best, and what furb does beyond it.
+Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself.
 
 - **Who is in it.** The best apps of this month, sought anew before each round and never from memory.
 - No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine.

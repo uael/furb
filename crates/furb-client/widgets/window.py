@@ -3,7 +3,7 @@ import ast, base64, bisect, collections, difflib, functools, inspect, itertools,
 
 me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, frame=None, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
-  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="")
+  theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="", moved=0, grew=0, slowed=0, slow=0.0, urgent=None)
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
 loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
@@ -424,7 +424,7 @@ def picture(path, name="", wide=0, deep=0):
   wide, high = max(1, min(wide, round(across * part / x))), max(1, min(high, round(down * part / y)))
   number = int(shot.sha[:6], 16) ^ (wide << 7 | high) or 1  # one that has another size there is another image to the terminal
   if number not in painted: do("act", {"image": [number, wide, high, shot.bytes, "".join(MARKS[:max(wide, high)])]})
-  painted[number] = 0; again(1e300)  # a row that shows it is never kept, since only a drawn one says that it is there
+  painted[number] = 0; asked_.append({"got": None, "image": number})
   return column(*[text((row, f"#{number:06x} aside", f"file {path}"), cut=True) for row in seats(wide, high)], said)
 @functools.lru_cache(50)
 def seats(wide, high): return ["".join("\U0010eeee" + MARKS[y] + MARKS[x] for x in range(wide)) for y in range(high)]
@@ -440,7 +440,7 @@ def forgets():
   """Let go of what no page showed for a minute, in the terminal and here."""
   for n, at in [*painted.items()]:
     if not at: painted[n] = me.now
-    elif me.now - at > held_for.images: del painted[n]; do("act", {"image": [n, 0, 0, "", ""]})
+    elif me.now - at > held_for.images: del painted[n]; me.seq += 1; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text colored as one, since a line within a long string says nothing of that
   made = [[]]
@@ -655,7 +655,8 @@ class State(dict):
   def __setitem__(self, k, v):
     if self.get(k) == v: return
     if k == "text": self.update({} if self.text else {"born": me.now}); me.saved *= bool(v)  # an end is told at once
-    super().__setitem__(k, v); me.dirty = True; me.seq += id(self) in read_ and any(kept.get(name) is self for name in of_kits)  # a kept row that read it shows it at once
+    super().__setitem__(k, v); me.dirty = True
+    if id(self) in read_ and any(kept.get(name) is self for name in of_kits): me.seq, me.urgent = me.seq + 1, False  # a kept row that read it shows it at once
   __setattr__ = __setitem__
 kept, firsts, of_kits, read_ = {}, {}, set(), set()  # what the view of a session keeps, what each state holds with nothing kept, which a kit brought, and which a kept row read
 def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
@@ -750,6 +751,27 @@ def before(at):
   """Whether that moment is still to come. Who asks is drawn again when it does."""
   if at > me.now: again(at - me.now)
   return at > me.now
+asked_ = []  # what the part that is drawn now asked the daemon for
+def worked_out(f, *x):
+  """What f gives, when it is due again, and what the daemon had answered to what it asked, for a cache that says both once more."""
+  due, those, me.due, asked_[:] = me.due, [*asked_], None, []
+  try: return f(*x), me.due, [(had, had["got"]) for had in asked_]
+  finally: me.due, asked_[:] = due, those
+def notes_again(due, those):
+  me.due = min(filter(None, (me.due, due)), default=None)
+  for had, _ in those:
+    asked_.append(had); had["used"] = me.now
+    if "image" in had: painted[had["image"]] = 0
+def as_before(kept_, key_, f, seq, *on, live=0):
+  """What f draws, as an earlier frame had it, until a word comes, an answer or one of `on` changes, or it is due. What is new comes right behind a letter or a turn of his, within a fifth of a second, so these wait for nothing else."""
+  on, got, moved = (view.id, me.width, me.height, *on), kept_.get(key_), me.moved + live
+  was, had_on, late, at, node, due, those = got or (None, None, 0, 0, None, None, ())
+  over_ = due and due <= me.now
+  if (was, had_on) != (seq, on) or over_ or due and at != moved or any(had["got"] is not one for had, one in those):  # what tells a time can also show what he just did
+    if had_on == on and me.urgent and me.now < (late or me.now) + 0.2: got[2] = late or me.now; again(0.05)
+    else: node, due, those = worked_out(f); kept_[key_] = [seq, on, 0, moved, node, due, those]; over_ = 0
+  notes_again(None if over_ else due, those)
+  return node
 def acts_here(): return before((me.touched or me.began) + 600)  # he did something in this window within ten minutes
 def looks(): return me.focused and acts_here()  # somebody looks. The focus alone says where the keys go, also overnight
 def as_typed(p, said):
@@ -1158,7 +1180,7 @@ def strikes(name, said=""):
   if name in ("type", "paste"): one("Input").type(name, said)
 def struck(v, name, said):
   letter = said if name == "type" else name
-  if does := next((does for key_, _, does in v.keys() if key_ == letter and does), None):
+  if does := letter[:5] != "wheel" and next((does for key_, _, does in v.keys() if key_ == letter and does), None):
     if name not in MOVES: keys.back = 0  # what he does can open another field
     return guarded(v.kit, letter, does)
   if name == "type" or name == "paste" and said or name != "paste" and edits("", 0, name):
@@ -1372,6 +1394,7 @@ class Talk:
     return True
   def grows(self, name, since, more, thinks=False):
     if not (a := self.acts.get(name)): return
+    me.grew += 1
     if thinks: a.thinks = (a.thinks + more)[-20000:]
     elif a.kind == "reply": me.seq += show("over", a); a.code = a.code.encode()[:since].decode(errors="ignore") + more; me.seq += self.again(a)
     else:  # what a window that opens gets of a running command can stand here already
@@ -1446,18 +1469,17 @@ def given(do_, every=10, to=None, **words_):
   own = to is None
   had = seen.setdefault(json.dumps([do_, to := view.id if own else to, words_]), dict(at=-99, took=0, of=words_.get("kit"), got=None, way=False, why=""))
   had["every"] = min(every, had["every"]) if had.get("used") == me.now else every
-  had["used"] = me.now
+  had["used"] = me.now; asked_.append(had)
   def takes(got, why):
     if why[:13] == "it had no end" or why and own and to != view.id: why = had["why"]  # he hears of it once he is back there
     known = why == had["why"]
-    me.seq -= got in (None, had["got"]) or do_ == "context"  # what no row shows makes none of them new
+    me.seq -= 1  # as_before() knows who showed it
     if "came" not in had: me.near = me.now  # what was never known shows at once
     elif known and got in (None, had["got"]) and do_ != "context": me.next = me.was  # no page for an answer that is the same
     had.update(got=got if got is not None else had["got"], why=why, way=False, came=True, took=me.now - had["at"] + min(10 - every, 0) * (got is None))
     if do_ == "look" and not known and why and not (own and unreached(in_view())): notice(f"What comes from {some_of(sorted({title_of(each['of']) for each in seen.values() if each['of'] and each['why'] == why}), 3)} may be old. furb tries again", "warn", 20, f"look {why}", why)  # once for each cause, whoever meets it
   had["asks"] = lambda: send(do_, to, takes, **words_)
   asks_anew(had)
-  if every < 3600: again(1e300)  # a row that shows it is never kept, since only a drawn one asks again
   return had["got"]
 def asks_anew(had):
   """Ask for something again once it is time, and give when that is."""
@@ -1567,8 +1589,9 @@ def framed(f):
   @functools.wraps(f)
   def gives(*x):
     if me.frame is None: return f(*x)
-    if (f, x) not in me.frame: me.frame[f, x] = f(*x)
-    return me.frame[f, x]
+    if (f, x) not in me.frame: me.frame[f, x] = worked_out(f, *x)
+    got, *more = me.frame[f, x]; notes_again(*more)
+    return got
   return gives
 @framed
 def questions():
@@ -1643,6 +1666,7 @@ def settled():
   rows, at = rows_in(log := [*filter(stays, view.talk.log)])
   n = next((n for n, a in enumerate(rows) if at[key_of(a)] >= END or any(isinstance(x, Act) and (x.works or x.end is None) for x in in_row(a))), len(rows))
   return rows[:n], [*map(key_of, rows[:n])], [o for o in log if at[o.key] >= at[key_of(rows[n])]] if n < len(rows) else []
+@framed
 def last_rows(): return rows_in(settled()[2], True)[0]
 def page(): return [*settled()[0], *last_rows()]
 def in_row(row_): return row_ if isinstance(row_, list) else [row_]
@@ -1782,7 +1806,7 @@ def chipped(s):
 def lists(those):
   """How sessions stand that changed. One that asks him is followed in any project, so its question stands here whole."""
   [*map(chipped, those)]
-  if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost")): me.seq, me.next = me.seq - 1, min(me.was, me.now // 1 + 1)  # no new row, and these show a second later
+  if all(stands.get(x["id"], {}).get(k) == v for x in those for k, v in x.items() if k not in ("last", "since", "why", "said", "used", "cached", "written", "lasts", "cost", "git")): me.seq, me.slow, me.next = me.seq - 1, me.slow or me.now // 1 + 1, min(me.was, me.now // 1 + 1)  # no new row, and these show a second later
   for x in those:
     if x["id"] not in talks or x["id"] not in stands: stands[x["id"]] = x
     else: stands[x["id"]] = {**stands[x["id"]], **x}
@@ -1820,8 +1844,12 @@ def receive(kind, *x):
   me.was, me.frame, me.next = me.next, None, 0.0  # now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest", "holds", "leaves") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
+  armed = sure.of
   if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
+  light = not armed and (kind == "wheel" or holder().name == "Input" and (kind == "type" or kind == "key" and bool(edits("", 0, x[0]))) or kind == "key" and x[0] in ("up", "down", "pageup", "pagedown") and keys.on != "Sessions")
+  if kind not in ("told", "laid", "rest"): me.urgent = light and me.urgent is not False
+  me.moved += not light and kind not in ("laid", "rest", "told") or kind == "told" and bool({"line", "notes"} & x[0].keys())
   match [kind, *x]:
     case ["open", about]:
       me.built, me.opens = about.pop("root", None), about.pop("session", None) or ""
@@ -1856,7 +1884,8 @@ def receive(kind, *x):
       def turned(over):
         me.over, what = over, over.removeprefix("tell ").split(" ")[0]
         return any(v.name == what and v.stands() and v.wheel(rows) is not False for v in views()) or any(guarded(kit, name, f, rows) is not False for kit, f, _ in reversed(doors.get(("wheel", what), [])))
-      if not any(map(turned, (on_, *around))) and not (v.room and v.wheel(rows) is not False): strikes(name)  # a list at the side turns beside a page too
+      if any(map(turned, (on_, *around))): me.moved, me.urgent = me.moved + 1, False
+      elif not (v.room and v.wheel(rows) is not False): strikes(name)  # a list at the side turns beside a page too
     case ["goes"]:
       keeps_state()
       if (me.unkept or not me.linked) and (left := show("left")): do("act", {"leaves": left})  # it stands in his terminal then
@@ -1880,7 +1909,8 @@ def draw():
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
   if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(min(me.drawn + rest_, me.quick if me.focused and me.drawn < me.quick else 1e300) - me.now); return None
-  me.frame = {}
+  me.frame = {}; asked_.clear()
+  if me.slow and me.slow <= me.now: me.slowed, me.slow = me.slowed + 1, 0.0
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
@@ -1903,6 +1933,6 @@ def draw():
     me.asked = status[2]
     if not looks(): do("act", {"notify": status[3]})
   if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(whole_note()), again(0.3))
-  me.frame, me.drawn, me.next = None, me.now, me.due or 1e300
+  me.frame, me.drawn, me.next, me.urgent = None, me.now, me.due or 1e300, None
   asks_on()
   return tree

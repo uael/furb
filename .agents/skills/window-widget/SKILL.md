@@ -5,7 +5,7 @@ description: Use before you write or change code of the window of furb, such as 
 
 # A widget of the window
 
-Begin a view from a copy of `ran/window.py` in the folder of this skill, a whole one in some 60 lines with each door that a view needs. `kits/README.md` lists every door, part and event. Read the function that you call in `crates/furb-client/widgets/window.py`.
+Begin a view from a copy of `ran/window.py` in the folder of this skill, with each door that a view needs. `kits/README.md` lists every door, part and event. Read the function that you call in `crates/furb-client/widgets/window.py`.
 
 ## Where it goes
 
@@ -78,11 +78,11 @@ A view can open with no key of his. So one that asks the session for something s
 
 ## What a frame costs
 
-All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls and a home of a thousand sessions: take `open_ones()` and never `stands`, and put `@framed` on what many parts ask.
+A row of the talk and a part of the side stand as they were until something comes, by `as_before()`. All else runs at each key, turn of the wheel and turn of a spinner, in a sandbox slower than your Python and within the times of `window-feel`, with thousands of calls and sessions: take `open_ones()` and never `stands`, and put `@framed` on what many parts ask.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. What calls `look()` or `given()` takes none of it, or nobody asks again.
 - With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`.
-- **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, by `functools.lru_cache` on a function of that text or under the name of its call. `short()` cuts before it reads.
+- **No frame reads the whole of a text that a call wrote, printed or gave.** What has ended changes no more, so work it out once, with a bound by its size as `differs()`, or on its call as `ways_of()`: a session has more calls than a cache of the last thousand. `short()` cuts before it reads.
 - Do not seek a line within a long text, `line in text`, but its words in a set of the words of that text, and only for the lines that show.
 - `again(wait)` holds for this step alone: in a hook keep the hour in your state, and let the widget call `again()` until then.
 

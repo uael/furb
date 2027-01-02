@@ -1,20 +1,7 @@
 # crates/furb-client/widgets/: the widgets of furb
 
-| File | It holds |
-|---|---|
-| `kernel.py` | the step of the sandbox, after `crates/furb-agent/interpreter/kernel.py` |
-| `window.py` | the doors, the nodes, the state, what comes from the session and what goes out. It draws nothing |
-| `widgets.py` | the widgets of the talk. `screen` puts them in their order, from `top` to `foot` |
-| `work.py` | what an agent did, in the talk: a stretch of it as one row, a program with its lines, and what came of each call |
-| `input.py` | the draft, the card of a question, the foot, what he seeks, and how a window closes |
-| `news.py`, `silent.py` | what came that he has not seen and the way there, and a daemon that gives no answer |
-| `context.py` | what the model reads, as the Python that it gets: at the side, and as a page. `text()` writes `~` for the home of a person, but for a piece that is a list |
-| `settings.py` | `/config`, the form of a setting with parts, `/kits` |
-| `side.py` | the sessions, what changed and the accounts, beside the talk or over it in a narrow window |
-| `tips.py`, `stops.py`, `rests.py`, `ways.py` | tips of the foot, what stops several sessions, offers at rest, the way back |
-| `views.py` | `/sessions`, `/model`, `/help`, what ctrl+p finds, and the menu of the right button |
-| `parts.py` | the same window for an app: each thing by its name, only what changed, and what a hand did there. `me.parts` says that one draws |
-
+- `window.py` holds the doors, the nodes, the state, what comes from the session and what goes out, and draws nothing. `widgets.py` is the talk, where `screen` puts all in its order from `top` to `foot`, `work.py` what an agent did in it, and `input.py` also the card of a question, the foot and how a window closes. `kernel.py` is the step of the sandbox, after that of `crates/furb-agent/interpreter/`.
+- `parts.py` says the same window to an app: each thing by its name, only what changed, and what a hand did there. `me.parts` says that one draws.
 - All files here but `kernel.py` run in one space. `check/hands.py` refuses a name or a press that two of them take, also one of a kit in `kits/`, but no `state()` of one name in two places: `git grep 'state("NAME"'` first.
 - Widgets see a copy of the names of `window.py`, without those that begin with `_`, and it sees none of theirs: change its lists in place, `notices[:] = ...`, and what a `Sheet` needs of the talk `screen()` sets in `me`.
 - `@draws("usable")` of a command gives False where it does nothing now, and None where it is nothing for this window, as the colors of a terminal in an app.
@@ -46,11 +33,10 @@
 - `rows_in()` alone orders the page, so no end moves a text. A message of a person stands right above the first thing that came of the next reply behind it (82), and never below a later message or a cut of the past, whenever its program ends.
 - What opens by a press, a key, a command or itself says so by `opens(name, shut)`, so that `esc` closes it.
 - A row of the talk that can draw nothing yet or ever is left out in `settled()`, or in `spread()` while its program runs, as the `stop` that the engine sends behind each program that failed: one that stays parts the work around it into two rows, and a page can begin at it.
-- `drawn_row()` keeps a row until `me.seq` moves or `folds` change. What no row shows takes its step back: each step draws all rows anew. A state that a kit brought steps `me.seq` once a kept row read a key of it, not by `len()`. A row that depends on anything else asks for its frame by `again()`, or is changed behind `drawn_row()`, as `with_line()` and `lit_row()` do: else a press shows nothing at once, which a law sees only with `h.deaf = True`.
+- `as_before()` keeps a row of the talk and each part of the side until `me.seq` moves, an answer of `given()` that it asked for changes, or its `again()` is due: what no row shows takes its step back. What depends on anything else is named in `on`, asks by `again()`, or is changed behind it, as `with_line()` does. A state that a kit brought steps `me.seq` once a kept row read a key of it, not by `len()`. A law sees a press that shows nothing only with `h.deaf = True`.
 - The letters of a reply that is written step no `me.seq`, nor what has `@still`: `last_rows()` takes them, and each text among them is a row with the key `REPLY~N`, which it keeps in the log, also once its answer was cut. They come by whole lines of the program: a play that waits for a word ends its line before the pause.
 - A row that stands for a call inside of a program folds under `PROGRAM|LINE`, or under `PROGRAM|CALL` where one line made several.
 - An image of the read files begins each window, with no session, size, state or `me.now`: what needs them waits for `@on("open")`.
-- What is worked out from a text of the session has a bound by its size and is kept, as `differs()`. That of each call stays on the call, as `ways_of()`: a session has more of them than a list of the last thousand holds, which then works out all anew at each frame.
 
 ## The sessions of a person, in the side and in `/sessions`
 

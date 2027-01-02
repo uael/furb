@@ -5,7 +5,7 @@ description: Use before you design, change or judge what the window of furb does
 
 # The window: how it feels
 
-`window` says how it looks. The aim is a window where each thing that he sees can be asked, opened or changed at its place, by the way that he tries first.
+The aim: each thing that he sees can be asked, opened or changed at its place, by the way that he tries first.
 
 ## Everything on the screen is a thing
 
@@ -47,10 +47,8 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | `tab` | takes what is offered, or goes to the next group |
 | `ctrl+c` | empties the input, or closes what is open. With the input empty it refuses the question that has the keys, with no second press. On an empty input it stops nothing without saying so first |
 | `ctrl+d` | leaves. When work runs in the last window, he takes first whether it goes on, pauses or ends |
-| `pageup` `pagedown` | half a screen |
 | a letter | writes. It is an act only in a view where nobody writes |
 
-- `ctrl+p` finds each command by a few letters of its name.
 - No act needs a key with ⌘, since a terminal keeps those for itself.
 - A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
@@ -58,8 +56,8 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 - **What he wrote is sacred.** It survives a view that opens, a question, a refusal, a new version of the window, a restart and a kill. No key of his draft ever answers something that opened by itself. Each field in which he writes, also one for a name, keeps the keys until he leaves it.
 - As he types, the rest of the newest line that begins so stands in `faint`. `→` takes all of it, and the key that jumps a word takes one word. It offers no command that failed and no path that is gone while another earlier line fits. `↑` goes through what he sent, first in this session, then in this project, also in a window with no history of its own. A draft that he left for it comes back.
-- `/`, `$` and `@` open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models. Each value says what it gives, and an effort also what it costs in time.
-- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight. One of five entries or fewer shows no field for a filter until he types.
+- `/`, `@` and `$`, which is a text but before the name of a skill, open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models.
+- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight.
 - A picture, a file and a long paste become a chip at their place in the text. A picture has a small colored icon and a name with a number and its true kind, such as image-1.png and then image-2.jpg. A press on a chip opens it, and one delete takes it away. A color or a mark in the input begins and ends on the cells of its words, also after an emoji, in a wrapped row and in Python.
 - A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press takes one, a number and `enter` too, and the last is his own words, which he writes in the input. With several open it is plain which one he answers.
 - A message that waits for the agent is seen at the end of the talk, and he can still change it or take it back.
@@ -89,7 +87,7 @@ Motion tells that something works or changed for him, in one small language:
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
-- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one picture. Where no light is, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other. A spinner stands only where a line of a program or one command runs, in the place of its number or its sign.
+- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one picture. Where no light is, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, within 0.2 s and fast at first. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
@@ -100,8 +98,7 @@ Motion tells that something works or changed for him, in one small language:
 
 The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a move through a list and a resize are one kind: the hand goes on while the window answers.
 
-- **No easing, no glide of your own.**
-- **When the hand stops, the text stops.** Turns that came while a frame was made go into the next one together.
+- **When the hand stops, the text stops**, with no easing and no glide. Turns that came while a frame was made go into the next one together.
 - **Whole rows.** A cell cannot show half a row. Terminals send one turn for each row of a trackpad and three for a notch of a wheel, so try both.
 - **At an end the text stands**, with no bounce and no flash, and the first turn back moves it at once. What is older is asked for before he reaches the top, and it comes in above without moving his row.
 - **Only the text moves**, and no row lights up because it passes under a pointer that rests: the light comes when the text rests.
@@ -112,8 +109,6 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 |---|---|
 | from an input to the frame that shows it | 4 ms at the median, 8 ms at the slowest |
 | between two frames that move | 8.3 ms, and none above 16.7 ms |
-| rows of one step | the same in 95 of 100 steps, never more than twice the usual |
-| rows written | those of the text, none of the head, the side or the input |
 
 ## The way back
 
@@ -121,5 +116,5 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 - After an act he stands where the next one is likely: on the next question, on the row that he opened, in the input.
 - What destroys, sends or spends says so before, on the button itself, and can be undone or asks once. An act that can hit more than one thing says which, this one, the chosen ones or all, with their count. Before work that costs money he reads its steps, the price of each and a sum that adds up.
 - What can be undone comes back whole and by the same act everywhere: a setting, a message, a change, an agent that was ended.
-- A session that is opened again shows what he left: the scroll, the folds, the draft. What he closed or threw away stays away.
+- A session that is opened again shows the scroll and the folds that he left.
 

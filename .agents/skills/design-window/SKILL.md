@@ -4,18 +4,12 @@ description: Use before you change or judge what the window is made of: its sand
 ---
 # Decisions: the window
 
-How the window has to be stands in `window`, which names the skills beside it.
-
 ## The window
 
 | Option | Weight | Why |
 |---|---|---|
 | **The window is a sandbox of its own: its widgets are Python, and Rust lays out and draws** | 88 | The parts of furb and those of a kit are the same thing, so a kit can change all that a person sees. A fault ends one step and never the window. A new widget needs no build. |
 | A view runs in a copy of the sandbox of the agent | 64 | It sees the names of the agent, but each key needs a copy and a way through the daemon. |
-
-A kit adds, wraps, replaces or hides each part, also one of furb, by its name with `@draws`. Of two kits on one part the one loaded later stands over the other.
-
-In the input `/` begins a command, which acts at once and no model reads, `@` a person, an agent or a file with its lines, and `$` a skill, only before the name of one that the agent can load, so `$HOME` stays a text.
 
 A widget can start a program of its kit beside the window, where the person sits, since his microphone is there and the session can run
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. While it says that it is busy, no newer furb cuts it. A kit that came with a folder starts one only once the person turned
@@ -30,11 +24,11 @@ What a person sees of an agent:
 | What comes to an agent from another one, a kit or a command | One folded row that says in plain words from whom it is and what it is about, and a press opens it | 86. Whole (30): on a real session most of the page was words that were for no person |
 | A word of an answer that streams | It shows once it is whole | 84. Letter by letter (60): the part stands on a row that the whole does not fit, then leaves it |
 
-How a window begins anew, after a build, another text, a fault or a kill, on a real session of days:
+How a window begins anew, after a build, another text, a fault or a kill:
 
 | Option | Weight | Why |
 |---|---|---|
-| **A snapshot of its widgets, one for all sessions with the same texts, and the last page as the window before left it in the terminal. The past is read anew, and what he typed and opened comes from the daemon** | 90 | The page stands in the first frame, and what he types goes to the widgets as soon as the sandbox is there, some 0.1 s later. A snapshot is 25 MB for all windows together, the last three stay, and nothing of a session stands in it, so an old one cannot be wrong. One that is missing is made first, which takes seconds: `fresh` in `crates/furb-client/src/window.rs`. |
+| **A snapshot of its widgets, one for all sessions with the same texts, and the last page as the window before left it in the terminal. The past is read anew, and what he typed and opened comes from the daemon** | 90 | The page stands in the first frame, and what he types goes to the widgets as soon as the sandbox is there, some 0.1 s later. A snapshot is 25 MB for all windows together, the last three stay, and nothing of a session stands in it, so an old one cannot be wrong. |
 
 ### What stands beside the room
 
@@ -47,17 +41,17 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 | What a press on a session does | The room shows its work alone, messages go to it, and `alt+left` or the arrow at the top goes back. `esc` does not: who pressed it to close a list sent his next command to another session | 84. The work of all in one room (62) |
 | Who waits for several others | Its row names each of them with since when, and a press on a name opens that session. A name whose wait is as long as the time at the right shows none of its own, and `for` stands in the place of `waiting for` where the names need the room | 80. A row below for each name (50): the list moves under the pointer |
 
-What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, by `given("context")`, and the window scales them to the
-tokens that the provider counted (86): `filling` in `crates/furb-client/widgets/context.py`. After a cut and before the first answer the number is an estimate, a third of the bytes.
+What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, and the window scales them to the
+tokens that the provider counted (86).
 
-An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`, with the page of before on the screen until the new one is whole. A kit or a setting that changed is taken in place, by `takes_kit`. Refused for a text of furb (62): the next start was then another way with faults of its own.
+An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`. A kit or a setting that changed is taken in place, by `takes_kit`. Refused for a text of furb (62): the next start was then another way with faults of its own.
 
-The first page of another session waits for what that session itself answers, up to a second, and for no program of a kit (88), since a press would stand still for it. Its row comes later. Until the session has told its past the page of before stands there and knows less than it shows: a press on it waits up to ten seconds, and what he types behind it (88).
+The first page of another session waits for what that session itself answers, up to a second, and for no program of a kit (88), since a press would stand still for it. Until the session has told its past the page of before stands there and knows less than it shows: a press on it waits up to ten seconds, and what he types behind it (88).
 
 ### Other faces than the terminal
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| Where the border to another face goes | Below the layout for a terminal, which gets cells. Above it for an app: `parts.py` says what stands there, as a talk, a list, a card or the draft, each by its name and only what changed, and the app draws it with the parts of its system. What stands, what it says and what a press does is made once, in the widgets | 88. One page of cells for all (90 before an app was seen): it drew each row right, and was still a terminal, with no list, menu, trackpad or reader of the screen as the system has them |
+| Where the border to another face goes | Below the layout for a terminal, which gets cells. Above it for an app: `parts.py` says what stands there, and the app draws it with the parts of its system. What stands, what it says and what a press does is made once, in the widgets | 88. One page of cells for all: it drew each row right, and was still a terminal, with no list, menu, trackpad or reader of the screen as the system has them |
 | What draws the one of macOS | SwiftUI from macOS 26 on, and AppKit where words are marked or written | 88. AppKit by Rust with objc2 (55): each list, menu and sheet by hand, and nothing of it for the iPhone. A blank page or a stall over 100 ms in `watch` of `apps/mac/tests/Try.swift` opens this again |
 | Where the loop of the Mac window runs | In a `furb` of its own, which the app starts as a terminal does. Both say lines of JSON on its stdin and stdout, and the first one has the number of their form | 84. A thread beside AppKit (70): a newer build, another session or a fault would each begin the window anew, and an iPhone, which runs no code made at run time, would need another way |

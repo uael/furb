@@ -226,14 +226,9 @@ def drawn(one):
   return show("sets" if is_a("run", one[0]) else "programs", one) if isinstance(one, list) else show(one.sort, one) if isinstance(one, Said) else show("command" if one.kind == "run" else "program", one)
 def drawn_row(one):
   """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
-  key_ = key_of(one)
-  if (had := sight.drawn.get(key_)) and had[0] == (me.seq, me.width, me.height): return had[1]
-  due, me.due, me.drawing = me.due, None, key_
-  node = drawn(one)
-  me.drawing = ""
-  if me.due is None: sight.drawn[key_] = (me.seq, me.width, me.height), node
-  me.due = min((t for t in (due, me.due) if t), default=None)
-  return node
+  me.drawing = key_ = key_of(one)
+  try: return as_before(sight.drawn, key_, lambda: drawn(one), me.seq, live=me.grew)
+  finally: me.drawing = ""
 
 def afar(node, name, low, high, parts):
   """A tall widget with empty rows far from the screen. low and high count from its end. What was never laid out is named in all levels."""

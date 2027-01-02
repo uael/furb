@@ -638,7 +638,6 @@ def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split(
 def is_late(a, t):
   """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
   return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:a.code.rfind("\n", t[1], bare(a.code).rfind("say(", t[1], t[5])) + 1 or t[0]])[0])
-@functools.lru_cache(20)
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)

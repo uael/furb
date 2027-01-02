@@ -231,7 +231,7 @@ def list_rows(wide):
     if open_:
       kept_ = few(helps := [s for s in those if begun(s) is not s], key_)
       left = [s for s in helps if s not in kept_]
-      row_ = lambda s: cell(session_row(s, wide, names), (s,))
+      row_ = lambda s: cell(as_before(kept_side, s["id"], lambda: session_row(s, wide, names), me.seq + me.moved, s, wide, names), (s,))
       rows += [cell(text("")), *(row_(s) for s in those if s not in left)]
       if left: rows += [cell(text((f"{len(left)} more", "dim"), *counted(left, wide - 14), icon(" open" if (opened_ := key_ in marks_of("helps")) else " folded"), lead="   ", cut=True, on=f"helps {key_}")), *map(row_, left * opened_)]
       if key_ == spot_of(those[0]): rows.append(cell(text(("+  ", "accent aside"), ("New agent", "dim"), cut=True, on=f"begins {key_}")))
@@ -423,15 +423,19 @@ def carded(x, out):
   on = next((row[1]["on"] for row in rows[::-1] if row[0] == "t" and row[1].get("on")), "")
   above, under = [rim(top, breadth() - 2 - out, "quiet", left=1, on=on) for top in (True, False)]
   return box(column(above, box(column(*rows), edge="level", pad=2, fill="quiet", on=on), under), edge="none", inset=out)
+kept_side = {}
 @draws("side")
 def _(below):
+  return as_before(kept_side, "", drawn_side, me.seq + me.moved + me.slowed, not aside.goes, not me.rests, show("side at"))
+def drawn_side():
   out = int(side_at() == "left")  # one column more towards the talk, where the other side has its scroll bar
   if (inner := breadth() - 4 - out) < 0: return None
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
     part = lambda name, says: [cornered(text((name, "bold"))) if name == "Sessions" else text((name, "bold")), text((says, "dim")), ""]
     return plate(column("", *part("Sessions", "Your agents, and who needs you"), *[""] * (me.height - 10), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=breadth())
   those, frame, squeezed[:] = open_ones(), show("frame"), []
-  parts_ = {"fleet": lambda: show("fleet", inner), "work": lambda: show("work", inner), "accounts": lambda: carded(accounts_part(inner), out), "context": lambda: carded(show("filling", inner), out)}
+  calm_ = lambda name, f: as_before(kept_side, (name, *squeezed, me.tight), lambda: carded(f(), out), me.seq + me.moved, in_view(), me.now // 10)  # no news of another session moves them
+  parts_ = {"fleet": lambda: show("fleet", inner), "work": lambda: show("work", inner), "accounts": lambda: calm_("accounts", lambda: accounts_part(inner)), "context": lambda: calm_("context", lambda: show("filling", inner))}
   made = {name: f() for name, f in parts_.items()}
   heads_ = bool(those) and frame["beside"][:1] == ["sessions"]  # else the sign of the sidebar has a row of its own
   left_ = lambda: me.height - (not heads_) - sum(tall(x, inner) for x in made.values() if x)
