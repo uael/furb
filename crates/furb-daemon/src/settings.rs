@@ -23,7 +23,7 @@ const OWN: [(&str, &str, &str, &str, &str, &str); 16] = [
   ("goes_on", "Continue after a crash", "yes or no", "true", "{}", "If furb or the machine stops unexpectedly, each agent continues its work by itself afterwards. With no, agents stay paused until you resume them"),
   ("quiet", "Mark an agent without a result after", "seconds", "1200", "{}", "The session list then shows how long it has had none"),
   ("motion", "Animations", "yes or no", "true", "{}", "Moving lights and spinners show what is working. Without them nothing in the window moves by itself"),
-  ("sidebar", "Sidebar", "left or right", "\"right\"", "{}", "The side it takes in a wide window"),
+  ("sidebar", "Sidebar", "left or right", "\"left\"", "{}", "The side it takes in a wide window"),
   ("edge", "Colored line beside your messages", "yes or no", "true", "{}", "It stands beside the input too"),
 ];
 

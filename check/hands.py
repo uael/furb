@@ -1219,10 +1219,10 @@ def stands_still(hand):
   """The first page of /onboard comes once all that it tells is known, or after eight seconds, so no row of it moves."""
   known = {"models": [], "providers here": {"claude": ""}, **NO_FINDS, "fleet stands": {"on": False, "devices": []}}
   for late in (*known, "settings", ""):
-    h = hand(model=""); h.settings = [setting("sidebar", "Sidebar", "text", "right")]; h.gives |= known | ({late: None} if late in known else {}); h.seen.clear()
+    h = hand(model=""); h.settings = [setting("sidebar", "Sidebar", "text", "left")]; h.gives |= known | ({late: None} if late in known else {}); h.seen.clear()
     h.told(settings={"in": "main", "keys": h.settings * (late != "settings"), "wrong": []}); h.sends("/onboard").rest(1)
     if late: h.shows("Looking at what this machine has", no=["Sidebar on"]).rest(9)
-    h.shows("Sidebar on the right", no=["Looking at what"])
+    h.shows("Sidebar on the left", no=["Looking at what"])
 
 @law("whole_[lo - 1][2]", '""', (Views, 'now_, "', '"", "', '(those) > 1 ', '(those) > 3 '), ['("effort ", "dim"), ', ' * (not m.get("effort"))'], wide=70)
 def thinks(h):

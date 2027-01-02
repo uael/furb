@@ -1539,7 +1539,7 @@ gone asks you
 run ask(str, "Which hour is wrong?", "@people")
 window 1
 see 1 asks you
-see main Which hour is wr
+see main Which hour is
 run pause()
 window 1
 see main paused: Which'''
@@ -3166,7 +3166,7 @@ see lone
 gone far-one
 press ks  ▸
 see far-one
-see paused: Which?
+see paused: Whic
 gone old one
 menu far
 see Pause all'''
@@ -4048,12 +4048,13 @@ key enter
 see 4 of 6
 key ctrl+b
 see stays open for this step
-key down
 see ◧
+key down
+see ◨
 key enter
 see 5 of 6
 see ctrl+b or the icon in the top corner
-holds grep -q 'sidebar = "left"' $TOML
+holds grep -q 'sidebar = "right"' $TOML
 see Recommended
 key enter
 gone ctrl+b or the icon
@@ -4795,7 +4796,6 @@ see Row 699 of a long day
 wait
 gone more lines'''
 mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it. No row moves for a word of it
-set sidebar "left"
 begin two
 begin six
 open
@@ -6555,7 +6555,8 @@ see ValueError: no door
 see/1 the red door
 $ mv bad late; furb run main 'await call("look", "slow", "says", [])' 2>&1 | grep 'had no end'
 see it had no end after 10 seconds'''
-sides = '''client window 2 | By a setting the sidebar stands at the left of the talk or at its right or is hidden, a sign in its corner closes and opens it by one press at one place, beside the logo it begins closed, and by another setting his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+sides = '''client window 2 | The sidebar stands at the left of the talk, or by a setting at its right or is hidden, a sign in its corner closes and opens it by one press at one place, beside the logo it begins closed, and by another setting his words have no edge. It moves at once in each window of his, and a press, a menu, the wheel and a mark go where he sees them
+set sidebar "right"
 model say((chr(10) * 2).join(["Each price stays"] + [f"Row {n}" for n in range(60)]))
 open 150x45
 see What should

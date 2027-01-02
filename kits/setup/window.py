@@ -120,7 +120,7 @@ def model_(v, by):
   if not model and not some: return "Looking for your models.", [goes_on("Continue without a model")]
   return "New sessions start with the model you pick here.", [goes_on(f"Keep {model}", "Change it anytime with /model or F2.")] * bool(model)  # with none he picks
 def settings_(v, by):
-  side, other = ("left", "right") if setting("sidebar", "right") == "left" else ("right", "left")
+  side, other = ("left", "right") if setting("sidebar", "left") == "left" else ("right", "left")
   shown = [name for name in ("motion", "kits.store.looks", "edge", "kits.questions.lead") if name in by]
   def all_(): steps.more, v.at = True, next((name for name in by if name not in ("", "model", *shown)), "")
   tells = lambda *_: notice("ctrl+b or the icon in the top corner shows and hides the sidebar", of="setup")
@@ -131,7 +131,7 @@ def settings_(v, by):
 def side_at(below):
   """While he is asked for its side the sidebar stands open there, on that of the row where he is."""
   if steps.step != "settings" or keys.on != "Config": return below()
-  side = setting("sidebar", "right")
+  side = setting("sidebar", "left")
   return side if one("Config").at != "side" else "left" if side == "right" else "right"
 def kits_(v, by):
   wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
@@ -184,7 +184,7 @@ def holds(step):
     case "model": return [(view.talk.state.get("model") or "none yet", "dim")]
     case "settings":
       own = [k for k in me.settings if k.get("file") and k["key"] not in ("model", "sidebar", "kits.providers.accounts") and not re.fullmatch(r"kits\.[^.]+\.on|.*\.from", k["key"])]
-      return [(f"Sidebar on the {setting('sidebar', 'right')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
+      return [(f"Sidebar on the {setting('sidebar', 'left')}" + f", {many(len(own), 'setting')} changed" * bool(own), "dim")]
     case "fleet":
       s = look("fleet", "stands", every=2) or {}
       return [((f"{many(n, 'other device')} connected" if (n := joined(s)) else "on, none connected yet") if s.get("on") else "off", "dim")]
