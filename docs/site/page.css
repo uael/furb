@@ -141,3 +141,6 @@ main.doc .posts h2 { margin: 0 0 6px }
 .chart-wide svg, .chart-slim svg { display: block; width: 100%; height: auto; margin: 30px 0 }
 .chart-slim { display: none }
 @media (max-width: 700px) { .chart-wide { display: none } .chart-slim { display: block } }
+/* What somebody wrote, in an article */
+.told { margin: 26px 0; padding: 18px 24px; background: var(--deep); color: var(--pale); border-radius: 12px; border-left: 4px solid var(--own); font: 15px/1.65 Mono, ui-monospace, monospace; overflow-wrap: anywhere }
+.told p { margin: 0; max-width: none } .told p + p { margin-top: 8px } main.doc .told code { background: none; padding: 0; color: var(--own); font: inherit } .told strong { color: var(--own); font-weight: 700 }

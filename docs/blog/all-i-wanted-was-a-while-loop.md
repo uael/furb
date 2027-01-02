@@ -102,6 +102,8 @@ Then the conversation got emptied with `/clear`, and the next bug was reported l
 
 ![A session of furb on humanize. The saved function tdd fixes the next bug after /clear: the new test fails first, then it passes, and all 652 tests in tests/ with it.](https://raw.githubusercontent.com/uael/furb/main/docs/blog/bugs.webp)
 
+Recorded with Claude Sonnet 5.6. The film shows the waiting faster.
+
 It's a different bug and an empty conversation, and the model still called `tdd` right away. The function asked it for a test, ran that and saw it fail, asked for the fix, and this time the first one was good, so it ran the 652 tests in `tests/` and was done. That took 28 seconds with Claude Sonnet 5.6, and 7 cents at API prices.
 
 It knew about `tdd` because furb had added a line to `AGENTS.md`, and that's an instruction again, so a model can miss it. If you want to be sure, press Ctrl+Y. Then the message box takes Python, and what you type there runs in the same place as the programs of the model, with the same variables and the same functions, so you can just call `await tdd("...")` yourself. That's the only code I still write by hand. (You can get a part of this with hooks in other agents. What I like here is that it's one function, and you can read it from top to bottom.)
@@ -119,6 +121,8 @@ That was still almost 20,000 tokens of code, and you can imagine how I felt abou
 The window is Python too, and the agent can add to it while you're looking. I asked for Snake above the message box, so that there's something to do while it works. It wrote a hundred lines, and 37 seconds after I had asked I could play it, in the window that was already open:
 
 ![Snake above the message box of furb, in the window where somebody had asked for it 37 seconds before.](https://raw.githubusercontent.com/uael/furb/main/docs/blog/snake.webp)
+
+The moment in which it came in, recorded with Claude Sonnet 5.6.
 
 You can ask for less silly things, like your open pull requests next to the chat or your test results in the top row. Tell it to keep them, and you have them in every project.
 

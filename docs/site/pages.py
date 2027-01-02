@@ -74,13 +74,14 @@ def chart(found):
   for old, new in INKS.items(): both = [one.replace(f'"{old}"', f'"{new}"') for one in both]
   return f'<span class="chart-wide">{both[0]}</span><span class="chart-slim">{both[1]}</span>'
 
-def drawn(text):
+def drawn(text, post=False):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
   made = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>', block, made, flags=re.S)
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/((?:blog/)?\w+)\.webp"[^>]*>', film, made)
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/(\w+)\.svg"[^>]*>', chart, made)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
+  if post: made = made.replace("<blockquote>", '<blockquote class="told">')  # an article tells what somebody wrote, and nobody types that again
   return re.sub("<blockquote>(.*?)</blockquote>", lambda found: field("\n\n".join(html.unescape(re.sub("<.*?>", "", one)) for one in re.findall("<p>(.*?)</p>", found[1], re.S))), made, flags=re.S)  # a message to furb is typed too
 
 def parts(body): return '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)) + "</nav>"
@@ -105,7 +106,7 @@ def blog(files, out_now):
     day = datetime.datetime.strptime(day, "%d %B %Y").date().isoformat()
     about = " ".join(re.sub("<.*?>", "", html.unescape(drawn(start))).split())
     image = f"{name}.png" if file.with_name(f"{name}.png").exists() else "share.png"
-    lay(name, title, about, f"{parts(body := drawn(text))}\n<article class=\"post\">\n{body}\n</article>", image, draft)
+    lay(name, title, about, f"{parts(body := drawn(text, post=True))}\n<article class=\"post\">\n{body}\n</article>", image, draft)
     if not (draft and out_now): told.append((day, name, title, by, about))
   told.sort(reverse=True)
   for one in files[0].parent.glob("*"):
