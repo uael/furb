@@ -119,7 +119,7 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
 .then { display: grid; grid-template-columns: 6fr 6fr; gap: 64px; align-items: start }
 .try li { margin-bottom: 26px }
 .try li > p { font-size: 17px; color: var(--dim); margin-top: 10px; max-width: 33em }
-.try li a { color: var(--ink) }
+.try li a { color: var(--ink) } .try li p + .plate { margin-top: 10px } .try li p + p { margin-top: 18px }
 .try h3 { font-size: 30px; letter-spacing: -.025em; margin: 64px 0 26px; scroll-margin: 40px }
 .hello .frame { background: #101010; border-radius: 18px; padding: 0 }
 .hello .small { margin-top: 12px }

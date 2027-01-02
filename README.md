@@ -16,7 +16,11 @@ For Linux, Macs with Apple silicon, and WSL 2:
 curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
-No root needed, everything goes into your home folder. The same command updates furb later.
+No root needed, everything goes into your home folder. The same command updates furb later. Or ask the agent you have now:
+
+```
+Install furb: https://uael.github.io/furb/setup.md
+```
 
 ```sh
 cd my-project
