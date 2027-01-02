@@ -5,10 +5,6 @@ def sizes(): return {m[1]: part_["size"] / 4 for part_ in given("context", 5) or
 @draws("skills")
 @completes("skill")
 def _(word): return [[name, about] for name, (_, about, _) in known().items()]
-@draws("input")
-def _(below):
-  if state("draft").text[:1] == "/": known()  # so they are here when he sends it
-  return below()
 @draws("brings")
 def _(below, name): return [f"/{name} is a skill, written ", f"${name}"] if name in known() else below()
 

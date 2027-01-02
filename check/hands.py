@@ -2222,6 +2222,18 @@ def older_half(h):
   for last in 1, 2, 3: h.pages(h.rows["main"][-last:], first=last > 2)
   h.tells().shows("1  a = 1", "2  b = 2", "make"); assert h.view.talk.heard == 6
 
+@law((Input, "is_one = skill_ and", "is_one = 0 and", 'not (at and at[0] != "/" and takes_it()) and ', "", 'edits_to(draft.text.replace("/", "$", 1), draft.caret)', 'fills("$" + said[1:])', "hand.pick < 0 and not (at and", "not (at and", "and not command_of(m[1])", "", 'if (not got and at and at[1] or skill_)', "if 0"))
+def slash_is_skill(hand):
+  """A skill sent with / becomes $ in his box, also where its name is an older word of a command or has a dot, and a file in his words stays one. A command of that very name, and a row that he lit, go first. An enter before the skills are known waits for them."""
+  kit = '@draws("skills")\ndef _(_): return [[name, "x"] for name in look("skills", "skills", "") or ()]\n@draws("brings")\ndef _(below, name): return [f"/{name} is a skill, written ", f"${name}"]\n'
+  def box(known=("learn", "models", "hail.v2", "model")): h = hand(); h.brings(skills=kit); h.gives["skills skills"] = {name: 1 for name in known} if known else None; return h
+  for said in "/learn it all", "/models", "/hail.v2 notes": h = box().types(said).rest(2).enter().rest(); assert h.draft == "$" + said[1:] and "is a skill" in h.page and not h.of("say"), h.page; h.enter().rest(); assert [one["text"] for one in h.of("say")] == ["$" + said[1:]]
+  h = box().types("/learn "); h.edits_to(h.own["draft"].text + h.puts_in("file", "a.md"), 8); h.enter().rest(); assert h.own["draft"].text[0] == "$" and h.own["draft"].text[-1] >= chr(h.SIGN) and h.draft == "$learn @a.md", h.draft
+  h = box(); h.gives["paths"] = ["report.md"]; h.types("/learn @rep").rest(3).enter().rest(); assert h.draft.strip() == "/learn @report.md", h.draft; h.enter().rest(); assert h.draft.strip() == "$learn @report.md", h.draft
+  h = box().types("/models").rest().key("down").enter().rest(); assert "$" not in h.draft
+  h = box().types("/model").rest(2).enter().rest(); assert "$" not in h.draft
+  h = box(); h.deaf = True; h.step(["paste", "/learn it"]).enter(); assert h.draft == "/learn it" and "no command" not in h.page; h.links().rest(); assert h.draft == "$learn it", h.page
+
 @law((Window, "id(self) in read_ and ", "", "if me.drawing: read_.add(id(self))", "pass"), (Side, "@framed\ndef places", "def places"))
 def types_fast(hand):
   """A letter draws no row anew where a kit keeps something at each one, as a dictation does. A row that reads it shows it at once, and a frame sorts the sessions once."""

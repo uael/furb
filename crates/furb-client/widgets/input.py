@@ -317,7 +317,9 @@ def found(whole_=False):
   if hand.shut or not (at := word()): return []
   sign, low, _ = at
   low, of_rows = low.lower(), False
-  if sign == "/": those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]
+  if sign == "/":
+    show("skills")  # so they are here when he sends one
+    those = [[c["name"], c["about"]] for c in sorted(all_commands(), key=lambda c: (99 if low else nth([*used.used[:3], *FIRST], c["name"], 99), c.get("kit", "furb") != "furb", c["name"]))]
   elif sign == "@" and re.match(r"/new\s", draft.text): those = [[name, "your other machine"] for name, *_ in show("machines")]  # of this machine, also with a session of another one in view
   elif sign == "@":
     those, paths = callable_(), [] if draft.python else as_files(files_for(at[1]))
@@ -338,6 +340,9 @@ def found(whole_=False):
   if named_so.word != (view.id, sign, at[1]) or named_so.open or me.now - named_so.since < 0.3 or hand.pick < 0 and named_so.seen and is_guess(*named_so.seen[0]): return got  # enter takes no guess, so what comes late and begins with his letters goes before it
   names_ = {tuple(w[:2]) for w in named_so.seen}
   return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger when a list is read anew
+def slashed(said):
+  """The name with which a line begins behind a slash, where no command has that very name, or nothing."""
+  return m[1] if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and not draft.python and not command_of(m[1]) else ""
 def apart(low, name):
   rest_ = iter(name)
   return all(each in rest_ for each in low)
@@ -362,9 +367,10 @@ def takes_it():
   """Whether enter takes the lit name of the list, and does not send what he wrote."""
   return bool(got := found()) and (hand.pick >= 0 or not found(True) and not is_guess(*got[0]) and (bool(word()[1]) or word()[0] in ("/", "@", "$") or bool(word()[0].get("must"))))
 def lit_name(): return hand.pick if hand.pick >= 0 else takes_it() - 1  # what enter takes, or -1: a command that needs no word runs bare
+def seeking(): return (name := slashed(draft.text)) and ("/", name, 0) or word()
 def unsure(most=1.5):
   """Whether the session still looks for the file, the skill or the level that he writes."""
-  if not (at := word()) or at[0] not in ("@", "/", "$"): return bool(at) and at[1][-1:] not in ("", " ") and at[0].get("type") == "effort" and given("models", 60) is None
+  if not (at := seeking()) or at[0] not in ("@", "/", "$"): return bool(at) and at[1][-1:] not in ("", " ") and at[0].get("type") == "effort" and given("models", 60) is None
   those = [seen.get(json.dumps(["paths", view.id, {"word": as_path(at[1]), "folders": False}]))] if at[0] == "@" else [had for asked_, had in seen.items() if asked_[:7] == '["look"' and '"name": "skills"' in asked_ and not had["why"]]
   return any(had and had["got"] is None and me.now - had["at"] < most for had in those)
 def nobody():
@@ -621,7 +627,12 @@ def sends(took=False):
   if draft.text == left_ and me.now < at + 1.5: return
   if those := begins_with(): fills(those[0])
   got, at, q, said = found(), word(), asked_here(), whole().strip()
-  if not got and at and at[1] and unsure(1e9): return waits_for("enter")
+  skill_ = hand.pick < 0 and not (at and at[0] != "/" and takes_it()) and slashed(said)  # what the list lights goes first
+  is_one = skill_ and any(w[0] == skill_ for w in show("skills") or [])
+  if (not got and at and at[1] or skill_) and unsure(1e9): return waits_for("enter")
+  if is_one:  # one sign of his draft changes, and he sees it before it goes
+    edits_to(draft.text.replace("/", "$", 1), draft.caret); hand.shut = True
+    return notice(f"{letters(not_here(skill_))}. {keyed('enter')} sends it", "warn", of="order")
   if not took and takes_it():
     guess = is_guess(*got[max(hand.pick, 0) % len(got)])
     takes()
@@ -644,7 +655,6 @@ def sends(took=False):
   slash = an_order(said)
   if slash and (why := why_not(said)):  # and his words stay
     if said == slash[0] and command_of(slash[1]): fills(f"{said} "); hand.shut = ""
-    elif f" ${slash[1]}" in why: return fills(f"${said[1:]}") or notice(f"{why}. {keyed('enter')} sends it", "warn", of="order")
     return None if nobody() or found() and not found(True) else notice(why, "warn", of="order")
   if q and does_ == "answer": return chosen(q)
   if q:
@@ -795,7 +805,7 @@ def _(row_, of):
 class Input(View):
   """His draft. It has the keys whenever nothing else has them."""
   def stands(self): return True
-  def seeks(self): return (word()[1] or "files") if unsure(1e9) else ""
+  def seeks(self): return (seeking()[1] or "files") if unsure(1e9) else ""
   def keys(self):
     q, far_, (does_, to), those = asked_here(), far_one(), aims(), begins_with()
     stops_ = q and q.form.get("stops")
