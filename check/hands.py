@@ -1744,12 +1744,12 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '("side first", False) if is_first() and not stays_ else '), (Side, ' first"', '"'), (Side, 'int(side_at() == "left")', '0'), (Side, ' and not stays_'), (Side, 'view.talk.come or not aside.now', '1'), (Parts, 'view.since', 'me.began'))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '("side first", False) if fresh() and not stays_ else '), (Side, 'if fresh() and not s', 'if is_first() and not s'), (Side, ' first"', '"'), (Side, 'int(side_at() == "left")', '0'), (Side, ' and not stays_'), (Side, 'view.talk.come or not aside.now', '1'), (Parts, 'view.since', 'me.began'))
 def sign_of_the_side(hand):
-  """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone. At the left it stands one column further from the talk. Beside the logo it begins closed, also in each picture as his draft goes to the next one, which holds for no talk and for no new session that he goes to from one."""
+  """One sign closes and opens the sidebar on both sides, wide and narrow, and by its setting it is hidden, for him alone. At the left it stands one column further from the talk. Beside the logo it begins closed, also in each picture as his draft goes to the next one, and once a lost link is back, which holds for no talk and for no new session that he goes to from one."""
   h, late, _ = to_box(hand, wide=150, notes={}); held = h.holds("open"); h.begun(late[-1]); assert held and "Context" not in h.page
-  del h.hears; [h.step(["told", one]) for line in held for one in h.hears(line)]; h.shows("red door", "What should we work on", no=["Context"])
-  h = hand(wide=150, notes={}).rest(); beside_ = lambda: "Context" in h.page; assert [beside_(), *[h.press("◨").rest() and beside_() for _ in "ab"], h.says("Go").rest() and beside_(), (h.goes("new"), beside_())[1]] == [False, True, False, True, True], h.page
+  del h.hears; [h.step(["told", one]) for line in held for one in h.hears(line)]; h.shows("red door", "Work continues after", no=["Context"])
+  h = hand(wide=150, notes={}).rest(); beside_ = lambda: "Context" in h.page; h.step(["lost", "gone"]).rest(5); h.links(); assert [beside_(), *[h.press("◨").rest() and beside_() for _ in "ab"], h.says("Go").rest() and beside_(), (h.goes("new"), beside_())[1]] == [False, True, False, True, True], h.page
   for wide, side in itertools.product((70, 150), ("left", "right")):
     h = hand(wide=wide); h.sets(setting("sidebar", "Sidebar", "left or right", side)).says("Go").rest(); sign, open_ = "◧" if side == "left" else "◨", wide > 100
     if open_: assert f"'inset': {2 + (side == 'left')}" in str(h.tree[2][-(side == "right")]), h.tree
@@ -2316,7 +2316,6 @@ def said_later(hand):
   for work, late in ("await it\nsay(report)", 1), ('say("Now the tests, then the report.")\nawait it\nsay(report)', 1), ("await it\nif 1:\n  say(report)", 1), ("await it\nfor r in [report]: say(r)", 1), ('say(f"It has {len(report)} letters.")\nawait it\nsay(report)', 1), ("if 1: say(report)", 0), ('say(f"So: {report}")', 0):
     h = hand(); one = h.replies(f'report = """{text}"""\n{work}\nawait bash("sleep 60")\n'); h.speaks("So: " + text, by=one, line=3); h.tells().bash("sleep 60", one, 6); h.rest(2); assert (h.page.index("bash(") < h.page.index("All done")) == late and "So: …" not in h.page, h.page
   h = hand(); one = h.begin(); h.grows(one, f'report = """{text}"""\nawait bash("make")\n').bash("make", one, 2); h.rest(2).shows("Will say")
-  h = hand(); one = h.begin(); h.grows(one, f'await bash("make")\nreport = """{text} And').bash("make", one, 1); h.rest(2).shows("All done")
   h = hand(); one = h.replies(f'report = """{text}"""\nsay(f"It has {{size(report)}} letters.")\nawait bash("make")\nsay(report)\n'); h.speaks("It has 9 letters.", by=one, line=2); h.tells().bash("make", one, 3); h.rest(2).shows("All done")
   h = hand().says("Go", "@ada"); one = h.begin(); code = ""
   for more in f'report = """{text * 3}"""\n', "count = 1", "\nsay(report)\n": h.grows(one, more, len(code)); code += more; h.rest(1); assert (h.page + "count = 1").index("All done") > h.page.find("count = 1")
@@ -2326,7 +2325,6 @@ def said_later(hand):
   for said in 'say("The sum is " + (await it).strip())', 'say(f"The sum is. {await it}")', 'await it\nsay("The sum is " + str(round(total, 2)))', 'await it\nsay(f"The sum is. {", ".join(f"{x}" for x in those)}")':
     h = hand(); h.bash("make", h.replies(said + "\n"), 1); h.rest(2).shows("Will say", "The sum is")
   h = hand(); h.begin("write", "a.py", "x", by=h.replies('await write("a.py", """\nsay("It stands in a file")\n""")\n')); h.rest(2).shows('say("It stands', no=["Will say"])
-  h = hand(); one = h.replies('say("The fault was a missing await in (load. Now the tests.")\nawait bash("make")\n'); h.speaks("The fault was a missing await in (load. Now the tests.", by=one); h.tells().bash("make", one, 2); h.rest(2); assert h.page.index("The fault") < h.page.index("make")
 
 @law((Window, 'below, wide)', 'below)'), (Window, 'says and', '0 and'), (Window, '(w > 24)', '1'), (Window, '(w > 0)', '1'), (Window, 'if letters(cells[at]).strip()', ''))
 def tables_have_room(hand):

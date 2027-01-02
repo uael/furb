@@ -468,7 +468,7 @@ press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
 def side_now():  # beside the logo a window begins with it closed, and one that stands stays as he goes to a new session
   if view.talk.come or not aside.now:
     stays_ = aside.had and aside.now == ("side", True) and me.notes.get(*aside.now)
-    aside.now, aside.had = ("side first", False) if is_first() and not stays_ else ("side", True), view.talk.come
+    aside.now, aside.had = ("side first", False) if fresh() and not stays_ else ("side", True), view.talk.come
   return aside.now
 def is_hidden(): return not me.notes.get(*side_now())
 def shows_side():

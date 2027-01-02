@@ -325,8 +325,13 @@ impl Painter {
     }
   }
 
-  /// The pointer came to this place, or left. True when that changed what lies over a row.
-  pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool { mem::replace(&mut self.point, at) != at && self.brings() }
+  /// The pointer came to this place, or left. True when that changed what lies over a row, or the side of the feed.
+  pub(super) fn points(&mut self, at: Option<(usize, usize)>) -> bool {
+    let was = mem::replace(&mut self.point, at);
+    let side = |at: Option<(usize, usize)>| at.map(|(x, _)| self.across.contains(&x));
+    let crosses = side(was) != side(at);
+    was != at && self.brings() || crosses
+  }
 
   /// Lays over a row what it has for a pointer anywhere in it, at once and with no step of the widgets.
   fn brings(&mut self) -> bool {
@@ -1424,6 +1429,7 @@ mod tests {
     (painter.point, painter.across) = (Some((5, 0)), 0..3);
     painter.again();
     assert_eq!([2, 4].map(|at| painter.new[at].style.ink == over), [false, true], "what stands beside the feed lights nothing in it");
+    assert!(painter.points(Some((1, 0))) && !painter.points(Some((2, 0))), "from a name beside the feed straight to the same one in it");
   }
 
   /// The pointer on a word of a card left the card dark, and on the card its edges, which are half rows, stood as before.
