@@ -62,10 +62,13 @@ async def _named(who, text, *_):
         if name in found and name not in me.skills: await skill(name)
     finally: del running["first skills"]
 
+_called, _at = {}, [0]
 def _again():
   """The functions of this agent that more than three of its replies called, and of which nobody asked it yet."""
-  called = collections.Counter(name for _, name in {(who, name) for who, text in transcript if who.startswith("program reply") for name in re.findall(r"(?<!def )\b(\w+)\(", text)})
-  return [(name, n, f) for name, n in called.most_common() if n > 3 and name not in me.placed and _slug(name) not in [one.split('/')[-1] for one in _own or ()] and isinstance(f := names.get(name), types.FunctionType) and re.match(r"reply\d|furb://__main__/", f.__code__.co_filename)][:5]
+  for who, text in transcript[min(*_at, me.sent):]:  # never all, since a start plays each reply
+    for name in re.findall(r"(?<!def )\b(\w+)\(", text) if who[:13] == "program reply" else (): _called.setdefault(name, set()).add(who)
+  _at[0] = len(transcript)
+  return [(name, len(by), f) for name, by in sorted(_called.items(), key=lambda one: -len(one[1])) if len(by) > 3 and name not in me.placed and _slug(name) not in [one.split('/')[-1] for one in _own or ()] and isinstance(f := names.get(name), types.FunctionType) and re.match(r"reply\d|furb://__main__/", f.__code__.co_filename)][:5]
 
 def _signs(folder):
   """Where this session shows that a kept function lacks something: a reply in which it raised, or one that wrote it anew."""
@@ -75,12 +78,7 @@ def _signs(folder):
 
 def _lacks(cut):
   """{a kept function: why it is looked at}. With no sign only at a cut."""
-  found = {}
-  for folder in _own or ():
-    new = {key: said for key, said in _signs(folder).items() if key not in me.placed}
-    n = sum(bool(re.search(rf"\b_*{folder.split('/')[-1].replace('-', '_')}_*\(", text)) for who, text in transcript if who.startswith("program reply"))
-    if new or cut and n: found[folder] = new, n
-  return found
+  return {folder: (new, n) for folder in _own or () for new, n in [({key: said for key, said in _signs(folder).items() if key not in me.placed}, len({who for name, by in _called.items() if _slug(name) == folder.split("/")[-1] for who in by}))] if new or cut and n}
 
 def BEFORE(cut=True):
   if not settings["rest"]: return ""

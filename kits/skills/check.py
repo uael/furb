@@ -228,7 +228,7 @@ def betters(w):
     w.go("+30")
 
 prove("kits/skills", {
-  keeps: [("if n > 3 and", "if n > 0 and"), ("me.placed += [name for name, *_ in got] + ", "me.placed += "), ("      todo += its", "      its")],
+  keeps: [("(by) > 3", "(by) > 0"), ("me.placed += [name for name, *_ in got] + ", "me.placed += "), ("      todo += its", "      its")],
   spreads: [("if not (doc :=", "if 0 and not (doc :="), ("shown = true", "shown = false"), ("and len(repr(it)) < 2000", "")],
   betters: [("if new or cut and n", "if new"), ("if new or cut", "if cut"), ("if not good and not why", "if 0"), ("if good and why", "if 0"), ("if load(path) != was: return", "if 0: return"), ("any(must and not was_", "any(0 and not was_"), ("for name in its(one)}", "for name in its(one) * 0}"), ("anew or _saw != {*kits}", "anew or _saw is None"), ("for one in its): return", "for one in []): return"), ("[one[:2] for one in has]", "0 * has"), (" + [key for new, _ in lacks.values() for key in new]", ""), ("  me.placed += _signs(folder)\n", ""), ("if one and one[1] in parts: rows", "if 0: rows"), ("for one in its: _puts", "for one in []: _puts"), ("load(head_).replace(old, new)", "load(head_)")],
   leaves: [("{**rows, **dict.fromkeys(its, time.time())}", "rows"), ("- 30 * 86400", "- 9e99")],
