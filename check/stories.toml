@@ -5137,6 +5137,31 @@ gone Say how it sounds
 see $tone
 send Hello
 see heard: $tone Hello'''
+typed-in = '''engine window | A function that he types is a command at once, with its words, also behind a cut and a restart, until he deletes it. One with the name of another command takes its place
+open
+key ctrl+y
+send async def goal2(goal: str): "Reach a goal"; print("so it is", goal)
+send def away(): "Gone for lunch"
+key ctrl+y
+type /goal2
+see /goal2 Reach a goal
+key ctrl+u
+send /goal2 ship the whole thing
+see so it is ship the whole thing
+type /away
+see /away Gone for lunch
+gone Work on without asking
+key ctrl+u
+run forget((), "short")
+kill daemon
+send /goal2 rest
+see so it is rest
+run del goal2, away
+type /goal2
+see No match for /goal2
+key ctrl+u
+type /away
+see /away Work on without asking'''
 values = '''client window 2 | Behind a command stand the values that fit there now, those at work first
 model await bash("sleep 66.4")
 go

@@ -83,7 +83,12 @@ def share():  # Where Python looks for a name that nobody binds.
     kit["below"] = {**verbs}
     verbs.update(kit)
   furb.call = verbs["call"]
-  send("commands", {name: {k: [[*map(str, inspect.signature(kit[k]).parameters.values())], about] for k, about in kit.get("COMMANDS", {}).items()} for name, kit in furb.kits.items()})
+  loop.own = own()
+  send("commands", {name: {k: [[str(p if p.default is p.empty else p.replace(default=None)) for p in inspect.signature(kit[k]).parameters.values()], about] for k, about in kit.get("COMMANDS", {}).items() if not name or k not in loop.own} for name, kit in ({"": loop.own} | furb.kits).items()})
+
+def own():  # What a person typed, as a kit of its own.
+  those = {k: f for k, f in names.items() if k[0] != "_" and isinstance(f, types.FunctionType) and f.__code__.co_filename[:3] == "run"}
+  return those | {"COMMANDS": {k: (f.__doc__ or "").strip().split("\n")[0] for k, f in those.items()}}
 
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
 
@@ -232,6 +237,7 @@ def step(data):
   except Exception: send("answer", event[1], furb.Refused(f"{event[3]} is no type. list[str] and Literal['yes', 'no'] are"))
   else: exec(event[1], names, Sure()) if event[0] == "set" else furb.receive(*event)
   loop.drain(); furb.ask_model(); loop.drain()
+  if loop.own != own(): share()
   return json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: getattr(furb.me, k) for k in "name model cwd".split()}} | {k: sorted(getattr(furb, k)) for k in "running asks held news".split()}).encode()
 
 def begin(engine, kits, *_):

@@ -413,6 +413,22 @@ def _():
   assert all(line for _, line in w.heap.furb.transcript) and "quiet" not in w.past()
 also("A kit that shows nothing leaves no empty row", "if face(name): tell", "tell")
 
+@law("What a person typed is a command until it goes, in the place of one of a kit, also in the next heap", "if loop.own != own(): share()", "")
+def _():
+  w, _ = start("x = 1\n")
+  told = lambda: [call[2] for one in w.log if one for call in json.loads(one[1])["calls"] if call[0] == "commands"][-1]
+  assert told()[""] == {} and "page" in told()["web"]
+  w.step("run", "# @ada\nclass Odd:\n  def __repr__(self): 1/0\ndef goal2(goal: str, n=Odd()): 'Reach it.\\nMore'\ndef page(): pass\ndef _mine(): pass")
+  assert told()[""] == {"goal2": [["goal: str", "n=None"], "Reach it."], "page": [[], ""]} and told()["web"] == {}, told()
+  w.step("run", "forget()")
+  w.done()
+  assert [*told()[""]] == ["goal2", "page"], told()
+  w.step("run", "# @ada\ndel goal2, page")
+  assert told()[""] == {} and "page" in told()["web"]
+also("A kit keeps no command of a name that he typed", " if not name or k not in loop.own}", "}")
+also("None begins with _", 'if k[0] != "_" and isinstance(f', 'if isinstance(f')
+also("A default that cannot be written is none", "p if p.default is p.empty else p.replace(default=None)", "p")
+
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
   w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q') + 'r', two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk, me.old.mark = 'x', None, 6\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")

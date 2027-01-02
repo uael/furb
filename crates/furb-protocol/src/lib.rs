@@ -545,7 +545,7 @@ pub struct Asked {
   pub form: Value,
 }
 
-/// A command that a kit brings. A face sends it as [`What::Run`], as `name("word", last=3)`.
+/// A command that a kit brings, or with no kit one that a person typed. A face sends it as [`What::Run`], as `name("word", last=3)`.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Command {
   pub name: String,
