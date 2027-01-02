@@ -112,10 +112,25 @@ def differs(face, was, path):
 
 def shown(world): return "\n".join(f"{n:>3} {row}" for n, row in enumerate(world.face.text().split("\n"), 1)) if world.face else "No window is open: begin with the step open"
 
+class Looked(play.World):
+  """A step that is given no seconds is red once the words of the window stood still: who looks wants to see what stands there, and while furb works its clock moves."""
+  def step(self, line):
+    self.plain = line.split(" ")[0] in ("see", "once", "press", "menu", "point", "wheel", "drag")
+    super().step(line)
+  def until(self, holds, seconds, why):
+    stood, since = "", 0
+    def looks():
+      nonlocal stood, since
+      if got := holds(): return got
+      if not self.plain or not self.face or isinstance(self.face, play.Link): return
+      if (now := re.sub(r"\W", "", self.face.text())) != stood: stood, since = now, time.monotonic()  # the light on the logo never rests
+      elif now and time.monotonic() - since > 3 * self.pace: raise play.Red(f"{why() if callable(why) else why}\nIts words stood still. To wait longer give the step its seconds, as see/20")
+    return super().until(looks, seconds, why)
+
 def main(steps):
   kits = [one for one in steps[:1] if (pathlib.Path(one).expanduser() / "kit.toml").exists()]
   print(play.which_furb())
-  world, bad, films, was = play.World(kits=kits), False, [], None
+  world, bad, films, was = Looked(kits=kits), False, [], None
   try:
     for step in play.steps_of("\n".join(["look", *steps[len(kits):], "wait 0.3", "look"]))[1]:
       begun = time.monotonic()
