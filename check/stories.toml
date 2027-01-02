@@ -4012,7 +4012,7 @@ see config.toml off
 key enter
 see config.toml in use here
 holds ! grep -rA2 'kits.mcp' ../h/sessions/*/furb.toml | grep -q false'''
-ready = '''engine window | A project of another program is made ready for furb: he picks on a card what is made, it works at once, and what he typed there he types here
+ready = '''engine window | A project of another program is made ready for furb: he picks on a card what is made, it works at once, and the / that he typed there becomes $ here
 file .claude/commands/check/names.md No name has a blank in it
 $ touch "a b.txt"
 model picked = await choose("What shall I make?", {"Find a blank": [90, "In place of names.md"], "Small letters": [80, "After each change"]}, many=True)\nawait write(".agents/skills/names/SKILL.md", """---\nname: names\nmetadata:\n  furb: code.py\n---\nLook""")\nawait write(".agents/skills/names/code.py", """async def names(): return "bad: " + await bash("ls | grep ' '")""")\nsay(f"Made {len(picked)} thing")
@@ -4025,6 +4025,8 @@ wait
 key space enter
 see Made 1 thing
 send /check:names
+see is a skill, written $check:names
+key enter
 see main has bad: a b.txt
 read No name has a blank in it'''
 install = '''product | One command installs it from a release on a Mac or on Linux and says what changed, and one more word takes all of it away
