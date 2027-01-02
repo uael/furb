@@ -14,7 +14,7 @@ async def play_laws(*names: str, tree="", rows=40):
   """Play laws of `check/hands.py`, "said_later", in seconds, after each change of a widget or a window.py: by name with each planted fault, and with no name all without them, which `"--all"` adds. It plays this tree with its open edits, or tree="../clone", on the freest machine, and here when none can: the last row says where. A red or a BLIND one raises with its page."""
   at = shlex.quote(tree) if tree else '"$(git rev-parse --show-toplevel)"'
   plays = f"uv run -q --no-project -p 3.14 python -B check/hands.py {shlex.join(names)} 2>&1; echo \"ended $? on $(hostname)\""
-  base, patch = (await bash(f"""cd {at} && I=$(mktemp) && cp "$(git rev-parse --git-path index)" $I && export GIT_INDEX_FILE=$I && git add -A && git rev-parse HEAD && git diff --cached --binary HEAD | gzip | base64 | tr -d '\\n'; rm -f $I""")).split()
+  base, patch = (await bash(f"""cd {at} && I=$(mktemp) && cp "$(git rev-parse --git-path index)" $I && export GIT_INDEX_FILE=$I && git add -A && git rev-parse HEAD && git diff --cached --binary HEAD | gzip | base64 | tr -d '\\n'; rm -f $I""")).split()[-2:]  # git add can warn before these two
   said = ""
   if len(patch) < 100_000:  # Linux takes no longer word in a command
     try: said = await bash_at("", f"T=$(mktemp -d) && trap 'rm -rf $T' EXIT && {{ git cat-file -e {base} 2>/dev/null || git fetch -q; }} && git archive {base} | tar x -C $T && cd $T && git init -q . && echo {patch} | base64 -d | gunzip | git apply --allow-empty && {{ {plays}; }}")
