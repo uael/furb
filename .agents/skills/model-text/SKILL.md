@@ -32,14 +32,14 @@ Take the name that is read rightly. When two are close, take the more common wor
 
 It is all the teaching that the verb gets. In one to three sentences: what comes of it, the moment to call it, what happens later by itself, and what the agent then need not do.
 
-A power that no moment names is not used, and one whose text leaves a gap is built again by hand. A verb that wrote a kit was used in 0 of 26 runs, and in 26 of 26 once the note that is at hand at its moment showed the call. A model that had to let three models race made its agents by hand, until the docstring of `consult()` had one example:
+A power that no moment names is not used, and one whose text leaves a gap is built again by hand. A verb was used in 0 of 26 runs, and in 26 of 26 once the note at its moment showed the call. Models made their agents by hand until `consult()` had one example:
 
 ```python
 async def consult(answer_type, message, who=""):
   """The answer of one agent that ends then: a new one, fork() or start_agent("judge", "cheap")."""
 ```
 
-- Show the form that is hard to guess as a call with real words in it. One example does more than three sentences, and a model copies it to the letter, so it must be right to the letter.
+- Show the form that is hard to guess as a call with real words in it. A model copies an example to the letter, so it must be right to the letter.
 - Leave out how it works, what the signature says and what cannot go wrong.
 - Before you remove a power that no model uses, look whether its text names the moment. Cut the words first, and the power last.
 
@@ -72,7 +72,7 @@ All that a model reads is Python that ran, so furb writes a text as `history.app
 ## 6. What no text asks for
 
 Ask no model to write down what it thinks, in a comment, a field or a plan. With such a line in its instructions Claude refused 13 of 15 asks on Haiku, and none of 45 without it. Ask for the result and for what showed it.
-Say what to do and what comes of it. "Run code of the project with bash" tells a model where to go. "Do not import the project here" leaves it with nothing to do, and makes it think of the import. A "never" stands only where the wrong form is what a model does by itself, with the right form in the same sentence.
+Say what to do and what comes of it. "Run code of the project with bash" tells a model where to go, and "Do not import the project here" makes it think of the import. A "never" stands only where the wrong form is what a model does by itself, with the right form in the same sentence.
 One text serves all models. For a line that only one of them needs, find what misled it, and say that better for all.
 Shouting, such as MUST in capitals, and a rule for one incident make a model do too much of it elsewhere. Give the trigger and the reason instead: "When X, Y, since Z". A reason lets it judge the case that you did not foresee.
 
@@ -88,15 +88,15 @@ A question to a person stands alone: the work, what is unclear, and what each an
 What every agent reads is paid at each reply, and each word, each sign and their order moves what a model does. So go over such a text word by word until none can be better, and keep no word that you can give no reason for. `check/bounds.py` counts them, and `/context` says which part is heavy.
 Cut in this order: what stands twice, what the code says, what changes no act, then what only some tasks need, which moves to a skill. When one new text takes the place of several, cut the others in the same commit and count the words of all before it.
 
-A text fits the models that it was tried on. When a new version of one comes, read ours again, and look for what it needs no more or takes too literally: shouting, steps for what is a matter of judgment, "be thorough" and "check again" with no check named, a repair for a fault that this model does not make, a sentence that speaks of how it was before, and two files that say two things on one point. Take each away by itself, and hold the logs of the days after it against those before. What stays, however long: facts that only we know, the reason of a rule, what a verb takes and gives, and a rule whose fault still shows ([source](https://github.com/anthropics/skills/blob/main/skills/claude-api/shared/prompt-audit.md)).
+When a new version of a model comes, read ours again for what it needs no more or takes too literally: shouting, steps for a matter of judgment, "be thorough" with no check named, a repair for a fault that it does not make, and two files that differ on one point. Take each away by itself, and hold the logs of the days after it against those before. What stays: facts that only we know, the reason of a rule, what a verb takes and gives, and a rule whose fault still shows ([source](https://github.com/anthropics/skills/blob/main/skills/claude-api/shared/prompt-audit.md)).
 
 ## 9. See it read
 
-No trial asks a real model to read your text: it costs at each run, and chance moves its verdict, so that one text held 6 of 6 in one batch and 4 of 8 in the next. The proof is the sessions in which people work, and their logs cost nothing.
+No trial asks a real model to read your text: it costs, and one text held 6 of 6 in one batch and 4 of 8 in the next. The proof is the logs of the sessions in which people work.
 
 You cannot read your own text as new. So:
 1. Write down what a right reader does with it, before you see one.
-2. When a model acted wrongly, read in the log of that very session what stood in front of it, up to the row where it went wrong. A small task of our own hides the cause: the same words broke in 0 of 6 runs behind one, and in 2 of 4 behind the real message. Name the sentence that led there, or the one that was missing.
+2. When a model acted wrongly, read in the log of that very session what stood in front of it, up to the row where it went wrong. A small task of our own hides the cause. Name the sentence that led there, or the one that was missing.
 3. Judge what it did, by the log and the files, and not what it says that it did.
 4. Put the new text in that place and read on as the model would. Could the same program still follow? Does an act follow that nobody asked for?
 5. Once it is in use, count in the logs how often the wrong act still comes, beside the days before.

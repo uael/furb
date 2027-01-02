@@ -28,11 +28,9 @@ How furb could repair itself: `git show 88b1c8a28:docs/not-built.md`.
 
 1. Say the question in one line, and which criterion it serves.
 2. Look for what stands: `git grep -n '<word>' -- '*AGENTS.md' .agents docs` finds the decision that answers it already or that it meets, and
-   `grep -n '<word>' check/laws.toml` the mistakes that it could bring back, each with what holds it now. Read the code of the part too, also for faults that nobody told yet, since the best way ends those together with the one that you were given. When the two differ, the code says what is and the
-   decision what was wanted: find out which one is late, and repair that one. What this part
+   `grep -n '<word>' check/laws.toml` the mistakes that it could bring back. Read the code of the part too, also for faults that nobody told yet, since the best way ends those together. When code and decision differ, find out which one is late, and repair that one. What this part
    did well before stands in `git log`: a new one that does less is a fault, however clean.
-   Then look outside before you build any idea, also one that a person gave: a crate that does it whole, how other harnesses do it, GitHub, the papers and issues of this year, and first the blog posts and the posts on X of the last weeks, where the newest ways stand before all else. What a model remembers is older
-   than this field, and a way that runs elsewhere is a probe that somebody already paid for.
+   Then look outside before you build any idea, also one that a person gave: first the blog posts and the posts on X of the last weeks, then a crate that does it whole, other harnesses, GitHub, and the papers and issues of this year. What a model remembers is older than this field.
 3. Take each thing in it against each event: made, changed, turned off, failed half way, copied, two at once, restarted, replayed, gone back,
    grown too big. Each case with no answer is one more question.
 4. List every way, with doing nothing. Weigh each from 0 to 100 on the criteria, on what is simple, on how long it takes to run, on how much each later
@@ -40,29 +38,26 @@ How furb could repair itself: `git show 88b1c8a28:docs/not-built.md`.
    and what it leaves close a person decides, by `choose()`.
    When two wishes pull against each other, such as "never stop" and "always the newest", look first for the design that gives both. When there is
    none, put both before who asked, with what each costs, before you build either.
-   When something seems to block, name what exactly needs it, and look for the way that does not, before anybody waits or asks.
 5. Write it into the skill or the `AGENTS.md` of its part, in the same commit as the code.
 
 **A cut**, such as a crate, a kit, a function or a verb, is judged by what its caller must know, and not by its length. A good one hides much behind little: its format, its order of steps, its odd cases.
-Take it away in your head: when its work comes back in many callers it earned its place, and when nothing comes back it only passed on. One user of an opening is a guess, so make it when a second one stands.
+Take it away in your head: it earned its place when its work comes back in many callers. One user of an opening is a guess, so make it when a second one stands.
 To find what to make simpler begin with the files that changed most, since a better cut pays there: `git log --since='1 month' --name-only --format= | sort | uniq -c | sort -rn | head`.
 Then count ideas, and lines only after: what must a reader know here, as a state, a mode, a copy or a second way to one end? What would nobody build if this began today goes, and who holds a state says it, so that nobody works it out again from outside. A port to another language, or the same written tighter, keeps every idea, so it is no cut (0). A sketch gives no number: who owns the code builds and counts it before a person reads a count or anybody plans on it.
 For one that many will call let three agents design it at once, each under another bound: the fewest calls, the most uses, the commonest caller in one line. Each writes the calls as a user would. Then compare what a caller must know.
 
 ## When to write a part again
 
-When a person asks for a fresh view or a rethink, whoever decides opens the sources again and reads them whole himself: the code, the decisions, what people said of it. A summary of an earlier turn, his own after a compaction too, and the report of another agent tell only where to look, since each holds the view that is in doubt.
+When a person asks for a fresh view or a rethink, whoever decides opens the sources again and reads them whole himself: the code, the decisions, what people said of it. A summary, his own too, and the report of another agent tell only where to look, since each holds the view that is in doubt.
 
 A part that grew by a third since anyone read it whole says that the decision behind it is wrong, and each change
 built on it pays again. Let a reader who made none of it say what it must do, and compare that with what stands. Then write it again from nothing:
 list each power, each law and each case that it has, write the contract, then the body, and play each old case on the new one before the old one goes.
 Two things are never traded for time: that each session opens again and goes on, and the window, by which people judge furb.
-When poor code reached main, repair also what let it through: the brief, the skill that was not loaded, the model that was too weak for it.
 
 ## How a decision is written
 
-A row holds the question, what was taken, its weight, and the strongest other with its weight and the reason why it lost. The reason is what a later
-reader needs: it tells him when the decision no longer holds.
+A row holds the question, what was taken, its weight, and the strongest other with its weight and the reason why it lost. The reason tells a later reader when the decision no longer holds.
 
 Good is "At the event `call`, in the step that made it, so the command never began: 90. A wrapper of `bash()` (48): `call("bash")` passes it", since who doubts it knows what he must show.
 
