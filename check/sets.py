@@ -25,8 +25,9 @@ def holds(state):
   """Which are on in it, of the tree and of outside."""
   sign, name = state[0], state[1:]
   if sign == "=": return {name}, []
-  return {*KITS} - ({name} if sign == "-" else {*KITS} - {*SMALL} if state == "small" else set()), [name] if sign == "+" else [one for one in OUTSIDE if one in MORE] if state == "full" else []
+  return {*SMALL} if state == "small" else {*KITS} - {name * (sign == "-")}, [name] if sign == "+" else [one for one in OUTSIDE if one in MORE] if state == "full" else []
 
+LEAVES = "key esc", "wait 0.5", "key esc"
 class Set(play.World):
   def __init__(self, state):
     self.state, self.reds = state, []
@@ -51,7 +52,7 @@ class Set(play.World):
     if not self.windows: return
     shown = (face := self.windows[-1]).text()
     self.reds += [f"{page} shows: {' '.join(one.split())[:200]}" for one in dict.fromkeys(BAD.findall(shown))]
-    if not re.match("kits|config|setup", page):  # these name the kits that are off
+    if not re.match("kits|config|onboard (?!is)", page):  # these name the kits that are off
       # a row that begins with a command is what he sent himself
       self.reds += [f"{page} speaks of {kit}, which is off: {' '.join(row.split())[:200]}" for kit, (_, commands) in self.absent.items() for one in commands for row in shown.split("\n") if "▕ /" not in row and re.search(rf"(?<![\w/.~])/{one}\b(?!/)", row)]
     if to := next((one[6:] for one in sys.argv if one[:6] == "--png="), ""):
@@ -61,12 +62,11 @@ class Set(play.World):
     self.step("$ $PNG > a.png")
     talk = r'model print(await bash("echo from the tool"))\nsay((chr(10) * 2).join(["Here it is", "![a small image](a.png)", "and the end of it"]))'
     if self.state[0] == "~": return self.turns(self.state[1:])
-    for how, size in ("wide", "150x60"), ("narrow", "70x28"):
+    for how, size, *side in ("wide", "150x60", "gone", "see"), ("narrow", "70x28", "see", "gone"):  # a wide one shows it from a reply on
       self.tries(f"first {how}", f"open {size} kitty(0.41.1)", READY)
       self.tries(f"talk {how}", talk, "send Go on", "see and the end of it")
-      self.tries(f"side {how}", "key ctrl+b", "see + New")
-      self.tries(f"side again {how}", "key ctrl+b", "gone + New")
-      for page, name, head in ("kits", "kits", "Search kits"), ("config", "config", "Search settings"), *[("setup", "onboard", "Choose a step")] * ("setup" not in self.off): self.tries(f"{page} {how}", f"send /{name}", f"see {head}", "wait 0.5"); self.tries(f"{page} left {how}", "key esc", "wait 0.5", "key esc", f"gone {head}")
+      for turn in side: self.tries(f"side {turn} {how}", "key ctrl+b", f"{turn} + New")
+      for page, head in ("kits", "Search kits"), ("config", "Search settings"), *[("onboard", "Choose a step")] * ("setup" not in self.off): self.tries(f"{page} {how}", f"send /{page}", f"see {head}", "wait 0.5"); self.tries(f"{page} left {how}", *LEAVES, f"gone {head}")
     read = self.given()
     self.reds += [f"the model reads of {kit}, which is off: {found[0]}" for kit, (verbs, _) in self.absent.items() for one in verbs if (found := re.search(rf".{{0,80}}{one}.{{0,60}}", read))]
   def turned(self, page, name, on, *steps):
@@ -78,14 +78,14 @@ class Set(play.World):
     self.tries("at work", "open 150x60 kitty(0.41.1)", READY, r'model b = bash("$GO; echo $((40 + 2)) came")\nv = await ask(str, "Which color?", "@people")\nsay("so " + v)', "send Go on", "see Which color?")
     self.tries("kits its row", f"send /kits {name}", "wait 1")
     self.turned("kits it is off", name, False)
-    self.tries("off", "key esc", "wait 0.5", "key esc", "see Which color?")
+    self.tries("off", *LEAVES, "see Which color?")
     self.turned("on again", name, True, "see Which color?", "send blue", "see so blue")
     self.tries("the command", "$ touch go", "holds/30 furb log main | grep -q '42 came'", "window 1")  # its own row lacks this. An esc below can stop it
     for one in sorted(words(KITS[name])[1]):
       self.tries(f"{one} opens", f"send /{one}", "wait 1")
       self.turned(f"{one} is off", name, False)
       self.turned(f"{one} on again", name, True)
-      self.tries(f"{one} left", "key esc", "wait 0.5", "key esc", "wait 0.5", "key ctrl+u")
+      self.tries(f"{one} left", *LEAVES, "wait 0.5", "key ctrl+u")
   def judged(self):
     try:
       self.plays()
