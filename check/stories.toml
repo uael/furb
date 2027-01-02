@@ -4024,8 +4024,10 @@ see What shall I make?
 wait
 key space enter
 see Made 1 thing
-send /check:names
-see is a skill, written $check:names
+type /check:names
+see is a skill
+key enter
+see enter sends it
 key enter
 see main has bad: a b.txt
 read No name has a blank in it'''
