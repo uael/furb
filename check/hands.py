@@ -1061,18 +1061,19 @@ def near_alone(h):
   h.key("end").lies(4); high = h.laid[(one := str(h.row))]
   h.folds[f"part {one} 900 A fold"] = True; sees("row 199 behind", 2); assert h.laid[one] == high - 99
 
-@law('t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else ', ' or stands.get(id, {}).get("last", 1e300) <= t.had', (Window, "touched < 1 or on_way", "touched < 1 or not acts_here() or on_way"), (Window, "}, t.last)  # no", "}, 0)  # no"), (Window, " and len(rows_in(t.log)[0]) < me.height // 2", " and 0"), (Window, "if to == view.id and had", "if 0 and had"), (Window, "since + 0.1\ndef draw", "since\ndef draw"), (Window, "view.shown == view.since and ", ""), (Window, "x.end is None for x in in_row(a)", "(x.works or x.end is None) for x in in_row(a)"), (Window, "left.add(id); aside_[id] = t", "left.add(id); t"))
+@law('t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else ', ' or stands.get(id, {}).get("last", 1e300) <= t.had', (Window, "touched < 1 or on_way", "touched < 1 or not acts_here() or on_way"), (Window, "}, t.last)  # no", "}, 0)  # no"), (Window, " and len(rows_in(t.log)[0]) < me.height // 2", " and 0"), (Window, "if to == view.id and had", "if 0 and had"), (Window, "since + 0.1\ndef draw", "since\ndef draw"), (Window, "view.shown == view.since and ", ""), (Window, "x.end is None for x in in_row(a)", "(x.works or x.end is None) for x in in_row(a)"), (Window, "left.add(id); aside_[id] = t", "left.add(id); t"), "s.talk.id, row", "row")
 def at_hand(h):
   """The sessions around him are here before his click: each shows at once, with what ended long ago as ended, and waits a tenth of a second at most for what it does now. One that he left shows as it stood. A job of hours holds no row behind it."""
   own = h.stands("kid").stands("other", project="q").own; aside = own["aside_"]
   def fills():
     h.says("Early words", to="kid"); h.makes("call", "kid", name="reply#", kind="reply", by="", line=None, words=[]); one = h.begin(to="kid"); h.writes(one, "make()", to="kid")
     for _ in range(300): h.ends(h.begin("bash", "make", by=one, to="kid"), value="built", to="kid")
-    h.ends(one, to="kid"); h.says("Late words", to="kid")
-  h.at_once(fills); own["talks"].pop("kid", None); own["stands"]["kid"].pop("row", None); aside.clear()
+    h.ends(one, to="kid"); h.makes("said", "kid", who="ask9", about="", text="Half", ask="", left=9); h.says("Late words", to="kid")
+  h.gives["whole"] = {"did": "said", "text": "Half of it"}; h.at_once(fills); own["talks"].pop("kid", None); own["stands"]["kid"].pop("row", None); aside.clear()
   h.rest(700)
   for _ in range(4): h.knows(2)
   assert [*aside] == ["kid"] and aside["kid"].whole and all(a.end for a in aside["kid"].acts.values()) and ("context", "kid") in h.to
+  assert [to for do, to in h.to if do == "whole"] == ["kid"], h.to  # the rest of a long row comes from its own session
   held = h.holds("open")
   for _ in "ab":
     h.points("").goes_to("kid"); h.step(far=0.05); h.sees(no=["Late words"]); h.step(far=0.06); h.sees("Early words", "Ran make 300 times", "Late words"); assert held[-1]["after"] == h.row

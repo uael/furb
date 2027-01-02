@@ -454,7 +454,7 @@ press("more", tip=lambda key_: in_one(when(s.at) if (s := said_by(key_)) else ""
 def whole_of(s, what="text"):
   """The whole text of a row, which holds 8 kB: the rest comes once he sees or seeks it."""
   left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row
-  if getattr(s, left) and (got := given("whole", 1e9, row=row)):
+  if getattr(s, left) and (got := given("whole", 1e9, s.talk.id, row=row)):
     if sight.opened: sight.hold = sight.opened  # what comes stands above what he saw, and his row stays
     vars(s).update({left: 0, what: said_in(got) if what == "text" else got["text" if what == "more" else what]})
   return getattr(s, what)
