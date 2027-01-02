@@ -30,14 +30,7 @@ metadata:
 
 ## Not yours
 
-| What | Who |
-|---|---|
-| how furb looks, the website and the film | `designer` |
-| `kits/README.md`, `kits/PROVIDER.md` | `kits` |
-| the README of a kit | the owner of that kit |
-| the plays, the wall, each red with its cause, `release/`, `.github/` | `dx` |
-| the measures of the work, the reader, and who hears what came back | `loop` |
-| a skill in the area of another, as those on Rust | whom `crew(PATH)` names: bring him the place where a reader guessed |
+What the places of another role name. When a reader guessed at a text or a skill there, bring its owner that place.
 
 An area moves by the yes of the person alone, on a card with each way. Then its places leave the one role and enter the other, its works go over on the list, and both owners hear it in one message. What you still want to change there goes in first, since you can write nothing in a place once another role names it.
 
