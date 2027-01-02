@@ -16,11 +16,11 @@ function play(box, { end, rest, draw }) {
   if (!still) { new IntersectionObserver(now => { seen = now.at(-1).isIntersecting; begin() }, { rootMargin: "-25% 0px -25% 0px" }).observe(box); document.addEventListener("visibilitychange", begin) }
 }
 
-// The skill by tests and one reply, step by step. data-slow plays what is over too fast to see that many times slower
+// The skill by tests and one reply, step by step.
 for (const table of all(".steps")) {
-  const box = table.closest("section"), steps = all("li", table), secs = one(".wish .secs", box), end = +steps.at(-1).dataset.to, slow = +(table.dataset.slow ?? 1)
-  play(table, { end: end * slow, rest: 7, draw(now) {
-    const at = now === null ? null : now / slow
+  const box = table.closest("section"), steps = all("li", table), secs = one(".wish .secs", box), end = +steps.at(-1).dataset.to
+  play(table, { end, rest: 7, draw(now) {
+    const at = now
     box.classList.toggle("playing", at !== null)
     for (const step of steps) { const from = +step.dataset.from, to = +step.dataset.to; step.classList.toggle("on", at !== null && at >= from && at < to); step.classList.toggle("past", at === null || at >= to); step.style.setProperty("--p", Math.max(0, Math.min(1, ((at ?? end) - from) / (to - from)))) }
     const text = Math.round(at ?? end) + ""; if (secs && secs.textContent !== text) secs.textContent = text

@@ -2,7 +2,7 @@
 /* The poster */
 .first { position: relative; height: calc(100svh - 96px); min-height: 720px; max-height: 1180px; background: var(--ground); overflow: hidden }
 .first .say { position: absolute; z-index: 2; left: calc(50vw - var(--wide) / 2); bottom: 74px; width: min(46%, 760px) }
-.first .say > p { max-width: min(27em, 36vw); margin: 26px 0 24px; font-size: clamp(19px, 1.5vw, 24px); line-height: 1.42 }
+.first .say > p { text-wrap: pretty; max-width: min(27em, 36vw); margin: 26px 0 24px; font-size: clamp(19px, 1.5vw, 24px); line-height: 1.42 }
 .first .say > .small { font-size: 15.5px; color: color-mix(in srgb, var(--ink) 82%, transparent); margin: 18px 0 0; max-width: min(35em, 38vw) }
 
 .first .say > .mind { margin: 18px 0 0; font-size: clamp(17px, 1.25vw, 20px); font-weight: 500; max-width: none } .first .say > .mind + .small { margin-top: 8px }
@@ -81,7 +81,8 @@
 .row > span { font-size: 16px; color: var(--dim); white-space: nowrap }
 .us > b, .us strong { color: var(--own) }
 .key .n { background: repeating-linear-gradient(-45deg, var(--own) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1px var(--run) }
-.notes { columns: 2; column-gap: 64px; margin-top: 64px; font-size: 18px; color: var(--dim) }
+summary { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; list-style: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px } summary::-webkit-details-marker { display: none } summary::before { content: "+"; width: .8em; text-decoration: none; display: inline-block } details[open] > summary::before { content: "–" } summary:hover { color: var(--ink) }
+.notes { margin-top: 44px; font-size: 18px; color: var(--dim) } .notes > div { columns: 2; column-gap: 64px; margin-top: 20px }
 .notes p { break-inside: avoid; padding-bottom: 22px }
 .notes b, .notes a { color: var(--ink) }
 
@@ -154,7 +155,7 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
   .wish { flex-direction: column; gap: 10px } .wish > b { display: flex; gap: 12px; align-items: baseline; text-align: left }
   .scrolls { overflow-x: visible }
   .row { grid-template-columns: 1fr auto auto; height: auto; gap: 2px 14px; padding: 7px 0; font-size: 17px } .track { grid-column: 1 / 4; grid-row: 2 } .row strong { font-size: 20px } .boxes { height: 34px; gap: 1px } .boxes i { border-radius: 2px } .told { text-align: left; height: 52px } .told > span { margin: 0 }
-  .notes { columns: 1; margin-top: 44px }
+  .notes > div { columns: 1 }
   .game { padding: 130px 8px 70px } .wanted, .game figcaption { padding: 0 12px } .wanted { margin-bottom: 32px } .game .ask { font-size: 38px } .wanted p { font-size: 18px }
   pre.w.mid { display: none } pre.w.narrow { display: block }
   .try .plate { width: 100%; justify-content: space-between }
@@ -243,7 +244,7 @@ pre.w.reeled { --cell: calc(100cqw / var(--columns)); font-family: Mono, Dots, m
 .halt { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); display: grid; place-items: center }
 .halt::before { content: ""; width: 12px; height: 14px; border: solid var(--ink); border-width: 0 4px }
 .halt[aria-pressed=true]::before { width: 0; height: 0; border-color: transparent; border-width: 8px 0 8px 13px; border-left-color: var(--ink); margin-left: 3px }
-.film figcaption { margin-top: 16px; color: var(--dim) } .film figcaption a { color: var(--ink) }
+.film figcaption { margin-top: 10px; color: var(--dim) } .film figcaption p { margin: 4px 0 0; max-width: 60em } .film figcaption a { color: var(--ink) }
 @media (max-width: 700px) { /* each step shows the columns in which it happens, at a size that one can read */
   .film { margin-top: 28px; max-width: 460px } .film .window { padding: 10px }
   pre.w.reeled { --cell: calc(100cqw / var(--of)); --high: calc(32 * round(100cqw / 50 / .6 * 1.32, 1px)); height: calc(var(--high) + 8px); clip-path: inset(0 0 calc(4px + mod(var(--high), round(1.32em, 1px))) 0) }  /* the 32 rows of 50 columns that each run has there, and a nearer step ends with a whole row */
