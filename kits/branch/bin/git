@@ -1,0 +1,19 @@
+#!/bin/sh
+# On macOS `git grep -E` knows no \b, \w, \s or \d: it finds nothing and says no word, where git on Linux finds them. So such a search goes out with -P there.
+own=${0%/*} all=:$PATH: at=
+case "$*" in *grep*\\[bBwWsSdD]*) [ -d /System/Library ] && for one; do
+  shift
+  case $at$one in
+    grep) at=+ ;;
+    =*) at=+ ;;  # the word behind -e or -f is a pattern, whatever it looks like
+    +--ext*) one=-P at=. ;;
+    +--) at=. ;;
+    +--* | +-*[efO]*E*) ;;
+    +-*E*) one=${one%%E*}P${one#*E} at=. ;;
+    +-*[ef]) at== ;;
+  esac
+  set -- "$@" "$one"
+done ;; esac
+IFS=:  # only behind this folder, so two of them never call each other
+for dir in ${all#*":$own:"}; do [ -x "$dir/git" ] && exec "$dir/git" "$@"; done
+echo "git: command not found" >&2; exit 127

@@ -1,0 +1,3 @@
+title = "Rewind"
+about = "Takes you back to an earlier message, files included. Type /rewind for that, or /revert to undo a single change."
+size = { tokens = 12300, why = "it takes the lines of the agent out of files that a person changed too, line by line, with its page for people" }

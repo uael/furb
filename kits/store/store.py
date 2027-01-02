@@ -133,10 +133,14 @@ def brings(release):
   return f'{release.rpartition("/v")[2]} ({release})'
 
 def clones(name=""):
-  """The kits that came by git, but for links, the work of somebody here. Each takes the name that its maker gives it now, if it is free."""
+  """The kits that came by git, but for links, the work of somebody here. Each takes the name that its maker gives it now, if it is free. An official one that comes with furb by now gives way to that, unless he changed it."""
   those = lambda: [at for at in sorted(KITS.glob("*")) if not at.is_symlink() and origin(at)]
   for at in those():
-    with contextlib.suppress(OSError):  # another window can be first
+    with contextlib.suppress(OSError, Fault):  # another window can be first
+      if official(at) and at.name in os.listdir(ROOT + "/kits") and not changed(at):
+        COMING.mkdir(exist_ok=True)
+        shutil.rmtree(at.rename(COMING / f"{at.name}.{time.time_ns()}"))  # so no half of it ever stands there
+        continue
       if re.fullmatch(r"[\w-]+", now := says((at / "kit.toml").read_text(), "name")) and now not in os.listdir(KITS) + os.listdir(ROOT + "/kits"): at.rename(KITS / now)
   has = {at.name: at for at in those()}
   if name and name not in has: raise Fault(f"{name} was not installed from a repository. These were: {', '.join(has) or 'none'}")

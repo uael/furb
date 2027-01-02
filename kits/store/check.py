@@ -4,7 +4,8 @@ if not (stands_in := sys.argv[1:2] == ["github"]): from kit import prove  # else
 here = pathlib.Path(__file__).parent
 theirs = pathlib.Path(sys.argv[2] if stands_in else tempfile.mkdtemp()).resolve()  # where the repositories of others stand
 theirs.mkdir(exist_ok=True)
-owner = {"uael": 22837557, "uae1": 9}
+OURS = 22837557
+owner = {"uael": OURS, "uae1": 9}
 
 class GitHub(http.server.BaseHTTPRequestHandler):
   def log_message(self, *_): pass
@@ -102,6 +103,22 @@ def renamed(w):
   assert "sleet is updated to" in got and "kit sleet is already installed" in got, got
   assert "furb-gale" not in (got := (mine.parent.parent / "sleet/.git/config").read_text()), got
   assert "Your changes" not in (got := w.go("/uninstall('sleet')")), got
+
+def yields(w):
+  """An official kit that comes with furb by now takes the place of the copy that he installed, unless he changed that. One of somebody else stays"""
+  fresh()
+  (theirs / "uael/furb-mist").mkdir()
+  git("init", "-q", at="uael/furb-mist")
+  commits("Mist", "uael/furb-mist", kit_toml='title = "Mist"\n')
+  has, root = w.folder / "home/kits", w.folder / "newer"
+  for name, whose, owner_ in ("dew", "uael", OURS), ("mist", "uael", OURS), ("hail", "them", 7):
+    (root / "kits" / name).mkdir(parents=True)
+    git("clone", "-q", f"https://github.com/{whose}/furb-{name}", has / name)
+    git("config", "furb.owner", f"1 {owner_}", at=has / name)
+  (has / "mist/kit.toml").write_text('title = "My mist"\n')
+  w.env["FURB_ROOT"] = str(root)
+  got = w.do_look("", "store", "yields", [str(root)])
+  assert got[1] is None and not (has / "dew").exists() and "My mist" in (has / "mist/kit.toml").read_text() and (has / "hail").exists(), (got, os.listdir(has))
 
 def official(w):
   """A kit of the account that furb comes from comes, and gets newer with furb, by his word alone. An agent asks for it in one line, unless he picked it by its name on a card, and what only looks like it is asked about as any other"""
@@ -274,6 +291,7 @@ prove(f"{here} {here.parent / 'questions'}", {
   installs: [('return can(files_of(pathlib.Path(at) / "kit"))', 'return can(dict(files_of(pathlib.Path(at) / "kit"), more=[]))'), ("COMING / coming, at)", "COMING / coming, COMING / 'x')"), ('f"{name}.{time.time_ns()}"', "name"), ('finally: _store("drop", one["at"])', "finally: pass"), ('partition(".")[0]).exists()', 'partition(".")[0]) == 0'), ("drop(at.name); raise", "raise"), ("raise Refused(said)", "return said"), ('(r"/\\.furb", "project"), ', ""), ('url.replace(found[1], got["full_name"])', "url"), ('not name.lower().endswith((".md", *IMAGES))', 'name.endswith(".py")'), ("if coming in os.listdir(COMING): ", ""), ("uninstalls it.{shared}", "uninstalls it.")],
   updates: [("filter(official, clones())", "clones()"), ('git(at, "add", "-A"); git(at, "commit"', 'git(at, "checkout", "."); git(at, "status"'), ("_runs(one):", "_runs(one, kit=0):"), ("elif asked: told", "elif told: told"), ('git(at, "merge", "--abort", fails=True)', "pass"), (', ("check.py", "README.md"))', ",)"), ('"--prune", "origin", "HEAD"', '"origin", "HEAD"')],
   renamed: [("at.rename(KITS / now)", "pass"), ("if url != origin(at)", "if 0"), ("if on: await", "await"), ('says(files.get("kit.toml", ""), "name") or at.name', "at.name"), ('if whose and kept(one, "furb", "owner") == whose', "if 0"), (', "+refs/heads/*:refs/remotes/origin/*"', "")],
+  yields: [('ROOT + "/kits") and not changed(at)', 'ROOT + "/kits")'), ("if official(at) and at.name in", "if at.name in"), ("shutil.rmtree(at.rename(", "str((")],
   official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ("if name == at.name: raise", "if name: raise"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('said.rpartition("”: ")[2]) for', 'said) for'), ('(/install |\\bkit |uael/furb-)', ''), ('one.get("free") and _picked(', '_picked(')],
   by_name: [("if alone and not ours(whose)", "if alone and not whose"), ("there(alone[1]); ", ""), ("if closed and ours(whose)", "if None"), ('if one["official"]: one', "if 0: one"), ('.lower().replace(" ", "-"): one', ": one"), ('one["name"]: one for one in those}', "}"), ('says(toml, "name") or one["full_name"]', 'one["full_name"]'), ("url.lower()", "url"), ('one["full_name"].lower()', 'one["full_name"]'), ('f"The nearest: {\', \'.join(near)}. " * bool(near)', '""')],
   gone: [("!= whose:", '== "no":'), ("if name == at.name: raise", "raise"), ('.rstrip("/"))[-2]', ")[-2]"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],

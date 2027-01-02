@@ -1,12 +1,12 @@
 # Kits
 
-A kit is an extension of furb. Most of what you see in furb is one: seventeen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
+A kit is an extension of furb. Most of what you see in furb is one: nineteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
 
 ```
 /install browser
 ```
 
-If you add two, take [Guard](https://github.com/uael/furb-guard) so that it asks before `git push` or `sudo` and [Rewind](https://github.com/uael/furb-rewind) so that you can take back what it did. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
+If you add only one, take [Guard](https://github.com/uael/furb-guard), so that it asks before `git push` or `sudo`. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
 A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb lists what it finds in its code, such as running commands or writing files, and then asks. The list is for you to judge by: nothing holds an installed kit to it. An agent that wants to install a kit always has to ask you.
 
@@ -14,8 +14,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 
 | Kit | What it does |
 | --- | --- |
-| [Branch](https://github.com/uael/furb-branch) | The branch, its pull request and its checks, at the top of the window |
-| [Rewind](https://github.com/uael/furb-rewind) | Back to an earlier message with `/rewind`, files included. `/revert` undoes a single change |
 | [Guard](https://github.com/uael/furb-guard) | Asks before risky commands, which nothing does until you install it. You can also name files that no agent may open, like `.env`. What gets deleted outside the project goes to the trash. `/read_only` stops all changes |
 
 ## What your agents can do
@@ -70,6 +68,8 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Git](../kits/git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
 | [Theme](../kits/theme) | `/theme` changes the colors of the window, and you can make your own |
 | [Shortcuts](../kits/shortcuts) | Send a message when the work is done, `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer |
+| [Rewind](../kits/rewind) | Back to an earlier message with `/rewind`, files included. `/revert` undoes a single change |
+| [Branch](../kits/branch) | The branch, its pull request and its checks, at the top of the window. The agent repairs the pull request that it opened |
 | [Web](../kits/web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
 | [Charts](../kits/charts) | Charts, sortable tables and buttons in the answers |
 

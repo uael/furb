@@ -1,4 +1,4 @@
-"""skills: texts for tasks. Turn one on before the work that it fits."""
+"""skills: texts for tasks. Turn one on before work it fits."""
 COMMANDS = {"skills": "What each skill is for, and which are on"}
 async def HERE(): yield "(known_skills := await skills())"
 async def MINE():  # each skill that was on, the smallest first, up to some 18,000 tokens
@@ -24,7 +24,7 @@ async def skills(find=""):
   return "\n".join(rows) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
-  """Read a skill, and run its code. It stays, through a compact too, until on=False."""
+  """Read a skill and run its code. It stays until on=False."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     held.discard(f"{name} skill")

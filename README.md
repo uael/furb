@@ -89,7 +89,7 @@ Show my test results in the top row, and run them again after every change.
 
 What you get is called a kit: a folder with a little Python in it, which you can read, change or turn off in `/kits`. Tell furb to keep it, and you have it in your other sessions too.
 
-Nearly everything in furb is a kit, also what comes with it. The model providers are one, and so are images, `AGENTS.md`, the agents that start other agents, and even the store from which you install kits. So nothing about it is fixed, and you don't have to wait for somebody to add what you need. `/kits` has those that are ready to install, such as [a browser](https://github.com/uael/furb-browser), [MCP servers](https://github.com/uael/furb-mcp), scheduled work, or [rewind](https://github.com/uael/furb-rewind), which takes the conversation and your files back to an earlier message. [How to write a kit](kits/README.md) has the details.
+Nearly everything in furb is a kit, also what comes with it. The model providers are one, and so are images, `AGENTS.md`, the agents that start other agents, and even the store from which you install kits. So nothing about it is fixed, and you don't have to wait for somebody to add what you need. `/kits` has those that are ready to install, such as [a browser](https://github.com/uael/furb-browser), [MCP servers](https://github.com/uael/furb-mcp), or scheduled work. [How to write a kit](kits/README.md) has the details.
 
 furb also makes tools for itself. The model writes small functions for its own work all the time, and when it has called one in four replies or more, furb looks in the next break whether a later session could use it. If so, it's saved for this project or for all of yours, and you see a line with an undo. They're plain files, so you or furb can improve them later. This part is brand new, and how much it helps hasn't been measured.
 
@@ -101,7 +101,7 @@ furb also makes tools for itself. The model writes small functions for its own w
 - Your computers work together, over Tailscale. `/fleet` shows the sessions of all of them in one list, also on your phone, and a laptop can use the local models of the PC at home
 - Hold the space bar and talk, after `/install dictation`. Or go for a run with your phone in your pocket and talk with your agents, after `/install voice`
 - You can look at everything that the model has in its context, message by message
-- `/rewind` takes the conversation and your files back to an earlier message, after `/install rewind`
+- `/rewind` takes the conversation and your files back to an earlier message
 - It makes its own tools. When the model keeps calling a small function that it wrote for its own work, furb can save it for later sessions, and shows you a line with an undo
 - Skills can be [Python functions](#skills-as-functions), next to the usual Markdown ones
 - `/import` brings your instructions and skills along [from Claude Code, Codex or Pi](#coming-from-another-agent). They stay plain files that your old agent can still read

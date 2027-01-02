@@ -1,4 +1,4 @@
-"""rules: the AGENTS.md and CLAUDE.md of your folder and above, and what others change in files that you read. What a person says for later work too, write at once into the nearest, or into ~/.agents/AGENTS.md if about him. For one model alone: AGENTS.opus.md or AGENTS.gpt.md beside it."""
+"""rules: the AGENTS.md and CLAUDE.md of your folder and above. What a person says for later work too, write at once into the nearest, or ~/.agents/AGENTS.md if about him. For one model alone: AGENTS.opus.md beside it."""
 import hashlib, posixpath, shlex
 def FIRST(): return _reads(True)  # the files of rules that hold in all folders
 def HERE(): return _reads(False)  # those of this folder and the ones above
@@ -20,7 +20,7 @@ vars(me).update({"read_rules": {}, "files": {}, "near": {}, "wrote_last": [], "o
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
-  """The rules of me.cwd. Another folder's come with your first write there, which waits."""
+  """The rules of me.cwd. Another folder's come with your first write there."""
   await _rules()
   for path, (text, *_) in me.read_rules.items(): print(f"{_short(path)}\n{text}")
 

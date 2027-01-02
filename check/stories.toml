@@ -1270,6 +1270,26 @@ gone A setting isn't used
 $ kill -9 $DAEMON; cp ../good $TOML; echo '[' >> $TOML
 window 1
 see A setting isn't used'''
+pull-request = '''branch window 4 | A folder's card shows the branch with its pull request and whether its checks run, passed or failed
+file ../gh #!/bin/sh\necho '{"number": 12, "title": "Adds two numbers", "url": "https://github.com/o/r/pull/12", "state": "OPEN", "isDraft": false, "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "FAILURE", "detailsUrl": "https://github.com/o/r/runs/9"}]}'
+$ git init -q --bare ../o && git remote add origin ../o && git push -qu origin main && chmod +x ../gh && echo 'PATH="$HOME/..:$PATH"' | tee "$HOME/.profile" > "$HOME/.zprofile"
+open 130x40
+see/60 model.py
+see What should we work on
+key ctrl+b
+see/40 ⎇ main
+see #12✗
+press in p  
+see/40 ✗ tests
+press tests
+holds/20 grep -q runs/9 "$HOME/../opened" '''
+merges = '''branch window 4 | A pull request whose checks pass is merged by one press
+file ../gh #!/bin/sh\ncase "$1 $2" in "repo view") echo '{"viewerDefaultMergeMethod": "MERGE"}';; "pr merge") echo "$@" > "$(dirname "$0")/merged";; *) echo '{"number": 12, "title": "Adds two numbers", "url": "https://github.com/o/r/pull/12", "state": "OPEN", "isDraft": false, "mergeable": "MERGEABLE", "headRefOid": "a", "baseRefName": "main", "statusCheckRollup": [{"name": "tests", "status": "COMPLETED", "conclusion": "SUCCESS", "detailsUrl": "https://github.com/o/r/runs/9"}]}';; esac
+$ git init -q --bare ../o && git remote add origin ../o && git push -qu origin main && chmod +x ../gh && echo 'PATH="$HOME/..:$PATH"' | tee "$HOME/.profile" > "$HOME/.zprofile"
+open 130x40
+see/60 Merge
+press Merge
+holds/20 grep -q -e --merge "$HOME/../merged" '''
 
 [calls-me]
 elsewhere = '''client window | When a question waits, or work ends or stands still, and he looks elsewhere, his terminal tells him within a minute
@@ -3308,7 +3328,7 @@ key ctrl+b
 press ow  ▸
 press kid
 see to kid
-press    main
+key back
 see to main
 press ow  ▾
 gone New agent
@@ -4016,9 +4036,11 @@ see Charts
 see Theme
 see Shortcuts
 see Web
-see 18 on
+see Rewind
+see Branch
+see 20 on
 $ ls $R/kits/*/kit.toml | wc -l
-see 17'''
+see 19'''
 offers = '''engine window | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work. There /onboard begins with the sign-in, and his first word closes it
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
@@ -4414,13 +4436,13 @@ see a draft
 # The folder goes before the kits, and both have room to the last column
 size 58x40
 see model.py beside ▾
-gone 18 kits ▾
+gone kits ▾
 key ctrl+u
 press beside?
 see Start in
 key esc
 size 59x40
-see model.py beside ▾ 18 kits ▾'''
+see/20 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $LINKED; mkdir -p ../away/app ../away/other ../u/app
 open 70x30
@@ -5308,6 +5330,51 @@ sent Fresh
 unread Blue it is
 read past('words') finds what was before
 holds furb run main "print(await past('BLUE'))" | grep "Blue it is"'''
+files-too = '''rewind real 9 | He goes back to a moment with the files as they were, what he changed himself stays, and he reads first what becomes of each
+model await write("b.txt", "of the agent")\nawait bash("echo two >> a.py")\nsay("Both stand")
+open 120x40
+see/60 model.py
+send Write it
+see/30 Both stand
+wait 0.5
+$ echo other > c.txt
+window 1
+send /rewind
+see Restores: a.py, b.txt.
+see This and later messages go, but you can return
+see c fork
+see Left alone, since you or another agent changed them: c.txt.
+see What 1 command did outside this folder can't be undone
+key enter
+gone Go back to before
+see/20 Left alone, since you or another agent changed them: c.txt.
+holds test ! -e b.txt && test -e c.txt && ! grep two a.py
+press Went back
+see/20 Restored: a.py, b.txt
+see Both stand
+holds grep agent b.txt && test -e c.txt && grep two a.py'''
+takes-back = '''rewind window 9 | He takes back a message that he just sent, changes a word, sends it again, and only the new one counts
+open 120x40
+see/60 model.py
+sent Paint it red
+send /undo
+gone heard: Paint it red
+key backspace backspace backspace
+send blue
+see/30 heard: Paint it blue
+unread Paint it red'''
+twice = '''rewind window 5 | Esc twice while nothing runs opens the way back to before his last message, and the foot says so after the first
+open 120x40
+see/60 model.py
+sent First
+sent Second
+see/20 Done
+key esc
+see/20 again to go back to before your last message
+key esc
+see Go back to before
+see Second'''
+
 [many-agents]
 by-project = '''core | A session is found by the name of its project where it is the only one there, and where there are several who asks reads their names
 $ mkdir ../apps; cd ../apps; furb begin main
@@ -6191,7 +6258,7 @@ see wrong'''
 store = '''kits window | In /kits he finds official kits, then others, below his own. An official one comes by name, another after his yes to what it can do, and so does a newer one, with his change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> $TOML
-open 100x48
+open 100x50
 wait
 type /hail
 see is a kit, and no command. /install
@@ -6232,6 +6299,19 @@ type /install d
 see dew Falls softly
 key enter
 see The kit dew is on'''
+gives-way = '''kits window 9 | A kit that he had installed and that comes with furb by now gives way to that one in an open window, with his settings kept, and one that he changed himself stays
+set kits.theme.colors "nord"
+$ for k in theme web; do git init -q $FURB_HOME/kits/$k; cd $FURB_HOME/kits/$k; echo "title = \"Older $k\"" > kit.toml; git add .; git -c user.name=a -c user.email=a@b commit -qm One; git remote add origin https://github.com/uael/furb-$k; git update-ref refs/remotes/origin/main HEAD; git config furb.owner "1 22837557"; done; echo 'about = "As I like it"' >> kit.toml
+open
+holds/30 test ! -e $FURB_HOME/kits/theme && grep -q like $FURB_HOME/kits/web/kit.toml && grep nord $FURB_HOME/furb.toml
+window 1
+type /theme
+key enter
+see two-hues
+key esc
+type /kits
+key enter
+see As I like it'''
 cannot = '''kits window 7 | A kit of others that cannot run is never told as on: he reads why
 $ $HUB
 $ cd ../them/them/furb-hail; echo 'raise ValueError("no net")' > agent.py; git -c user.name=t -c user.email=t commit -qam Net
@@ -6669,9 +6749,9 @@ see Each price stays
 begin kid
 open 110x45
 send Hi
-see /p Sessions
+see /p main Sessions
 window 1
-see /p Sessions
+see /p main Sessions
 size 100x16
 send /config sidebar
 see Sidebar ○ left ◉ right ○ hidden
@@ -6691,7 +6771,7 @@ gone ◉ left
 press ow  ▸
 press kid
 see to kid
-press    main
+key back
 see Message main
 press Context
 see Context ▾

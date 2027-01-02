@@ -1,4 +1,4 @@
-"""compact: me.used is the tokens of your past at your last reply."""
+"""compact: me.used is the tokens of your past."""
 COMMANDS = {"compact": "Shorten the past, and say what must stay", "clear": "Begin anew: the agent forgets what stands here, but you don't"}
 vars(me).update({"used": 0, "window": 0, "cut": None, "tried": 0, "forgets": 0, "unused": (), "pinned": []} | vars(me))  # cut: where it began. tried: its size at the last ask, or as it began. forgets: when its maker does. unused: what nothing named. pinned: run at each start
 _must, _why = [], set()  # what must stay, and what woke the agent, while it is asked

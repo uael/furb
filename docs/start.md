@@ -62,7 +62,7 @@ furb
 ```
 
 > [!WARNING]
-> furb doesn't ask before it runs something, so commit first. On Linux it can change every file that you can. On a Mac it can only write to your project and a few caches, but it can read everything and use the network. With `/install guard` it asks before things like `git push` or `sudo`, and with `/install rewind` you can take files and conversation back to an earlier message.
+> furb doesn't ask before it runs something, so commit first. On Linux it can change every file that you can. On a Mac it can only write to your project and a few caches, but it can read everything and use the network. With `/install guard` it asks before things like `git push` or `sudo`, and with `/rewind` you can take files and conversation back to an earlier message.
 
 Describe the bug as you'd describe it to a colleague, and press enter:
 

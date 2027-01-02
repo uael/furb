@@ -107,6 +107,7 @@ def changed_by(b):
   _, now_, _, was, *_ = [w if isinstance(w, str) else "" for w in (*whole_of(b, "words"), "", "", "", "")]
   if len(now_) + len(was) > 400_000: return [text(("too long to show here: click its name to open the file", "faint"))]
   return drawn_change(was, now_, b.what.rpartition(".")[2]) or [text(("no changes" if was == now_ else "only line ends changed", "faint"))]
+draws("call write")(lambda below, b: None if wrong(b) and b.error else column(*changed_by(b)))
 
 # The 16 named colors become inks of furb, readable on each paper. Any other is plain.
 
@@ -142,7 +143,6 @@ def detail(b):
   if made_ := show(f"call {b.kind}", b): return made_
   why_ = text((plain(b.error), "bad"), most=TAIL) if wrong(b) and b.error else None
   if why_ and b.kind != "bash": return why_
-  if b.kind == "write": return column(*changed_by(b))
   if b.kind == "ask": return column(markdown(str(whole_of(b, "words")[2]), within() - 9), *[row(text(icon("gave"), w=2), box(markdown(told(whole_of(b, "value"))), edge="none", grow=True))] * (b.end is not None and not b.error))
   said = told((b.end and whole_of(b, "value")) or "") or b.out  # what runs has no other
   rows = rows_of(said)

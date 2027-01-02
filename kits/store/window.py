@@ -59,6 +59,7 @@ def update(kit: "kit" = ""):
 @draws("newer")
 def _(below):
   """A release that is newer than this furb. Once he took it here the window goes over with no other press."""
+  if me.may == "command": asks("yields", 86400, me.root)  # each furb that he gets can bring a kit that he had installed
   if comes := any("await update(" in (a.code or "") for a in running()): goes_over.until = me.now + 60
   if me.newer not in ("", goes_over.tried) and me.now < goes_over.until: anew()  # once: each row drawn while the installer runs began one more beside it
   if below() or not settings["looks"] or me.may != "command" or not (out := asks("newest", 3600, me.root)["got"]): return below()
