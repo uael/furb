@@ -8,11 +8,11 @@ send Go
 see It is done
 send /ran
 see exit 3
-see type to find
+see Type to find
 key enter
-gone type to find
+gone Type to find
 see wrong
 key esc
-see type to find
+see Type to find
 key esc
 see It is done""", ('plain(str(a.value or "") or a.out or a.error)', 'plain("")'))})

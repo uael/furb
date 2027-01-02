@@ -1131,7 +1131,7 @@ go 150x40
 see all are written
 gone part-0.md
 press +16
-see The kit Git shows each line that changed
+see since the last commit
 key esc
 press Changed 8 files
 press 8 done
@@ -4348,13 +4348,13 @@ see a draft
 # The folder goes before the kits, and both have room to the last column
 size 58x40
 see model.py beside ▾
-gone 13 kits ▾
+gone 14 kits ▾
 key ctrl+u
 press beside?
 see Start in
 key esc
 size 59x40
-see model.py beside ▾ 13 kits ▾'''
+see model.py beside ▾ 14 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $LINKED; mkdir -p ../away/app ../away/other ../u/app
 open 70x30
