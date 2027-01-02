@@ -3915,6 +3915,7 @@ open
 send /onboard
 see Start working
 key enter
+press Not now
 see Continue to Model
 key enter
 see New sessions start with
