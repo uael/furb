@@ -1,9 +1,9 @@
-"""store: brings what you lack, such as a search of the web or a real browser, by a kit that the person agrees to. It also updates, removes and publishes one."""
+"""store: brings what you lack by a kit the person agrees to, and updates, removes and publishes kits."""
 import json, shlex
 COMMANDS = {"install": "Install a kit: an official one by its name, or owner/furb-name, of which you first see what it can do"}
 
 async def install(kit: "official kit"):
-  """Ask the person for a kit and add it: an official one by its name, any other as owner/furb-name or by an address of git. "web" searches the web and reads its pages, and "browser", with "mcp", opens a real browser. /kits shows him all."""
+  """Ask the person for a kit and add it: an official name, owner/furb-name or a git address. "browser" with "mcp" opens a real browser. /kits shows all."""
   one = await _store("asks", kit)
   try:
     if not _free(one) and not (one.get("free") and _picked(kit)) and not await _agrees(one["said"] + "\n\nIf you install it, it works in all your sessions, and /kits turns it off or uninstalls it. If you don't, nothing changes.", "Install it"): return _left(f"{kit} is not installed")
@@ -14,7 +14,7 @@ async def install(kit: "official kit"):
   return f"The kit {one['name']} is on. /kits turns it off or uninstalls it.{shared}"
 
 async def update(kit: "kit" = ""):
-  """Take what is newer in an installed kit, in "furb" itself or in each, once he said yes."""
+  """Update an installed kit, or "furb" itself or each, once he said yes."""
   told, asked, failed = [], [], []
   async def takes(one):
     on = one.get("at") in kits
@@ -32,14 +32,14 @@ async def update(kit: "kit" = ""):
   return " ".join(told) or "Everything is up to date."
 
 async def uninstall(kit: "kit"):
-  """Take an installed kit away, with its settings."""
+  """Remove an installed kit and its settings."""
   await _store("has", kit)  # or no, while all still stands
   shared = await _clears(kit)
   left = await _store("remove", kit)
   return f"The kit {kit} is uninstalled." + f" Your changes to it are in {left}." * (left is not None) + shared
 
 async def publish(kit: "kit"):
-  """Give a kit of the person to others, as a public repository of his, once he said yes."""
+  """Share a kit of the person as a public repository of his, once he said yes."""
   try: one = await _store("goes", kit)
   except Refused as why: return await ask(str, f"The person wants to give his kit {kit} to everyone at GitHub, from $FURB_HOME/kits/{kit}. {why}\nMend that, with him where the choice is his, as kits/README.md of furb shows. Read each file for what no form finds, such as the name of a customer. Then `await publish({kit!r})` asks him: answer with what it gives.", me.name)
   if not await _agrees(one["said"], "Publish it"): return _left(f"{kit} is not published")

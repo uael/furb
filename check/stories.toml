@@ -3505,6 +3505,18 @@ see over
 press printf
 see step 3
 gone step 1'''
+charts = '''charts window 9 | An agent puts a chart, a table or a few buttons into its answer, and what he presses comes back to it
+model say("""The rows:\n\n```table\n| File | Rows |\n|---|---|\n| june.log | 900 |\n| august.log | – |\n| july.log | 1.2k |\n```\n\n```chart\nJoined rows\n | before | now\nMonday | 41 | 17\nTuesday | 4 | -2\n```\n\n```buttons\nPart them now\nLeave them | Leave them as they are\n```""")
+open 70x55
+type go
+key enter
+see/30 Done
+see ▆ 41
+press july.log
+see heard: july.log
+press Leave them
+see heard: Leave them as they are
+see Part them now ✓ Leave them'''
 
 [dictates]
 
@@ -3998,12 +4010,13 @@ see Fleet
 see Skills
 see Setup
 see Logos
+see Charts
 see Theme
 see Shortcuts
 see Web
-see 17 on
+see 18 on
 $ ls $R/kits/*/kit.toml | wc -l
-see 16'''
+see 17'''
 offers = '''engine window | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work. There /onboard begins with the sign-in, and his first word closes it
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
@@ -4399,13 +4412,13 @@ see a draft
 # The folder goes before the kits, and both have room to the last column
 size 58x40
 see model.py beside ▾
-gone 17 kits ▾
+gone 18 kits ▾
 key ctrl+u
 press beside?
 see Start in
 key esc
 size 59x40
-see model.py beside ▾ 17 kits ▾'''
+see model.py beside ▾ 18 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $LINKED; mkdir -p ../away/app ../away/other ../u/app
 open 70x30
@@ -6176,7 +6189,7 @@ see wrong'''
 store = '''kits window | In /kits he finds official kits, then others, below his own. An official one comes by name, another after his yes to what it can do, and so does a newer one, with his change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> $TOML
-open 100x44
+open 100x48
 wait
 type /hail
 see is a kit, and no command. /install
@@ -6232,7 +6245,7 @@ late = '''kits window 6 | On a slow machine /kits shows at once each kit that he
 $ $HUB
 $ git init -q ../h/kits/rain; echo 'title = "Rain"' > ../h/kits/rain/kit.toml; git -C ../h/kits/rain remote add origin https://github.com/them/furb-rain
 $ mv ../python3 ../real; printf '%s\n' '#!/bin/sh' 'd=$(dirname "$0")' 'case "$*" in *json.load*) said=$(cat); case "$said" in *\"here\"*) until test -e "$d/go"; do sleep 0.2; done;; esac; printf %s "$said" | "$d/real" "$@";; *) exec "$d/real" "$@";; esac' > ../python3; chmod +x ../python3
-open 100x40
+open 100x48
 wait
 send /kits
 see/40 Kits by others to install Hail
@@ -6724,10 +6737,10 @@ kit bad It fails
 kit bad/window.py 1/0\n
 kit worse It fails
 kit worse/agent.py 2/0\n
-open 90x44
+open 90x48
 see window.py of bad failed
 sent Hi
-open 90x44
+open 90x48
 see heard: Hi
 send /kits
 type questions

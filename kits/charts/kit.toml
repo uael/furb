@@ -1,0 +1,4 @@
+title = "Charts"
+name = "charts"
+was = ["visuals"]
+about = "Lets agents answer with charts, tables and buttons. You sort a table with a click, and a button sends your answer."

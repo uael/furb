@@ -1,6 +1,6 @@
 # Kits
 
-A kit is an extension of furb. Most of what you see in furb is one: sixteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
+A kit is an extension of furb. Most of what you see in furb is one: seventeen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
 
 ```
 /install browser
@@ -41,7 +41,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | --- | --- |
 | [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and talk. Needs an OpenRouter account or a Mac with Apple silicon |
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session from your phone, out loud, while it works |
-| [Charts](https://github.com/uael/furb-charts) | Charts, sortable tables and buttons in the answers |
 | [Inspect](https://github.com/uael/furb-inspect) | Shows what the model was thinking, and what was in its variables |
 | [Threads](https://github.com/uael/furb-threads) | Comments on lines, files and commands, for everyone in the project and for the agents |
 
@@ -72,6 +71,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Theme](../kits/theme) | `/theme` changes the colors of the window, and you can make your own |
 | [Shortcuts](../kits/shortcuts) | Send a message when the work is done, `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer |
 | [Web](../kits/web) | Web search, pages, PDFs and YouTube transcripts. No key needed |
+| [Charts](../kits/charts) | Charts, sortable tables and buttons in the answers |
 
 ## Make your own
 

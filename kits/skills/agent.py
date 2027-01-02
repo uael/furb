@@ -24,7 +24,7 @@ async def skills(find=""):
   return "\n".join(rows) or f"No skill is about {find!r}"
 
 async def skill(name: "skill", on=True):
-  """You read a skill, and its code runs: the file that its head names under metadata: as furb: x.py. It stays until on=False, also through a compact."""
+  """Read a skill, and run its code. It stays, through a compact too, until on=False."""
   if not on:
     if name in me.skills: me.skills.remove(name)
     held.discard(f"{name} skill")

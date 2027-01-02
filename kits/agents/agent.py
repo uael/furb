@@ -1,4 +1,4 @@
-"""agents: others beside you, each a session that people see. Do a task yourself, each part of it too, since another one reads all anew. Take one for a judgment, or a large reading of which you need the end alone. A new one knows only what you tell it, so it judges well, a copy all that you know. Share a long list: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
+"""agents: others beside you, sessions that people see. Do a task and each part of it yourself, since another reads all anew. Take one for a judgment, or a large reading whose end alone you need. A new one knows what you tell it alone, so it judges well; a copy knows all you know. Share a long list: await asyncio.gather(*[consult(bool, q, fork()) for q in questions]). When a person asks: rename(name), recap("2h"), pause_others(on)."""
 import shlex
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
@@ -10,7 +10,7 @@ def _furb(do, who="", **words):
   return a
 
 async def models(find=""):
-  """What start_agent() can take, the newest first: three of each account, or 60 with a word."""
+  """What start_agent() can take, newest first: three per account, or 60 with a word."""
   rows = [one for one in reversed(await _furb("models")) if not one.get("why") and find in one["name"]]
   few = rows[:60] if find else [one for _, those in itertools.groupby(rows, key=lambda one: one.get("by")) for one in [*those][:3]]
   return [one["name"] for one in few]
@@ -45,7 +45,7 @@ async def _busy(asked):
   return float(re.search(r"\d+[.,]\d+", said)[0].replace(",", ".")), int(said.split()[-1])
 
 async def bash_at(machine, command, timeout=600):
-  """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays. Never ssh: a wall there opens by his yes."""
+  """bash() there, on your files of now, for a build or test. "" takes the freest of his machines. A new file stays. Never ssh: a wall there opens by his yes."""
   if not machine:
     asks = {asyncio.ensure_future(_busy(_there(one, _LOAD, 20, False) if one else bash(_LOAD))): one for one in ["", *(await _furb("settings"))["machines"]]}
     done, late = await asyncio.wait(asks, timeout=20)  # one that sleeps holds up nothing
@@ -92,14 +92,14 @@ async def fork(name="", model="", first=""):
   return await start_agent(name or me.name + "-copy", model, first, True)
 
 async def consult(answer_type, message, who=""):
-  """The answer of one agent, which ends then: a new one, or who, such as fork()."""
+  """One agent's answer, and it ends: a new one, or who, such as fork()."""
   who = await who if inspect.iscoroutine(who) else who or await start_agent(me.name + "-asks")
   of = vars(me).get("of")  # the one of which this is a copy, and no name, since that can change meanwhile
   try: return await ask(answer_type, message, who)
   finally: vars(me).get("of") == of and retire(who)  # a copy stops this program of its source, who still waits
 
 def retire(name):
-  """End an agent that you began. A word opens it again."""
+  """End an agent that you began. A word reopens it."""
   if name in me.began: me.began.remove(name)
   return _furb("end", name)
 
@@ -113,7 +113,7 @@ def _ago(at):
 def _told(rows): return "\n".join(f"{one['name']} {one['does']}{f" ({one['why'][:80]})" * bool(one['why'])} for {_ago(one['since'])}, begun by {one['by']}, {one['model']}, ${one['cost']:.2f}: {one['question'] or (one['said'] or {}).get('text') or one['first']}" for one in rows)
 
 async def agents(find=""):
-  """Who works in this project. With words of a work, who has it in any project."""
+  """Who works in this project, or, with words of a work, who has it."""
   rows = await _furb("sessions", **({"ended": True} if find else {"folder": me.cwd}))
   found = [one for one in rows if all(word in json.dumps(one).lower() for word in find.lower().split())]
   found.sort(key=lambda one: (one["does"] == "ended", -one["last"]))

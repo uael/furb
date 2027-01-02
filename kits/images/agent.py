@@ -3,7 +3,7 @@ _ENDS = r"\.(?:png|jpe?g|gif|webp|bmp|tiff?|heic)"
 _IMAGE = re.compile(rf'(?i)!\[[^\]\n]+\]\(((?:[^()\n]|\([^()\n]*\))+{_ENDS})\)|(?<![\w@$/.~-])@(?:"([^"\n]+{_ENDS})"|([\w.~/-]+{_ENDS})(?![\w/-]))')
 
 def view_image(path, crop=""):
-  """Look at an image. Of a large one crop="800x600+0+200", wide, high, right and down, shows a part as it is."""
+  """Look at an image; crop="800x600+0+200" (wide, high, right, down) shows part of a large one."""
   return call("look", "images", "see", [path, me.cwd, crop], made=Text, show=span())
 
 @on("say")

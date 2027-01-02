@@ -16,7 +16,7 @@ async def pinned(code):
       if got := eval(compile(ast.Module([node]), id, "exec", ast.PyCF_ALLOW_TOP_LEVEL_AWAIT), names): await got
 
 def compact(keep=""):
-  """Shorten your past: you are asked what stays, keep says what must. It begins by itself near the limit."""
+  """Shorten your past; keep says what must stay. It begins by itself near the limit."""
   _must.append(keep)
   if len(_must) == 1: start(_shrink)
 
@@ -28,7 +28,7 @@ def clear():
   me.sent, me.anew, me.pinned = 0, loop.row, []  # True above: a face tells it from a compact by that
 
 async def past(words, most=5, around=300) -> str:
-  """The newest texts from before a cut with this exact phrase, and letters around it."""
+  """Texts from before a cut with this exact phrase."""
   bare, got = lambda text: re.sub(r"\\+\w|\W+", "", text), []  # one text has other signs in a call, at its end and where it is printed
   seen = bare(str(transcript))
   rows = (await call("furb", {"do": "find", "text": words, "most": most * 4, "before": me.anew or me.cut}))["rows"]
