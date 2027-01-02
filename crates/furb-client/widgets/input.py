@@ -886,7 +886,8 @@ def quiet(long=True):
 
 @draws("standing")
 def standing(below):
-  ago = lambda at: (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", "faint")
+  ago = lambda at, look_="faint": (f" {seconds(int(me.now - at))}" if at and me.now - at >= 1 else " ", look_)
+  live = lambda word: [*shine(word), ago(at, "faint glow")]
   if view.id and is_gone(): each_second(); return [("Gone", "warn"), ago(me.since)]
   if not (s := in_view()): return []
   (how, at), why, goes_ = now_of(s), short(doing(s), max(24, me.width // 3)), goes_now()
@@ -901,15 +902,15 @@ def standing(below):
     if me.parts and word_ == "Stopped": return [("Go on", "", "speaks Go on")]  # its row says the rest
     return [(word_, "warn" if word_ == "Failed" else "dim"), (f" {seconds(int(over_)).split(' ')[0]} ago" if over_ >= 60 else f" {'in' if word_ == 'Done' else 'after'} {seconds(took)}" if took >= 1 else "", "faint")]
   each_second()
-  if how == "asks": return [*shine("Waiting"), ago(at), ("  for your answer", "dim")]
+  if how == "asks": return [*live("Waiting"), ("  for your answer", "dim")]
   if sign_ := {"paused": "paused", "halted": "stuck"}.get(how): return [icon(sign_), (sign_.capitalize(), "warn"), ago(at)]
   if me.parts and not place.key: return []  # the talk itself says it, right above
   if how == "waits":
     if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
     runs_ = b.kind == "bash" if (b := awaited(view.talk)) else why[:6] not in ("until ", "waits ")  # its end comes before the state
-    return [*shine("Running" if runs_ else "Waiting"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
+    return [*live("Running" if runs_ else "Waiting"), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = ("Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working") if goes_ else "Preparing"
-  return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
+  return [*live(word_), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves
 
 def foot_words(stands_):
   """The words at the left of the foot, in one place with a tip behind them and without. What is a button of its own has room before it."""
@@ -919,7 +920,7 @@ def hints(keys_, stands_=(), room_=None):
   room_ = room_ or within()
   says_ = lambda n, least=4, most=999: (n, fitting(keys_[n][1], "dim", least=least, most=most, pre=f"{keyed(keys_[n][0])} ", post="   "))
   parted = foot_words(stands_)
-  time_ = next((p[0] for p in parted if p[1] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
+  time_ = next((p[0] for p in parted if p[1][:5] == "faint" and re.fullmatch(r" (\d[\w ]*)?", p[0])), " " * 9)  # no key moves as it grows
   left = [*parted, *[(" " * max(3, (9 if me.width >= 80 else 6) - len(time_)), "")] * bool(stands_)]
   ends = [n for n, k in enumerate(keys_) if k[0] == "esc" and n == len(keys_) - 1 or k[0] == "esc esc"][::-1]
   enter_ = [n for n, k in enumerate(keys_) if k[0] == "enter"][:1] or [0] * bool(keys_)

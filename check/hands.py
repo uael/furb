@@ -1125,7 +1125,7 @@ def tells(h):
   long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long
   h.brings(way='@draws("standing")\ndef _(below): return [("Go on", "accent", "view model")]\n'); assert foot("view model").startswith("Go on   opus   ")
   h.brings(way='@draws("hints")\ndef _(below): return [("ctrl+x", "models", "view model")]\n'); assert "click" not in foot("view model")
-@law('*foot_words(stands_)', '("  ", ""), *stands_', ' " * (len("Preparing") - len(word_))', '"', (Input, ' " ", "', ' "", "'))
+@law('*foot_words(stands_)', '("  ", ""), *stands_', ' " * (len("Preparing") - len(word_))', '"', (Input, ' " ", l', ' "", l'))
 def foot_keeps(hand):
   """A word of the foot under the pointer, and all before it, stays in its column, and what a press does stands behind. So does what it offers as Thinking becomes Working."""
   h = hand(); keys_ = lambda word: (row := h.foot, row.index("esc esc"))[1] if word in h.foot else word
@@ -1526,16 +1526,16 @@ def asked_there(h):
   h.lies(3); assert not above(); h.lays(40)
   for _ in "abc": h.lies(); assert above() and "<pasted" not in h.line("Which * is __init__? 2**8+2**9") != "" and "`" not in h.page and '"pasted 0' not in json.dumps(h.tree)
 
-@law("faint glow", "faint", '*shine("Running" if runs_ else "Waiting")', '("Running" if runs_ else "Waiting", "dim")', '[*shine("Waiting")', '[("Waiting", "dim")', 'glowing(commands_)', "' glow'", '(b.by or "")[:5] not in ("", "first"', "shown(b", 'why[:6] not in ("until ", "waits ")', "0", (Work, '+ " glow', '+ "'), [" and not not_going(those[0])", "len(those) == 1 and going_of", ' + " glow" * lit_'])
+@law('*live("Running" if runs_ else "Waiting")', '("Running" if runs_ else "Waiting", "dim")', '[*live("Waiting")', '[("Waiting", "dim")', 'glowing(commands_)', "' glow'", '(b.by or "")[:5] not in ("", "first"', "shown(b", 'why[:6] not in ("until ", "waits ")', "0", (Input, "faint glow", "faint"), (Work, "faint glow", "faint", '+ " glow', '+ "'), [" and not not_going(those[0])", "len(those) == 1 and going_of", ' + " glow" * lit_'])
 def times_glow(hand):
   """What goes on glows with its own time. The sum over several, and what is held, stand still. A command that just ended is no wait."""
   glow = lambda: [those for row in drawn(h.tree) if (those := [p[0].strip() for p in row if "glow" in p[2] and "1 working" not in p[0]])]
-  h = hand().stands("judge").stands("scout", does="paused").knows().opens_room(); one = h.replies("1"); [h.begin("ask", name, "str", "Look", by=one) for name in ("judge", "scout")]; h.ends(one).rest(4); assert glow() == [["Waiting"], ["judge", "4s"], ["main", "5s"], ["Working"]], h.page
-  h = hand(); one = h.replies("1"); h.bash("make", one); h.ends(one).rest(4).press("Running").rest(); assert glow() == [["Running", ""], ["5s"], ["Working"]], h.page; h.bash("ls", one); h.tells().rest(2); assert glow()[0] == ["Running"], glow()
+  h = hand().stands("judge").stands("scout", does="paused").knows().opens_room(); one = h.replies("1"); [h.begin("ask", name, "str", "Look", by=one) for name in ("judge", "scout")]; h.ends(one).rest(4); assert glow() == [["Waiting"], ["judge", "4s"], ["main", "5s"], ["Working", "5s"]], h.page
+  h = hand(); one = h.replies("1"); h.bash("make", one); h.ends(one).rest(4).press("Running").rest(); assert glow() == [["Running", ""], ["5s"], ["Working", "6s"]], h.page; h.bash("ls", one); h.tells().rest(2); assert glow()[0] == ["Running"], glow()
   h = hand(); h.begin(); h.plays("x()"); h.state().rest(4); assert ["Thinking", "4s"] in glow() and ["Running", "4s"] in glow(), h.page
-  h.state(does="waits", why="sleep 2").rest(); assert "Waiting" not in h.page and "sleep 2" in h.page and ["Running"] in glow(), h.page
-  h.state(does="asks", question="Which?").rest(); assert ["Waiting"] in glow(), h.page
-  one = h.replies("1"); h.begin("furb", {"do": "send"}, by=one); h.ends(one).state(does="waits", why="x").rest(); assert ["Waiting"] in glow(), h.page
+  h.state(does="waits", why="sleep 2").rest(); assert "Waiting" not in h.page and "sleep 2" in h.page and ["Running", "5s"] in glow(), h.page
+  h.state(does="asks", question="Which?").rest(); assert ["Waiting", "6s"] in glow(), h.page
+  one = h.replies("1"); h.begin("furb", {"do": "send"}, by=one); h.ends(one).state(does="waits", why="x").rest(); assert ["Waiting", "1s"] in glow(), h.page
 
 @law(', "alt+f", "ctrl+right"', ",", (Input, "[^\\W_]", "\\w"))
 def next_word(h):
