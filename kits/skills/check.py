@@ -163,7 +163,7 @@ def leaves(w):
   assert folder.exists()
   old()
   anew()
-  assert not folder.exists() and (w.folder / "home/dropped/rows-of/SKILL.md").exists() and "nobody called for 30 days" in w.past()
+  assert not folder.exists() and [*(w.folder / "home/dropped").glob("rows-of.*/SKILL.md")] and "nobody called for 30 days" in w.past()
 
 prove("kits/skills", {
   keeps: [("if n > 3 and", "if n > 0 and"), ("  me.placed += [name for name, *_ in got]\n", ""), ("      todo += {", "      {")],

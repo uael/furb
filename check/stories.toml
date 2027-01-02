@@ -6751,7 +6751,7 @@ log two 'now 42 63'
 window 1
 press undo
 see Dropped
-holds ls ../h/dropped | grep -x 'twice\|thrice''''
+holds ls ../h/dropped | grep '^\(twice\|thrice\)[.]''''
 first = '''core | At the first start his model and effort are those that he set in another program of this machine, as Codex
 try home login= && grep -v '^model' $TOML > new && mv new $TOML
 file ../u/.quill {"model": "quill-large/medium"}

@@ -87,13 +87,10 @@ async def keep_function(name, when, everywhere=False):  # with no docstring, sin
   if name not in parts: raise Refused(f"You have no function {name}()")
   if not (doc := inspect.getdoc(names[name])): raise Refused(f"{name}() has no docstring, and who calls it later reads nothing else: say what it gives")
   slug, code = name.strip("_").replace("_", "-"), "".join(sorted(parts.values(), key=lambda part: bool(re.match(r"(async )?def |@", part))))
-  top = "$FURB_HOME/kits" if everywhere else str(await bash("git rev-parse --show-toplevel 2>/dev/null || pwd")).strip() + "/.agents/skills"
   files = {"kit.toml": f"title = {json.dumps(slug.replace('-', ' ').capitalize())}\nabout = {json.dumps(when)}\nshown = true\n", "agent.py": f"{json.dumps(f'{slug}: {when}')}\n{code}"} if everywhere else {
     "SKILL.md": f"---\nname: {slug}\ndescription: {json.dumps(when)}\nmetadata:\n  furb: {name}.py\n---\n`{name}{inspect.signature(names[name])}`: {doc}\n", f"{name}.py": code}
-  folder = str(await bash(f'cd "{top}" 2>/dev/null || mkdir -p "{top}" && cd "{top}" && [ ! -e {slug} ] && mkdir {slug} && cd {slug} && pwd', ok=(0, 1))).strip()
-  if not folder: raise Refused(f"{top}/{slug} is there already: change it, or take another name")
-  for path, text in files.items(): await bash(f"cat > '{folder}/{path}'", text)
-  await call("look", "skills", "keeps", [folder, code])
+  folder = slug not in kits and await call("look", "skills", "keeps", [slug, files, code, everywhere])
+  if not folder: raise Refused(f"{slug} is there already: change it, or take another name")
   if everywhere:
     for _ in range(40):
       if slug in kits: break
@@ -103,9 +100,9 @@ async def keep_function(name, when, everywhere=False):  # with no docstring, sin
   tell("skills", f"Kept {name}() {'for all projects' if everywhere else 'for this project'}: {folder}")
 
 async def drop_function(folder, why=""):  # a person takes it back, or nobody called it for 30 days
-  await bash(f"mkdir -p \"$FURB_HOME/dropped\" && rm -rf \"$FURB_HOME/dropped/$(basename '{folder}')\" && mv '{folder}' \"$FURB_HOME/dropped/\"")
+  lies = await call("look", "skills", "drops", [folder])
   if (name := folder.split("/")[-1]) in me.skills: await skill(name, False)
-  tell("skills", f"Dropped {name}{why}. It lies in $FURB_HOME/dropped")
+  tell("skills", f"Dropped {name}{why}. It lies in {lies}")
 
 _own = []  # the names of the kits that hold such a function, once the first reply of this memory looked
 @on("done")

@@ -1,5 +1,5 @@
 """The skills on this machine: those of a project, of a person, of furb and of the plugins of Claude Code and Codex."""
-import glob, hashlib, json, os, re, subprocess, time
+import glob, hashlib, json, os, re, shutil, subprocess, time
 
 ALLOWED = os.environ["FURB_PROJECT"] + "/skills-allowed"
 
@@ -84,9 +84,36 @@ def _saves(rows):
   with open(KEPT + ".new", "w") as file: json.dump(rows, file)
   os.replace(KEPT + ".new", KEPT)
 
-def keeps(folder, code):
+def _puts(path, text):
+  with open(path + ".new", "w", encoding="utf-8") as file: file.write(text)
+  os.replace(path + ".new", path)
+
+def _dropped(folder):
+  os.makedirs(os.environ["FURB_HOME"] + "/dropped", exist_ok=True)
+  return "%s/dropped/%s.%d" % (os.environ["FURB_HOME"], os.path.basename(folder), time.time() * 1000)
+
+def _own(folder):
+  if folder not in data(KEPT): raise SystemExit(f"furb kept nothing in {folder}")
+
+def keeps(slug, files, code, everywhere):
+  """Its new folder, or none when one is there. No command of an agent may write into the home of furb, so this does, and only these files."""
+  top = os.getcwd()
+  while not os.path.exists(top + "/.git") and top != os.path.dirname(top): top = os.path.dirname(top)
+  folder = (os.environ["FURB_HOME"] + "/kits/" if everywhere else (top if os.path.exists(top + "/.git") else os.getcwd()) + "/.agents/skills/") + slug
+  if not re.fullmatch(r"[\w-]+", slug) or os.path.exists(folder): return ""
+  os.makedirs(folder)
+  for name in files: _puts(f"{folder}/{os.path.basename(name)}", files[name])
   allow("", code)
   _saves({**data(KEPT), folder: time.time()})
+  return folder
+
+def drops(folder):
+  """Out of use. Nothing is lost: it lies in dropped."""
+  _own(folder)
+  gone = _dropped(folder)
+  shutil.move(folder, gone)
+  _saves({one: at for one, at in data(KEPT).items() if one != folder})
+  return gone
 
 def used(path):
   rows = data(KEPT)
