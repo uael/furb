@@ -5760,7 +5760,7 @@ $ $ALONE; $ONE 'b = bash("echo ran >> f; sleep 9")'; furb pause one; $SQL ../h2/
 see heard: After
 gone two waits
 holds test $(wc -l < f) = 1
-holds test $(ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "select 1 from log where said like '%.ask' || row || '\"%'" $COUNT_IS 2'''
+holds test $(ls ../h2/sessions/*/log | xargs -I@ sqlite3 @ "select 1 from log where said like '%.ask0' || row || '\"%'" $COUNT_IS 2'''
 
 [any-model]
 changes = '''client window 2 | He changes model and effort of any agent by a press or /model, its next reply takes it, and new sessions the first one
