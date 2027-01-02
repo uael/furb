@@ -26,7 +26,7 @@ So the log is what is true. Every process may die between two steps, and the sam
 | `release/` | the archives, the line that installs one, and what tries both | `.github/workflows/release.yml` |
 | `docs/`, `.agents/skills/` | why furb is as it is, and how its parts are made | `docs/design.md` |
 
-Each part has one owner, for good. The skills `role-NAME` alone say who has what, `print(await crew())` shows them, and the longest place counts. Such a skill holds what a role is for, what it decides and what shows that it is done well, and never a day or what is under way: that stands on the list.
+Each part has one owner, for good. The skills `role-NAME` alone say who has what, `print(await crew())` shows them, and the longest place counts. Such a skill never holds a day or what is under way: that stands on the list.
 
 A kit in `kits/` is on for everybody, until a person turns it off, and a release brings no kit from anywhere else. What is not of a first start is a kit in a repository of its own, on for who installs it, and its `check.py` holds its stories.
 
@@ -59,10 +59,11 @@ A title says what is so now, in one plain sentence. `fix: ` in front means that 
 
 - **A second special case for one idea means that the idea is wrong.** Replace it, and let the cases go with it.
 - **A repair and a text take out at least what they add**, and a new power takes out what it replaces. What nobody uses any more goes in the same commit: code, setting, test and text.
-- **A bound says how large the whole may be, and no owner moves it.** That holds for its number, for what is counted and for where it stands. No area has one of its own: what is free is for all. What no story names is a detail and goes first. When a power does not fit, tell who holds the sizes which one and what it costs. Never drop it in silence, nor pay with a check, tighter code or the words that say why: what nobody can follow is no cut.
+- **A bound says how large the whole may be, and no owner moves it.** That holds for its number, for what is counted and for where it stands. What no story names is a detail and goes first. When a power does not fit, tell who holds the sizes which one and what it costs. Never drop it in silence, nor pay with a check, tighter code or the words that say why: what nobody can follow is no cut.
 - **When you cannot do all of what was asked, say so at once**, with what does not fit. Several orders that exclude each other go back to who gave them.
 - **It holds when the real program showed it**, and not a stand-in or a word of an agent. A check that never failed on a planted fault has proved nothing.
 - **A failure says what is wrong and what one can do.** Nothing waits, drops or repairs in silence.
+- **What a person can do an agent can do, and the other way round**, by one function. It may be refused, with its reason, and is never missing.
 - **What costs money begins, and what people can do with furb goes, only by a yes of the person.**
 - This repository is read by strangers: no name, account, private path, key or word of a person.
 
