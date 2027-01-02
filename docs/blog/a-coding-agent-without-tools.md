@@ -60,20 +60,9 @@ You can also ask furb to change its own window. I asked for Snake above the mess
 
 When furb crashes there might be a loop in its third round, with variables and all, and you don't want to lose that. So furb runs the programs in CPython compiled to WebAssembly, where the whole memory is one big array. It writes a copy of that to the disk from time to time, plus a log of everything that comes in. When you start it again, it loads the copy and goes through the log, and then the loop is back in its third round. The tests that it was waiting for run in a process of their own and don't notice any of this.
 
-## My home folder
+## YOLO by default
 
-furb runs what the model writes as your user, and it doesn't ask you first.
-
-On 29 December an agent tried to delete an old copy of a folder. It had put the path together from two parts and the first one ended in a newline, so this ran:
-
-```
-rm -rf /Users/me
-/smooth_was; cp -Rc ...
-```
-
-Yes, that first line is my home folder. `rm` had more than three minutes before a timeout stopped it. I noticed because furb's login files were gone. I still had my code, but most of my configuration was deleted.
-
-furb now refuses to delete your home folder, and on a Mac commands run in a sandbox where they can only write to the project and to some caches. They can still read everything and use the network. There's no sandbox on Linux. Please try it in a container first, with a fresh clone of something:
+furb runs what the model writes as your user, and it doesn't ask you first. On a Mac, commands run in a sandbox where they can only write to the project and to some caches, but they can still read everything and use the network. There's no sandbox on Linux. If you don't want that, run it in a container:
 
 ```sh
 docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
