@@ -30,7 +30,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 ## The pointer
 
 - The whole plate or word under the pointer lights in the next frame, and it alone. A word takes the brightest ink of the screen and its ground stays as it was. A card, and a row on one, raises its ground by one step, whole and with its edges, far below `mark`, which says that something is chosen. Nothing moves. To choose a thing changes its ground or its mark alone, and no word of it.
-- What a thing is and what a press does stands in the foot while he points at it, so it hides nothing. Of what a kit put there it names the kit. What needs more than a row, such as a value or the whole of a cut text, opens after the pointer rests 350 ms, `REST` in `crates/furb-client/src/window/hand.rs`, beside the row or below it and never on it. A press opens it for good.
+- What a thing is and what a press does stands in the foot while he points at it, so it hides nothing. Of what a kit put there it names the kit. What needs more than a row, such as a value or the whole of a cut text, opens after the pointer rests 350 ms, `REST` in `hand.rs`, beside the row or below it and never on it. A press opens it for good.
 - A press is a down and an up on one thing. It counts also when the thing was drawn again between the two, and when the pointer slipped by one cell. A press outside of an open dialog, menu or card closes it, and does nothing else.
 - A drag selects text, two presses take the word and three the line. While he drags, the wheel or an edge scrolls on and the mark grows. At its end the text is copied, and lights up once: no words say it, and no row moves. What is copied in another way says so in a notice. Signs, line numbers and bars are not in the copy.
 - The second button opens the acts of the thing below it, right at the pointer. The first row names the thing, then comes the usual act, what destroys comes last and in `bad`. While he points at a row that has such acts, one sign at its end, `⋯`, opens the same menu, in cells kept free.
@@ -50,14 +50,14 @@ Go over the screen word by word. For each noun answer: what does it show when he
 | a letter | writes. It is an act only in a view where nobody writes |
 
 - No act needs a key with ⌘, since a terminal keeps those for itself.
-- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `crates/furb-client/widgets/views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
+- A new key: first `git grep -nE 'key\("' -- crates/furb-client/widgets kits` and `grep -nE 'key\("' ../furb-*/window.py` for those that are taken. Give it a row in `HELP` of `views.py`. Of a key of a kit the first line of its docstring is all that `/help` tells.
 
 ## The input
 
 - **What he wrote is sacred.** It survives a view that opens, a question, a refusal, a new version of the window, a restart and a kill. No key of his draft ever answers something that opened by itself. Each field in which he writes, also one for a name, keeps the keys until he leaves it.
 - As he types, the rest of the newest line that begins so stands in `faint`. `→` takes all of it, and the key that jumps a word takes one word. It offers no command that failed and no path that is gone while another earlier line fits. `↑` goes through what he sent, first in this session, then in this project, also in a window with no history of its own. A draft that he left for it comes back.
 - `/`, `@` and `$`, which is a text but before the name of a skill, open a list over the input while he goes on writing. It is filtered by what he types, says what each entry does, marks the current value, and goes on to the values: after `/model ` come the models.
-- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_` in `crates/furb-client/widgets/input.py`, scrolls inside and leaves the last rows of the talk in sight.
+- Each list that opens has both edges of the input, shows 8 rows at most, by `rows_`, scrolls inside and leaves the last rows of the talk in sight.
 - A picture, a file and a long paste become a chip at their place in the text. A picture has a small colored icon and a name with a number and its true kind, such as image-1.png and then image-2.jpg. A press on a chip opens it, and one delete takes it away. A color or a mark in the input begins and ends on the cells of its words, also after an emoji, in a wrapped row and in Python.
 - A question stands right above the input, and the input takes its hue while the question has the keys. One choice is lit from the start, a press takes one, a number and `enter` too, and the last is his own words, which he writes in the input. With several open it is plain which one he answers.
 - A message that waits for the agent is seen at the end of the talk, and he can still change it or take it back.
@@ -85,7 +85,6 @@ Motion tells that something works or changed for him, in one small language:
 | this works now | one picture of light plays over the whole page by the clock, and each such word and sign shows its part of it | the ink of the word and `lit` alone: a light crosses at 24 columns a second, now faster, now slower, a slow one against it, and a fine ripple comes and goes in patches |
 | this line runs | its number turns into the spinner of its kind, and its ground is lit | one cell, 8 signs a second |
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
-| he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
 - Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. Where no light is, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.

@@ -1,7 +1,7 @@
 """The page is made from facts: what the daemon says of each session, and what he folded or typed."""
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
-me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
+me = types.SimpleNamespace(filed=None, was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
   near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, frame=None, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="", moved=0, grew=0, slowed=0, slow=0.0, urgent=None)
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
@@ -1578,7 +1578,7 @@ def goes_to(id, back=False):
   view.since = me.began if first else me.now
   view.id, view.talk, view.older = id, t if (t := talks.get(id)) and t.come else follows(id), 0
   do("session", whole_id(id))
-  me.filed = first  # whether its settings came: those of before are of another session
+  if not first: me.filed = False  # whether its settings came, None before any did: those of before are of another session
   asks_settings(); takes_kits(); takes_state(first)
   if words_: state("past").said = [*state("past").said, words_]  # up brings back what he wrote to one that is gone
   shuts_rows(); me.seq, choice.up = me.seq + 1, ""
@@ -1936,15 +1936,16 @@ def receive(kind, *x):
 
 def not_yet():
   """Whether the first page waits for the session that he named, so none shows that is not his."""
-  return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state) or waits_for_state()
-def waits_for_state():
-  """Whether what runs in a session to which he comes back is not here yet: a page without it would jump a moment later."""
-  return view.talk.had and "row" not in view.talk.state and me.linked and me.now < view.since + 0.1
+  return not me.began or me.now < me.held and not me.drawn and not (view.talk.come and view.talk.state) or me.now < whole_by()
+def whole_by():
+  """Until when a page waits for what would move it: where the sidebar stands, or what runs in a session to which he comes back."""
+  late_ = not me.parts and view.since == me.began and (me.filed is None or not view.talk.come)
+  return view.since + (0.5 if late_ else 0.1) if me.linked and (late_ or view.talk.had and "row" not in view.talk.state) else 0.0
 def draw():
   """The page as a tree, or None when nothing changed that must show now: what others write shows five times a second."""
   waits()
   if me.late is not None: again(1); emit("held", "")
-  if not_yet(): return again((view.since + 0.1 if waits_for_state() else me.held) - me.now)
+  if not_yet(): return again((whole_by() or me.held) - me.now)
   if me.linked and looks():  # the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   alone_ = not acts_here()

@@ -1,7 +1,7 @@
 aside = types.SimpleNamespace(first=0, seen="", late=set(), kits={}, goes=0, turned=0, shows="", now="")  # seen: the row for which it turned last. late: the cards that still fold, and goes: when. kits: which cards keep their row. turned: when he pressed a card.
 
 def breadth():
-  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
+  return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and me.filed is not None and not me.parts and (show("side at") or not is_hidden()) else 0
 def bar(parts, wide, of=1.0):
   """Shares of a whole as a line, each (share, look). A cell looks as the share at its middle."""
   ends = [*itertools.accumulate(share for share, _ in parts)]
@@ -493,6 +493,7 @@ def turns_side():
 def cornered(x, out=0):
   """The first row with the sign of the sidebar in its outer corner. So many blanks beyond it are pressed as well."""
   if x[0] != "t": return column(cornered(text("")), x)
+  if me.filed is None: return x
   left_, ink = side_at() == "left", "faint" if breadth() or keys.on == "Beside" else "dim"
   sign_, out_ = [("◧" if left_ else "◨", f"{ink} aside", "sidebar")], [(" ", "", "sidebar")] * out
   return ["t", {**x[1], **({"lead": pieces([*out_, *sign_, (" ", "", "sidebar"), *x[1].get("lead", ())])} if left_ else {"right": pieces([*x[1].get("right", ()), ("  ", "", "sidebar"), *sign_, *out_])})}, x[2]]

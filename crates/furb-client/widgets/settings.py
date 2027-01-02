@@ -1,4 +1,4 @@
-def filed(): return (given("settings", 20) or {}).get("keys") or me.settings * me.filed
+def filed(): return (given("settings", 20) or {}).get("keys") or me.settings * bool(me.filed)
 def settings_(on=False):
   """Each setting as it is now, with what he pressed until the daemon answered. The folder of a kit stands here if a file names it."""
   pressed = {line["name"]: line["value"] for line in on_way("set") if holds_here(line.get("in"), line["place"])}

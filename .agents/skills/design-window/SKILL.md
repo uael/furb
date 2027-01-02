@@ -6,10 +6,7 @@ description: Use before you change or judge what the window is made of: its sand
 
 ## The window
 
-| Option | Weight | Why |
-|---|---|---|
-| **The window is a sandbox of its own: its widgets are Python, and Rust lays out and draws** | 88 | The parts of furb and those of a kit are the same thing, so a kit can change all that a person sees. A fault ends one step and never the window. A new widget needs no build. |
-| A view runs in a copy of the sandbox of the agent | 64 | It sees the names of the agent, but each key needs a copy and a way through the daemon. |
+**The window is a sandbox of its own: its widgets are Python, and Rust lays out and draws** (88). The parts of furb and those of a kit are the same thing, so a kit can change all that a person sees. A fault ends one step and never the window. A new widget needs no build. In a copy of the sandbox of the agent (64) a view sees the names of the agent, but each key needs a copy and a way through the daemon.
 
 A widget can start a program of its kit beside the window, where the person sits, since his microphone is there and the session can run
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. While it says that it is busy, no newer furb cuts it. A kit that came with a folder starts one only once the person turned
@@ -19,16 +16,12 @@ What a person sees of an agent:
 
 | Question | Taken | Weight, and what lost |
 |---|---|---|
-| What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs` | 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours |
+| What draws the cells and reads the keys | Code of furb, `draw.rs` and `term.rs` | 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours |
 | Where a notice stands | In the empty row under the room, also while work runs: the foot goes on saying what works, and no row of the talk moves. Several at once end on that row, and a page at its end moves up by the rows above it | 85. A row of its own (50): the room moved for `copied 1 line` |
 | What comes to an agent from another one, a kit or a command | One folded row that says in plain words from whom it is and what it is about, and a press opens it | 86. Whole (30): on a real session most of the page was words that were for no person |
 | A word of an answer that streams | It shows once it is whole | 84. Letter by letter (60): the part stands on a row that the whole does not fit, then leaves it |
 
-How a window begins anew, after a build, another text, a fault or a kill:
-
-| Option | Weight | Why |
-|---|---|---|
-| **A snapshot of its widgets, one for all sessions with the same texts, and the last page as the window before left it in the terminal. The past is read anew, and what he typed and opened comes from the daemon** | 90 | The page stands in the first frame, and what he types goes to the widgets as soon as the sandbox is there, some 0.1 s later. A snapshot is 25 MB for all windows together, the last three stay, and nothing of a session stands in it, so an old one cannot be wrong. |
+A window begins anew, after a build, another text, a fault or a kill, from a snapshot of its widgets, one for all sessions with the same texts, and from the last page, which the window before left in the terminal (90). The past is read anew, and what he typed and opened comes from the daemon. So the page stands in the first frame, and what he types goes to the widgets some 0.1 s later. A snapshot is 25 MB for all windows together, the last three stay, and nothing of a session stands in it, so an old one cannot be wrong.
 
 ### What stands beside the room
 
@@ -44,7 +37,7 @@ How a window begins anew, after a build, another text, a fault or a kill:
 What fills the context opens above its rows (84, below them 62), so the second press at one place folds it again. The daemon says how many bytes each part has, and the window scales them to the
 tokens that the provider counted (86).
 
-An open window becomes the newest one by `exec`, once that one drew a page with no session (`TRIES`), by itself after half a minute with nothing open (`takes_newer()`, 86) or at once by a press at its top, `f7` or `/update`. A kit or a setting that changed is taken in place, by `takes_kit`. Refused for a text of furb (62): the next start was then another way with faults of its own.
+An open window becomes the newest one by `exec` once that one drew a page with no session: by itself after half a minute with nothing open (`takes_newer()`, 86), or at once by `/update`. A kit or a setting that changed is taken in place. Refused for a text of furb (62): the next start was then another way with faults of its own.
 
 The first page of another session waits for what that session itself answers, up to a second, and for no program of a kit (88), since a press would stand still for it. Until the session has told its past the page of before stands there and knows less than it shows: a press on it waits up to ten seconds, and what he types behind it (88).
 

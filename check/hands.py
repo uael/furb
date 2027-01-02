@@ -48,7 +48,7 @@ NO_FINDS = {"import found": {"those": [], "servers": ".mcp.json", "judge": ""}, 
 class Hand:
   """A window on one session, `main`, whose clock moves by steps, and its daemon, which answers at once but while `deaf`."""
   deaf, first = False, None  # first: its first page
-  def __init__(self, change=(), kits=(), notes=None, waits=(), wide=120, high=40, opens={}, **stands):
+  def __init__(self, change=(), kits=(), notes=None, waits=(), wide=120, high=40, opens={}, late=None, **stands):
     self.change, self.now, self.n, self.row, self.tree, self.said, self.did, self.faults, self.to = change, 1.8e9, 0, 0, None, [], [], [], []
     self.notes, self.rows, self.sessions, self.gives, self.settings, self.others = {"side first": True} if notes is None else notes, {}, {}, {}, [], []
     self.gives["models"] = [{"name": name, "kit": "furb", "efforts": levels, "window": 200000, "version": "", "by": "ada", "why": ""} for name, levels in (("opus", ["low", "medium", "high", "max"]), ("swift", ["low", "high"]), ("tiny", []))]
@@ -61,7 +61,9 @@ class Hand:
     self.furb = self.kernel.furb
     self.own = next(space for kit, _, _, f, _ in self.furb.made if kit == "furb" and "laid_out" in (space := getattr(f, "__globals__", {})))
     self.step(["open", {"id": f"w{id(self):x}", "session": "", "at": None, "folder": "/home/ada/room", "width": wide, "height": high, "cell": [10, 20], "waits": [*waits], **opens}])
+    if late is not None: self.holds("settings")  # his settings come behind all else, or never
     self.links({"kits": [self.kit(pathlib.Path(kit).name.removeprefix("furb-"), self.text(f"{at}/window.py"), settings={name: one["default"] for name, one in tomllib.loads(self.text(f"{at}/kit.toml")).get("settings", {}).items() if "default" in one}) for kit in kits for at in [kit if "/" in str(kit) else f"kits/{kit}"]]})
+    if late: self.early = str(self.tree); del self.hears; self.sets(*late)
     self.rest()
   def __getattr__(self, name): return vars(self)["own"][name]  # a name of the widgets
   def beside(self):
@@ -1061,7 +1063,7 @@ def near_alone(h):
   h.key("end").lies(4); high = h.laid[(one := str(h.row))]
   h.folds[f"part {one} 900 A fold"] = True; sees("row 199 behind", 2); assert h.laid[one] == high - 99
 
-@law('t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else ', ' or stands.get(id, {}).get("last", 1e300) <= t.had', (Window, "touched < 1 or on_way", "touched < 1 or not acts_here() or on_way"), (Window, "}, t.last)  # no", "}, 0)  # no"), (Window, " and len(rows_in(t.log)[0]) < me.height // 2", " and 0"), (Window, "if to == view.id and had", "if 0 and had"), (Window, "since + 0.1\ndef draw", "since\ndef draw"), (Window, "view.shown == view.since and ", ""), (Window, "x.end is None for x in in_row(a)", "(x.works or x.end is None) for x in in_row(a)"), (Window, "left.add(id); aside_[id] = t", "left.add(id); t"), "s.talk.id, row", "row")
+@law('t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else ', ' or stands.get(id, {}).get("last", 1e300) <= t.had', (Window, "touched < 1 or on_way", "touched < 1 or not acts_here() or on_way"), (Window, "}, t.last)  # no", "}, 0)  # no"), (Window, " and len(rows_in(t.log)[0]) < me.height // 2", " and 0"), (Window, "if to == view.id and had", "if 0 and had"), (Window, "if late_ else 0.1)", "if late_ else 0)"), (Window, "view.shown == view.since and ", ""), (Window, "x.end is None for x in in_row(a)", "(x.works or x.end is None) for x in in_row(a)"), (Window, "left.add(id); aside_[id] = t", "left.add(id); t"), "s.talk.id, row", "row")
 def at_hand(h):
   """The sessions around him are here before his click: each shows at once, with what ended long ago as ended, and waits a tenth of a second at most for what it does now. One that he left shows as it stood. A job of hours holds no row behind it."""
   own = h.stands("kid").stands("other", project="q").own; aside = own["aside_"]
@@ -1746,7 +1748,7 @@ def one_of_two(hand):
   h.key("esc", "esc"); h.hears = holds; [h.goes(name).sends(f"/model {one['name']}") for name, one in zip(("main", "kid"), h.gives["models"])]; assert len(held) == 3
   for sort, takes in ("red or blue", "blue"), ("yes or no", False): h = settled(hand, setting("list", "List", f"list of {sort}", [])); h.enter(); assert not h.settings[0]["value"]; h.key("down").enter(); assert h.settings[0]["value"] == [takes]  # the first of a list is chosen
 
-@law("me.filed = first", "0", [" and at_of(stands.get(id) or {}) == at_of(in_view())", " and holds_here(id, place)"])
+@law("not first: me.filed = False", "0: pass", [" and at_of(stands.get(id) or {}) == at_of(in_view())", " and holds_here(id, place)"])
 def own_settings(hand):
   """What he sets on one machine changes nothing on another, before its answer and behind it."""
   def far_(): h = settled(hand, setting("model", "Model", "model", "")); return h.key("esc").stands("far", at="mini").state("far").knows(1)
@@ -1825,6 +1827,14 @@ def three_sizes(h):
   h.enter(); assert {line["name"]: line["value"] for line in h.of("set")} == {f"kits.{name}.on": False for name in ("git", "agents", "questions", "fleet")}, h.said
   h.rest().shows("How much furb"); has("git", "agents", "questions", "fleet"); h.shows(no=["How much furb"])
   h.press("Kits").rest().shows("Small").key("down", "down").enter(); assert "'guard'" in h.last("run")["code"], h.said
+
+@law((Window, "me.now < whole_by()", "False"), "me.filed is not None and ", "", "if me.filed is None", "if 0", (Window, "0.5 if late_", "9 if late_"))
+def side_at_once(hand):
+  """No picture shows the sidebar before his settings say where it stands, and the talk waits half a second at most for them."""
+  for side, at in ("◧", "left"), ("◨", "right"):
+    h = hand(wide=150, late=[setting("sidebar", "Sidebar", "left or right", at)])
+    assert "starting" in h.early and not re.search("[◧◨]", h.early) and re.findall("[◧◨]", str(h.tree)) == [side], h.early
+  h = hand(wide=150, late=()); assert "starting" not in h.page and not re.search("[◧◨]|Context", h.page), h.page  # they never came
 
 @law('value != "hidden"', "True", 'many and', '0 and', (Side, ', show("side at"))', ")", 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else"), 'left_ else "', 'not left_ else "', 'breadth() and show("side at")', '0', 'if fresh() and not (', 'if is_first() and not (', 'int(side_at() == "left")', '0', 'if view.talk.come: aside', 'if 1: aside', 'open_ and knows', 'knows', 'show("side at") or ', "", '"side first" if fresh() and not (aside.now == "side" and open_) else ', "", ' or open_ and knows("does") == "halted"', "", ' and not (aside.now == "side" and open_)'), (Window, 'show("side at") or'), (Parts, 'view.since', 'me.began'))
 def sign_of_the_side(hand):

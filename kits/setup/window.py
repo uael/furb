@@ -156,12 +156,11 @@ if left := [one for one in await asyncio.gather(*map(adds, {those})) if one]: ra
 def settles(*_):
   """The next step comes once the kits are as he chose, since one of them can be that step."""
   if steps.size and not [name for name in kits_in("full") if name in me.kits and (name in has_on()) != (name in kits_in(steps.size))]: steps.size = ""; passes()
-def lit_size(): return one("Kits").at if one("Kits").at in SIZES else size_now() or "normal"
 @draws("example")
 def example(below):
   """A session as each size shows it. Each part names the kit that brings it."""
   if steps.step != "kits" or steps.more or keys.on != "Kits": return below and below()
-  size, wide, high = lit_size(), min(84, me.width - 2), me.height - 20  # what the three leave to it
+  size, wide, high = at if (at := one("Kits").at) in SIZES else size_now() or "normal", min(84, me.width - 2), me.height - 20  # what the three leave to it
   roomy = high > 17; news_ = adds_(size); those = kits_in(size) if roomy else news_  # a low window shows only what this size adds
   dim = lambda said: (said, "dim")
   part = lambda kit, *said: [text(*said, right=(f"  {brought(kit)}", "accent" if kit in news_ else "faint"), cut=True)] * (kit in those)
