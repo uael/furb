@@ -41,6 +41,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session from your phone, out loud, while it works |
 | [Inspect](https://github.com/uael/furb-inspect) | Shows what the model was thinking, and what was in its variables |
 | [Threads](https://github.com/uael/furb-threads) | Comments on lines, files and commands, for everyone in the project and for the agents |
+| [Naming](https://github.com/uael/furb-naming) | Names the first session of a folder after its work too, once you turn that on |
 
 ## Models and editors
 
