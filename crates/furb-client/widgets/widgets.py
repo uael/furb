@@ -506,6 +506,7 @@ def _(below, s):
   was, now_ = read_around(s.row)
   said = s.text + f" from {size(was)}{f' to {size(now_)}' * (now_ > 0)} tokens" * (was > now_ and s.sign != "anew")
   return more_of(s, text((f"{said} ", "dim"), lead=("── ", "line"), rest=("─", "line"), right=(f" {clock(s.at)}", "faint"), **INSET, **unfolds(s)), ("The agent starts fresh" if s.sign == "anew" else "The agent goes on from this summary") + ". You can still read everything above")
+def unfolded(open_): return [icon(" open")] * bool(open_)
 def is_more(s): return folds.get(f"more {s.key}")
 def unfolds(s): return {"cut": True, "on": f"more {s.key}"}
 def more_of(s, row_, about_="", what="more"): return column("", row_, box(column(*[text((about_, "dim")), ""] * bool(about_), markdown(whole_of(s, what))), edge="none", left=4, inset=2) if is_more(s) else None)
@@ -514,7 +515,7 @@ def noted(below, s):
   if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or a.runs.get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
   open_ = is_more(s)
-  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=icon(" open") if open_ else "", **INSET, **unfolds(s)))
+  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=unfolded(open_), **INSET, **unfolds(s)))
 
 @draws(*CONTROLS)
 def _(below, s):

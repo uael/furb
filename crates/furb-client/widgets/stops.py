@@ -1,4 +1,5 @@
 kept_back = state("stops", later="", raw="")  # the card that he put away, and the one whose raw words he reads
+@framed
 def stalled():
   """What stops all work here until he acts, as a question of the window itself, or None."""
   s, fault = stands.get(view.id) or {}, me.stopped

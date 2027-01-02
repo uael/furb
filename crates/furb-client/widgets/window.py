@@ -2,7 +2,7 @@
 import ast, base64, bisect, collections, difflib, functools, inspect, itertools, json, math, posixpath, re, sys, time, traceback, types, unicodedata
 
 me = types.SimpleNamespace(filed=True, script="", was=0.0, next=0.0, heard=0.0, who="", at="", far=False, may="command", people=[], stopped=None, broken={}, home="", furb_home="", root="", folder="", offset=0, id="", opens="", begins=None, width=80, wide=80, height=24, room=18, sided=0, now=0.0, due=None, linked=False, why="", since=0.0, began=0.0,
-  near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
+  near=0.0, touched=0.0, spent=0, pace=0.0, tight=0, drawn=0.0, quick=0.0, saved=0.0, told=0.0, focused=True, paper="#16161c", ground="", cell=None, parts=False, releases=False, count=0, late=None, seq=0, frame=None, did=0.0, dirty=False, acting=False, turned=3, rests="", rows=[0], skip=0, falls=False, hits=0, laid={},
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="")
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
@@ -644,13 +644,17 @@ def fault(why):
   return f"{type(why).__name__}: {why}{line}"
 class State(dict):
   """What a widget keeps, by name and as an attribute. It takes only what JSON can hold."""
-  __getattr__ = dict.get
+  def get(self, k, other=None):
+    if me.drawing: read_.add(id(self))
+    return dict.get(self, k, other)
+  __getattr__ = get
+  def __getitem__(self, k): self.get(k); return dict.__getitem__(self, k)
   def __setitem__(self, k, v):
     if self.get(k) == v: return
     if k == "text": self.update({} if self.text else {"born": me.now}); me.saved *= bool(v)  # an end is told at once
-    super().__setitem__(k, v); me.dirty = True; me.seq += any(kept.get(name) is self for name in of_kits)  # rows of a kit show it at once
+    super().__setitem__(k, v); me.dirty = True; me.seq += id(self) in read_ and any(kept.get(name) is self for name in of_kits)  # a kept row that read it shows it at once
   __setattr__ = __setitem__
-kept, firsts, of_kits = {}, {}, set()  # what the view of a session keeps, what each state holds with nothing kept, and which a kit brought
+kept, firsts, of_kits, read_ = {}, {}, set(), set()  # what the view of a session keeps, what each state holds with nothing kept, which a kit brought, and which a kept row read
 def as_kept(value): return json.loads(json.dumps(value))  # as it comes back from the daemon
 def state(name, **first):
   """The state of a widget in the session that he sees. The daemon holds it, so each window of his has it."""
@@ -1554,11 +1558,21 @@ def to_him(t):
 def asks_him(s):
   """Whether a question to people is open in a session. A pause ends none."""
   return bool(s.get("question")) and s["does"] != "ended" and (not answers_to(s["id"]) or s["id"] in talks and bool(to_him(talks[s["id"]])))
+def framed(f):
+  """Work it out once in each frame. Between two, where a press changes what it reads, each call is a new one."""
+  @functools.wraps(f)
+  def gives(*x):
+    if me.frame is None: return f(*x)
+    if (f, x) not in me.frame: me.frame[f, x] = f(*x)
+    return me.frame[f, x]
+  return gives
+@framed
 def questions():
   """The questions to this person where he follows: the one to which he turned, then those of the session in view."""
   those = [types.SimpleNamespace(talk=t, key=f"{t.id} {q['name']}", takes=None, **q) for t in talks.values() for q in to_him(t)]
   return show("questions", sorted(those, key=lambda q: (q.key != choice.up, q.talk.id != view.id, q.at))) or []
 
+@framed
 def on_card():
   """The questions as the card has them. A kit can put one that is over first: its takes() gets the answer, or None when all stays."""
   return show("on card") or []
@@ -1568,7 +1582,10 @@ def still(f):
   got = types.SimpleNamespace(at=None, of=None)
   @functools.wraps(f)
   def gives():
-    if got.at != (me.seq, view.id): got.at, got.of = (me.seq, view.id), f()
+    if got.at != (me.seq, view.id):
+      was, me.drawing = me.drawing, me.drawing or "still"
+      try: got.at, got.of = (me.seq, view.id), f()
+      finally: me.drawing = was
     return got.of
   return gives
 def is_a(kind, o): return getattr(o, "kind" if isinstance(o, Act) else "sort", "") == kind
@@ -1796,7 +1813,7 @@ def begins(name="", model="", folder="", then=lambda got, why: None, tree=False)
   send("begin", "", then=stands_, folder=folder or in_view().get("folder") or me.folder, name=name, model=model, tree=tree)
 
 def receive(kind, *x):
-  me.was, me.next = me.next, 0.0  # now, unless what came brings nothing new
+  me.was, me.frame, me.next = me.next, None, 0.0  # now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest", "holds", "leaves") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
   if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
@@ -1855,10 +1872,11 @@ def draw():
   if me.linked and looks():  # the daemon counts him as gone 35 seconds after this line
     if not before(me.told + 25): me.told = me.now; send("here", ""); again(25)
   alone_ = not acts_here()
-  if (pace_ := 0.1 if me.far or alone_ else 1 / 30) != me.pace: me.pace = pace_; do("pace", pace_)
+  if (pace_ := 0.1 if me.far or alone_ else 1 / 120) != me.pace: me.pace = pace_; do("pace", pace_)
   if me.late is None and me.now < me.next: me.next = min(me.next, me.due or 1e300); return asks_on()
   rest_ = max(0.2, min(me.spent / 3e7, 20) * alone_)  # so frames that nobody sees take a third of a percent of a core
   if me.now < me.drawn + rest_ and (alone_ or me.near != me.now and not (me.focused and me.drawn < me.quick <= me.now)): again(min(me.drawn + rest_, me.quick if me.focused and me.drawn < me.quick else 1e300) - me.now); return None
+  me.frame = {}
   keeps_notices(lambda n: n[2] > me.now)
   if me.bare and not before(me.bare): me.bare = 0.0; takes_kits()
   if notices: again(min(n[2] for n in notices) - me.now)
@@ -1881,6 +1899,6 @@ def draw():
     me.asked = status[2]
     if not looks(): do("act", {"notify": status[3]})
   if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(whole_note()), again(0.3))
-  me.drawn, me.next = me.now, me.due or 1e300
+  me.frame, me.drawn, me.next = None, me.now, me.due or 1e300
   asks_on()
   return tree

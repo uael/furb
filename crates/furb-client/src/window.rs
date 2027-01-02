@@ -375,8 +375,8 @@ impl Window<'_> {
       Err(Stopped::Cut(why) | Stopped::Raised(why)) => return self.fails(&why, events),
     };
     events.0.clear();
-    // A widget that asks to be drawn without end gets the pace of what moves, and takes the machine from nobody.
-    self.clock = clock.map(|at| at.max(now() + self.pace));
+    // A widget that asks to be drawn without end takes the machine from nobody, while what moves by itself costs no widget.
+    self.clock = clock.map(|at| at.max(now() + self.pace.max(1.0 / 30.0)));
     for (kind, one, more) in calls {
       // A widget that asks so at each step would make a new step by each word on it.
       if let Err(why) = self.call(&kind, one.get(), more.get(), arena) && self.wrong != why.0 {

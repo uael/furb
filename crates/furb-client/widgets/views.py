@@ -81,7 +81,7 @@ class Sessions(Sheet):
   def told(self, s):
     first_ = " ".join(s.get("first", "").split())
     more_ = [w for w in {first_: 0, last_of(s): 0} if w and w not in (" ".join(self.words(s).split()), first_ * (not s.get("name")))]
-    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((in_one(f"{name_of(s['by'])} started it {clock(s['born'])}", homed(s["folder"]) * (s["folder"] != s.get("top")), s["model"], s.get("used") and f"{size(s['used'])} tokens", s.get("cost") and f"${s['cost']:,.2f}"), "faint"), cut=True)]
+    return [*[text((f"“{unmarked(w)}”", "dim"), cut=True) for w in more_], None if me.parts and self.sought else text((in_one(f"{name_of(s['by'])} started it {clock(s['born'])}", homed(s["folder"]) * (s["folder"] != s.get("top")), s["model"], s.get("used") and f"{size(s['used'])} tokens", paid(s)), "faint"), cut=True)]
   def chooses(self, id):
     self.chosen = [k for k in self.chosen if k != id] + [id] * (id not in self.chosen)
     self.at = id; self.moves(1)
@@ -263,6 +263,7 @@ def _():
   opens_sent("History", sought=said, began=said)
 
 
+@framed
 def model_now(named=None):
   """The model of the session, and how much it thinks. The name of a model can hold a slash itself."""
   whole_ = knows("model", "") if named is None else named
@@ -274,6 +275,7 @@ def unsigned(_=None):
   """Whether nobody is signed in and no model answers here, None before that is known. A name such as cheap can stand in the list for what is not there."""
   got, of = given("models", 60), knows("model", "").partition("/")[0]
   return not any(a.get("who") for a in me.accounts) and (None if got is None else of not in {m["name"].partition("/")[0] for m in got if m.get("kit") and not m.get("why")})
+@framed
 def known_now():
   """All that is known of the model of the session, sought here alone: the list can hold hundreds."""
   name, _ = model_now()

@@ -78,7 +78,7 @@ A view can open with no key of his. So one that asks the session for something s
 
 ## What a frame costs
 
-All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls.
+All widgets run again at each key, each move of the wheel, each second and each turn of a spinner, in a sandbox slower than your Python. All of them together have the time of `window-feel` for what follows the hand, in a session of some thousand calls and a home of a thousand sessions: take `open_ones()` and never `stands`, and put `@framed` on what many parts ask.
 
 - Compute from all calls only when something came: put `@still` on a function that takes no words. What calls `look()` or `given()` takes none of it, or nobody asks again.
 - With words, compare by a key of your own, such as `key = len(view.talk.acts), len(running())`.

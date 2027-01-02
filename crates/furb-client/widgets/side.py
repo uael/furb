@@ -18,39 +18,46 @@ def gauge(line, wide, at, on):
   return [("".join(each[0] for each in those), *more) for more, those in itertools.groupby(signs, lambda each: each[1:])]
 
 
+def paid(s): return s.get("cost") and f"${s['cost']:,.2f}"
 def called(s): return s.get("name") or short(s.get("first", ""), 40) or "a new session"
 def ends_of(those):
   """Each project and worktree by the shortest end of its folder that no other one of its machine bears, as the daemon says it."""
   ends = {(at, top): [(at, top[k:]) for k in range(len(top) - 1, -1, -1) if top[k] == "/"] for s in those for at in [s.get("at", "")] for top in (top_of(s), where(s))}
   borne = collections.Counter(itertools.chain(*ends.values()))
   return {place_: next((end[1][1:] for end in each if borne[end] == 1), "") or place_[1] for place_, each in ends.items()}
-by_end = still(lambda: ends_of(filter(awake, stands.values()))), still(lambda: ends_of(every_session()))
+by_end = still(lambda: ends_of(open_ones())), still(lambda: ends_of(every_session()))
 def top_of(s): return str(s.get("top") or s["folder"])
 def where(s): return s.get("tree") or top_of(s)  # a worktree is a place of its own, as a clone
 def spot_of(s): return s.get("at", "") + where(s)  # two machines can each have that folder
 def project_name(s, of=top_of): return by_end[not awake(s)]().get((s.get("at", ""), of(s))) or basename(of(s)) or "/"
 def stands_in(s): return project_name(s, where)
-borne_by = still(lambda: collections.Counter((top_of(s), called(s)) for s in filter(awake, stands.values())))
+borne_by = still(lambda: collections.Counter((top_of(s), called(s)) for s in open_ones()))
 def told_apart(s): return called(s) + f"@{stands_in(s)}" * (borne_by()[top_of(s), called(s)] > 1 and bool(s.get("name")))  # two worktrees of a project can each have one of this name
 def name_of(id):
   s = stands.get(id); return (f"{called(s)} of {project_name(s)}" if top_of(s) != top_of(stands.get(view.id, s)) else told_apart(s)) if s else "you" if id == me.who else id
 def awake(s): return s.get("does") != "ended"
+open_ids = still(lambda: [id for id, s in stands.items() if awake(s)])
+def open_ones():
+  """The sessions that did not end, few of the thousands of a year."""
+  return [stands[id] for id in open_ids() if id in stands]
 def begun(s):
   """Who stands at the head of those that began each other: a session that a person began."""
   for _ in range(9):
     if not (up := stands.get(s["by"])) or not awake(up): break
     s = up
   return s
+@framed
 def near(below=""):
   """The open sessions of this project and those that they began elsewhere, in the order of the list. below: its projects count too."""
   own = in_view().get("project")
   return [s for those in places().values() for s in those if own in (s["project"], begun(s)["project"]) or below and top_of(s).startswith(f"{below}/")]
 def pinned(): return marks_of("pins")
 def in_groups(): return me.notes.get("groups") or {}
+@framed
 def places():
   """The open sessions by his group or by folder: the pinned, then the newest. The worktrees of one project stand together, that of the newest that a person began first."""
   groups, pins, got, new = in_groups(), pinned(), {}, {}
-  for s in sorted(filter(awake, stands.values()), key=lambda s: (s["id"] not in pins, -s.get("born", 0))):
+  for s in sorted(open_ones(), key=lambda s: (s["id"] not in pins, -s.get("born", 0))):
     got.setdefault(groups.get(s["id"]) or spot_of(s), []).append(s)
     new[s["project"]] = max(new.get(s["project"], 0), begun(s).get("born", 0))
   return dict(sorted(got.items(), key=lambda each: (each[0] == spot_of(each[1][0]), -new[(project := each[1][0]["project"])], project, bool(each[1][0].get("tree")), -max(begun(s).get("born", 0) for s in each[1]))))
@@ -91,6 +98,7 @@ def held_back(s):
   wait = 4 + held_since(s) - me.now
   if wait > 0: again(wait)
   return wait <= 0
+def newest(those): return max(those, key=lambda s: s.get("last", 0))
 def cannot(s): return held_back(s) and not s.get("until")  # what goes on by itself needs nobody
 def asks_now(s): return bool(asks_him(s)) and not cannot(s)  # also while it works on or is paused
 def needs(s): return asks_now(s) or cannot(s) or unset(s)
@@ -134,7 +142,7 @@ def aged(s):
   past = max(0, int(me.now - at))
   if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(past).split(" ")[0] if past < 86400 else f"{past // 86400}d"
-def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
+def alive(): return [s for s in open_ones() if (asks_now(s) or s["does"] != "paused")]
 def counted(those, wide=999):
   """How many ask him, work and are held, as much as fits."""
   hows = collections.Counter(map(how_of, those))
@@ -169,7 +177,7 @@ def card_of(key_, those, wide, open_, firsts):
   title, at = project_name(s) if own else key_, s.get("at", "") if own else ""
   him, place_ = next(filter(needs, those), None), stands_in(s) if git.get("branch") else homed(where(s))
   on_, room_ = him and ("warn", f"needs {him['id']}"), wide - 8 - min(12, measured(title))
-  says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'setup failed' if unset(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
+  says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'setup failed' if unset(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(newest(those)), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
   sees, card = f"sees changes {s['id']}", f"project {key_}"
   lines_ = [(*p, sees) for p in changed_counts(git) or ([(f"  {many(git['files'], 'file')}", "dim")] if git.get("files") else [])]
@@ -212,7 +220,7 @@ def list_rows(wide):
   """The rows of the list as (row, its session or those of a closed card), by card."""
   made, at, out, firsts = [], list_at(), int(not breadth()), {}  # over the page the sheet has the margin
   if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}  # under his pointer each card keeps its form and rows
-  names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
+  names = min(max((measured(called(s)) for s in open_ones()), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
     open_, card = card_open(key_), f"project {key_}"
     ground = "fill" if any(map(is_here, those)) else "quiet"
@@ -257,14 +265,14 @@ def _(rest):
   page, id = rest.split()
   those = next((had for had in places().values() if any(s["id"] == id for s in had)), None)
   if not those: return
-  if not any(map(is_here, those)): goes_to(max(those, key=lambda s: s.get("last", 0))["id"])
+  if not any(map(is_here, those)): goes_to(newest(those)["id"])
   presses(page)
 press("acts", tip="click to rename, pause or archive it")(lambda _: "menu")
 def told_of_session(name):
   """What a session is: its model, how full it is, who began it and what for."""
   s = session_of(name)
   if not s: return "click to go there"
-  facts = [called(s), s.get("model") or "no model", s.get("window") and s.get("used", 0) * 100 >= s["window"] and f"{s['used'] / s['window']:.0%} full", s.get("cost") and f"${s['cost']:,.2f}", f"{name_of(s['by'])} started it"]
+  facts = [called(s), s.get("model") or "no model", s.get("window") and s.get("used", 0) * 100 >= s["window"] and f"{s['used'] / s['window']:.0%} full", paid(s), f"{name_of(s['by'])} started it"]
   while facts[1:] and measured(in_one(*facts)) > within() - 28: facts.pop()  # half a price says nothing
   told_ = in_one(*facts)
   room_ = within() - measured(told_) - 7
@@ -422,7 +430,7 @@ def _(below):
   if show("side at"):  # what he chooses a side for, also where none of it is there yet
     part = lambda name, says: [cornered(text((name, "bold"))) if name == "Sessions" else text((name, "bold")), text((says, "dim")), ""]
     return plate(column("", *part("Sessions", "Your agents, and who needs you"), *[""] * (me.height - 10), *part("Accounts", "What is left of each limit"), *part("Context", "How full its memory is")), "fill", soft=False, w=breadth())
-  those, frame, squeezed[:] = [*filter(awake, stands.values())], show("frame"), []
+  those, frame, squeezed[:] = open_ones(), show("frame"), []
   parts_ = {"fleet": lambda: show("fleet", inner), "work": lambda: show("work", inner), "accounts": lambda: carded(accounts_part(inner), out), "context": lambda: carded(show("filling", inner), out)}
   made = {name: f() for name, f in parts_.items()}
   heads_ = bool(those) and frame["beside"][:1] == ["sessions"]  # else the sign of the sidebar has a row of its own
