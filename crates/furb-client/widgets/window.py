@@ -1524,12 +1524,13 @@ def leaves(id):
   send("close", id)
 def warms():
   """Bring the last rows of the sessions around him, one after the other, so a first click shows one at once too."""
-  if not me.linked or not view.talk.come or me.now - warm.at < 1 or me.now - me.touched < 1 or on_way("past"): return
-  warm.at = me.now
+  if not me.linked or not view.talk.come or any(line["in"] != view.id for line in on_way("past")): return
   own = in_view().get("project")
   for s in sessions_named()[:9]:
     t = aside_.get(s["id"])
     if s["id"] in talks or s.get("project") != own or s["does"] in ("ended", "away") or (s.get("last", 0) <= t.had or me.now - t.had < (120 if acts_here() else 500) if t else len(aside_) >= 8): continue
+    if (rest_ := max(warm.at, me.touched) + 1 - me.now) > 0: return again(rest_)
+    warm.at = me.now
     def comes(got, why, s=s, id=s["id"]):
       warm.at = 0.0
       if id in talks or not got: return
@@ -1576,7 +1577,7 @@ def goes_to(id, back=False):
   elif not back and not first: view.was.append(stood())
   if not back: view.ahead[:] = [each for each in view.ahead if each.id != id]
   view.since = me.began if first else me.now
-  view.id, view.talk, view.older = id, t if (t := talks.get(id)) and t.come else follows(id), 0
+  view.id, view.talk, view.older, me.urgent = id, t if (t := talks.get(id)) and t.come else follows(id), 0, True
   do("session", whole_id(id))
   if not first: me.filed = False  # whether its settings came, None before any did: those of before are of another session
   asks_settings(); takes_kits(); takes_state(first)
@@ -1968,6 +1969,7 @@ def draw():
   tree = None if me.parts else show("screen") or text("no widget draws the screen")
   if side: tree[1]["grow"] = True; tree = row(*[tree, behind(side) if holder().over and not show("side at") else side][::-1 if side_at() == "left" else 1])
   if painted: forgets()
+  warms()
   if status and status[:2] != me.status:
     me.status = status[:2]
     do("act", {"status": [status[0], base64.b64encode(homed(status[1]).encode()).decode()]})
@@ -1979,6 +1981,6 @@ def draw():
   if me.dirty and view.id: keeps_state() if me.now - me.saved >= 0.3 else (hands_over(whole_note()), again(0.3))
   me.frame, me.drawn, me.next, me.urgent = None, me.now, me.due or 1e300, None
   asks_on()
-  if view.talk.had and me.now < view.since + 0.1 and any(had["way"] and "came" not in had for had in asked_): return again(view.since + 0.1 - me.now)  # what comes a moment later would push the page
+  if view.talk.had and me.now < view.since + 0.1 and any(had.get("way") and "came" not in had for had in asked_): return again(view.since + 0.1 - me.now)  # what comes a moment later would push the page
   view.shown = view.since
   return tree

@@ -198,7 +198,7 @@ def status(below):
 
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
 def reads_at(): return place.key, place.skip
-sight = types.SimpleNamespace(place=None, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0)  # below: the rows that a list under the input of the first page can take. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
+sight = types.SimpleNamespace(place=None, hold="", opened="", drawn={}, folds={}, last="", keys=[], stood={}, up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0)  # below: the rows that a list under the input of the first page can take. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. stood: the keys of each session as he saw it last. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
   if did: return did
@@ -226,7 +226,7 @@ def drawn(one):
 def drawn_row(one):
   """A row as the last frame had it, until a word comes or it asks for a frame of its own."""
   me.drawing = key_ = key_of(one)
-  try: return as_before(sight.drawn, key_, lambda: drawn(one), me.seq, live=me.grew)
+  try: return as_before(sight.drawn, (view.id, key_), lambda: drawn(one), me.seq, live=me.grew)
   finally: me.drawing = ""
 
 def afar(node, name, low, high, parts):
@@ -255,7 +255,7 @@ def rows_now():
 def room(below):
   """The rows from where he reads upwards, one and a half screens of them."""
   (rows, keys), t = rows_now(), view.talk
-  if keys != sight.keys: me.urgent = False  # a row that is new and one from before would be taller together than either page
+  if keys != sight.stood.get(view.id): me.urgent = False  # a row that is new and one from before would be taller together than either page
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
   if not rows and (halts() or is_removed()): return middle()
@@ -279,7 +279,7 @@ def room(below):
   if sight.hold or sight.to or first or still_ and place.key:  # what gets shorter there can need a screen of rows below it
     own_ = min(skip, me.laid.get(keys[at], 1))
     while at < len(rows) - 1 and skip - own_ < me.height: at += 1; skip += me.laid.get(keys[at], 1)
-  sight.last, sight.keys, below_, all_ = keys[at], keys, tall[-2 - at] + skip, tall[-1]
+  sight.last, sight.keys, sight.stood[view.id], below_, all_ = keys[at], keys, keys, tall[-2 - at] + skip, tall[-1]
   made, left, parts = [], me.height * 3 // 2 + skip, {}
   low, high = (-1 << 60, 1 << 60) if first or sight.seek or sight.to or sight.hold else (skip - me.height, skip + 2 * me.height)  # what he goes to, seeks or opens can stand anywhere
   unknown_ = unknown_[bisect.bisect_left(unknown_, min(at + 1, at_.get(news.start, at + 1))):]
@@ -298,7 +298,7 @@ def room(below):
   if (at < 16 or place.key and all_ - below_ < 6 * me.height) and t.first and not (t.whole or hides()):  # so they are here before he is there
     older(); t.top = 0
     if at < 0: made += [["", text(*shine("loading more", "dim"), lead="  ")]]
-  if len(sight.drawn) > 400: sight.drawn.clear()
+  if len(sight.drawn) > 1000: sight.drawn.clear()
   return feed(made[::-1], skip, seek=sight.seek or "", hit=sight.hit, to=sight.to, first=first, into=[n + lined(first) for n in from_], far=far, clear=sight.over, hold="" if sight.to else sight.hold, stay=sight.last != keys[-1] or skip > 0 or sight.up, up=sight.up, still=still_, calm=not setting("motion", True), yields=holder().over or me.height < 32 and bool(asked_here()), above=sight.above and key_of(sight.above), bar=[max(0, all_ - me.room - below_), me.room, all_])
 
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
@@ -322,7 +322,6 @@ lets = types.SimpleNamespace(at=0.0, every=10, most=3000, sessions=3)  # seconds
 @on("rows", "sessions")
 def _(*_):
   """Let go of what is long out of sight. The daemon has it still."""
-  warms()
   if me.now - lets.at < lets.every: return
   lets.at = me.now
   near_ = {view.id, *(each.id for those in (view.was, view.ahead) for each in those[-lets.sessions:])}

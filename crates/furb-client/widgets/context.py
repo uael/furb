@@ -55,7 +55,7 @@ def told_as(name, head):
   if by_ := re.match(r"by the hand of (\S+), not yours", name): return "Messages", f"{by_[1]} ran", "", None
   if of_ := {"turn": "Whose turn it is", "names": "Its variables", "past": "Summary of the earlier past"}.get(name.removeprefix("program ")): return "Messages", of_, "", None if name == "names" else "md"
   if first == "program": return "Messages", "Program", at(name[8:]), None
-  if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", output_of(first, says_in(head).partition("\n")[0]), at(first), "")
+  if re.fullmatch(r"[a-z_]+\d+", first): return ("Files", file_[1], at(first), file_[1].rpartition(".")[2]) if (file_ := FILE.match(says_in(head))) else ("Results", lambda: output_of(first, says_in(head).partition("\n")[0]), at(first), "")
   if "/" in name or re.search(r"\.\w+$", name): return "Memory files" if name.endswith(".md") else "Files", homed(inside(name)), "", name.rpartition(".")[2]
   return "System prompt", name, "", None
 @functools.lru_cache(60)
@@ -72,9 +72,13 @@ def output_of(name, first=""):
 def legible(said):
   """All of a text as the model reads it: nothing that a terminal would write over or hide goes, each such sign has its picture."""
   return re.sub(r"[\0-\x08\x0b-\x1f]", lambda m: chr(0x2400 + ord(m[0])), re.sub(r"\r\n?", "\n", said))
+class Part(types.SimpleNamespace):
+  """To name an output costs most, so it waits for a reader."""
+  @functools.cached_property
+  def title(self): return self.names()
 def part_of(kind, title, how, lang, said=None, size_=0, nums=(), name="", late=False):
   said = said and legible(said)
-  return types.SimpleNamespace(kind=kind, title=title, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)
+  return Part(**{"names" if callable(title) else "title": title}, kind=kind, how=how, lang=lang, said=said, texts=(said,), size=size_ or len(said or ""), nums=[*nums], name=name, late=late, tokens=0.0, at=0)
 def said_of(p):
   """All that a part says, or None while a piece of it is on its way."""
   if p.said is None:
@@ -111,10 +115,10 @@ def parts_read():
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
-    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, name=f"program {x.name}", late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", x.printed.rstrip(), name=x.name, late=True)] * bool(x.printed)
+    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, name=f"program {x.name}", late=True)] + [part_of("Results", lambda x=x: output_of(x.name), f"  {clock(x.at)}", "", x.printed.rstrip(), name=x.name, late=True)] * bool(x.printed)
     elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", x.text, name=f"said{x.row}", late=True))
   for p in made_:  # named by what it is, since a newer list gives its place to another
-    own_ = p.kind, p.title, "" if p.kind in FILED else NAMED_AS.sub(r"\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2]) else p.name
+    own_ = p.kind, p.title if p.kind != "Results" else "", "" if p.kind in FILED else NAMED_AS.sub(r"\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2]) else p.name
     met[own_] += 1
     p.at, p.tokens = " ".join([str(met[own_]), *own_]), p.size * (used / whole_ if used and whole_ and not past_ else known.rate)
   known.got, known.of, known.parts = got, of, made_
@@ -162,7 +166,7 @@ FILED = "Files", "Memory files"
 def by_file(those):
   got = {}
   for p in those: got.setdefault((p.kind, p.title) if p.kind in FILED else p.at, []).append(p)
-  return [types.SimpleNamespace(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]
+  return [Part(**{**vars(ps[0]), "tokens": sum(p.tokens for p in ps), "how": f"  {len(ps)} times" * (len(ps) > 1)}) for ps in got.values()]
 def read_around(row_):
   read_ = [(a.row, a.took) for a in view.talk.log if isinstance(a, Act) and a.took]
   return next((n for at, n in reversed(read_) if at < row_), 0), next((n for at, n in read_ if at > row_), 0)

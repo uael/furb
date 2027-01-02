@@ -24,12 +24,7 @@ You own the engine, the kernel and the Python that runs them.
 
 ## Not yours
 
-| What | Who |
-|---|---|
-| each kit, Claude and every other account, and what a kit is | `kits` |
-| the memory of an agent with the kits `compact`, `skills`, `rules` and `pin`, the box around the Python, the log and the daemon | `core` |
-| `kits/questions/`, and what a `window.py` can call | `client` |
-| the plays | `dx` |
+`print(await crew(PATH))` says whose the rest is.
 
 ## How you take a work
 
