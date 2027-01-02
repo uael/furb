@@ -34,7 +34,6 @@ A fault stops the model at once (88). Before a line that is no Python all that i
 |---|---|---|
 | What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields. The model reads the whole engine: its words may get better in place, and no summary or guide to its verbs replaces it | 93, by the owner: nothing comes from nowhere, and it shows how one works here |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40) |
-| A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): none can rest on the one before |
 
 ## Compaction
 

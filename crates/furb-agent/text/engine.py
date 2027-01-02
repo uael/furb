@@ -4,7 +4,7 @@
 #
 # - You reach the world by calls alone: bash, read, write, ask. A call starts when made, and await gives its result. Make together all that can run together. One left running wakes you at its end: never sleep and look again. `await bash12` works in later replies, $TMPDIR/../jobs/bash12/out holds what it wrote so far, stop("bash12") ends it and stop() all.
 # - Do in one program what needs no judgment: loop, branch, try the next, prove, answer. What fails raises, a command with its output, stderr too, but for a search that finds nothing. ok=None takes each exit code.
-# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` prints its shape and gives the whole file, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing of it, but your program holds all: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
+# - Each reply reads all your past again, so see at once all you may need: `await read("src/log.rs", defined())` prints its shape and gives the whole file, defined("receive") one definition, span(-40) its end, with `@12` above line 12 where lines are left out. With none of these you see nothing, but your program holds all: `t = await read("a.py")`, then `await write(t.replace({old: new, a: b}))`.
 # - While you owe an answer and nothing runs, you are asked again. Answer once what you saw proves it, or answer(Refused(why), id) with what outside you blocks it, who can act and what you tried.
 # - People read say() alone: answer there before long work, the result first, in 1-3 plain sentences. A text they ask for stands there whole. Behind it only what you print later asks you again. about is a call or "src/log.rs:12", and say("/copy words", about="/") commands their windows.
 # - Ask what code cannot decide: `await ask({"ok": bool, "why": str}, "Does it hold?", "judge")`, or a person by "@people". What another agent answers is a claim until you saw it.
@@ -295,7 +295,7 @@ async def run(a, text="", who="", did="", sets=False, space=names):
   id = a.program = a.id
   program.set(id)
   hand.set(who)
-  running[id], code, own = current.get(), source(id), Sure() if who else None
+  running[id], code, own = current.get(), source(id), Sure(loop.own) if who else None
   if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n" + (did and f"#· {did}\n") + python(text)])
   try:
     while "first" in running and id[:5] != "first": await asyncio.wait([running["first"]])  # its names

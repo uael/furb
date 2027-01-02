@@ -384,7 +384,7 @@ def _():
   w.load("two")
   w.reply("bash('pwd')\npass\n")
   assert w.past("door").count("bash") == 3
-also("Each is asked once, also after one loads again or goes", '= {**verbs}', "= vars(furb)")
+also("Each is asked once, also after one loads again or goes", '= verbs.copy()', "= vars(furb)")
 
 @law("A kit brings verbs and hooks, and takes all back", "if f.__module__ != name]", "]")
 def _():
@@ -418,15 +418,19 @@ def _():
   w, _ = start("x = 1\n")
   told = lambda: [call[2] for one in w.log if one for call in json.loads(one[1])["calls"] if call[0] == "commands"][-1]
   assert told()[""] == {} and "page" in told()["web"]
-  w.step("run", "# @ada\nclass Odd:\n  def __repr__(self): 1/0\ndef goal2(goal: str, n=Odd()): 'Reach it.\\nMore'\ndef page(): pass\ndef _mine(): pass")
-  assert told()[""] == {"goal2": [["goal: str", "n=None"], "Reach it."], "page": [[], ""]} and told()["web"] == {}, told()
+  w.step("run", "# @ada\nclass Odd:\n  def __repr__(self): 1/0\ndef goal2(goal: str, n=Odd()): 'Reach it.\\nMore'\ndef page(one: Lacking): return 'mine'\ndef _mine(): pass")
+  assert told()[""] == {"goal2": [["goal: str", "n=None"], "Reach it."], "page": [["one: Lacking"], ""]} and told()["web"] == {}, told()
+  w.step("run", "# @ada\nprint('it is', page('x'))")
+  assert "it is mine" in w.past(), w.past()
   w.step("run", "forget()")
   w.done()
   assert [*told()[""]] == ["goal2", "page"], told()
   w.step("run", "# @ada\ndel goal2, page")
   assert told()[""] == {} and "page" in told()["web"]
-also("A kit keeps no command of a name that he typed", " if not name or k not in loop.own}", "}")
-also("None begins with _", 'if k[0] != "_" and isinstance(f', 'if isinstance(f')
+also("A kit keeps no command of a name that he typed", " if not (name and k in loop.own)}", "}")
+also("His own function runs, and not the verb of its name", "Sure(loop.own)", "Sure()")
+also("A type that nobody bound yet stands as he wrote it", ", annotation_format=3", "")
+also("None begins with _", 'if k[0] != "_" and type(f)', 'if type(f)')
 also("A default that cannot be written is none", "p if p.default is p.empty else p.replace(default=None)", "p")
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")

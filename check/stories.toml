@@ -5138,7 +5138,7 @@ typed-in = '''engine window | A function that he types is a command at once, wit
 open
 key ctrl+y
 send async def goal2(goal: str): "Reach a goal"; print("so it is", goal)
-send def away(): "Gone for lunch"
+send def away(): "Gone for lunch"; print("he is out")
 key ctrl+y
 type /goal2
 see /goal2 Reach a goal
@@ -5148,7 +5148,8 @@ see so it is ship the whole thing
 type /away
 see /away Gone for lunch
 gone Work on without asking
-key ctrl+u
+key enter
+see he is out
 run forget((), "short")
 kill daemon
 send /goal2 rest

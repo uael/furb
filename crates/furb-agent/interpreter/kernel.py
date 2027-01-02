@@ -31,7 +31,7 @@ def runs(code, globals=None, locals=None, **more):  # exec(), whose defs keep th
   if isinstance(code, str): code = compile(source(at := f"exec{loop.row}.{len(linecache.cache)}", code), at, "exec")
   exec(code, globals, locals, **more)
 
-class Sure(set):  # the names of a program by hand: what it bound, the verbs, then those of the agent
+class Sure(set):  # the names of a program by hand: what people bound, the verbs, then those of the agent
   def __getitem__(self, k): return (names if k in self or k not in verbs else verbs)[k]
   def __setitem__(self, k, v):
     self.add(k)
@@ -69,8 +69,7 @@ def face(name, words=True):  # The verbs of a kit as a model reads them, or with
 
 def shown(node):  # A kit, a class or a def with its words, and all in it that has some.
   words = node.body[:bool(ast.get_docstring(node))]
-  if hasattr(node, "args"): node.body = words or [ast.Expr(ast.Constant(...))]
-  else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
+  node.body = words or [ast.Expr(ast.Constant(...))] if hasattr(node, "args") else words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
   return node
 
 def share():  # Where Python looks for a name that nobody binds.
@@ -80,14 +79,14 @@ def share():  # Where Python looks for a name that nobody binds.
     if type(first := kit.get("FIRST")) is dict:  # of furb 0.5, each name whole
       kit["FIRST"] = lambda first=first: (k for k, f in first.items() if (v := await came(f())) and not setattr(furb, k, v))
       kit.pop("HERE", 0)
-    kit["below"] = {**verbs}
+    kit["below"] = verbs.copy()
     verbs.update(kit)
   furb.call = verbs["call"]
   loop.own = own()
-  send("commands", {name: {k: [[str(p if p.default is p.empty else p.replace(default=None)) for p in inspect.signature(kit[k]).parameters.values()], about] for k, about in kit.get("COMMANDS", {}).items() if not name or k not in loop.own} for name, kit in ({"": loop.own} | furb.kits).items()})
+  send("commands", {name: {k: [[str(p if p.default is p.empty else p.replace(default=None)) for p in inspect.signature(kit[k], annotation_format=3).parameters.values()], about] for k, about in kit.get("COMMANDS", {}).items() if not (name and k in loop.own)} for name, kit in ({"": loop.own} | furb.kits).items()})
 
 def own():  # What a person typed, as a kit of its own.
-  those = {k: f for k, f in names.items() if k[0] != "_" and isinstance(f, types.FunctionType) and f.__code__.co_filename[:3] == "run"}
+  those = {k: f for k, f in names.items() if k[0] != "_" and type(f) is types.FunctionType and f.__code__.co_filename.startswith("run")}
   return those | {"COMMANDS": {k: (f.__doc__ or "").strip().split("\n")[0] for k, f in those.items()}}
 
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
@@ -97,7 +96,7 @@ def fits(v, t=None):  # Whether a value is of this type, as each refusal is.
   if isinstance(t, list): t = list[*t]
   o, a = get_origin(t), get_args(t)
   if isinstance(v, furb.Refused) or t is Any: return True
-  if isinstance(t, dict): return isinstance(v, dict) and v.keys() == t.keys() and all(map(fits, v.values(), map(t.get, v)))
+  if type(t) is dict: return isinstance(v, dict) and v.keys() == t.keys() and all(map(fits, v.values(), map(t.get, v)))
   if o is Literal: return v in a
   if o is Union: return any(fits(v, x) for x in a)
   if o: return isinstance(v, o) and all(fits(x, a[-1]) for x in (v.values() if o is dict else v))
@@ -136,7 +135,7 @@ REACH = "Only bash(), read() and write() reach files"
 # Of the disk a program learns nothing here, and exists(), glob() and which() would tell it that as a no. The library may ask for itself.
 def asks(*a, real, **k):
   at = sys._getframe(1)
-  while str(at.f_globals.get("__name__")).partition(".")[0] in "genericpath posixpath glob os pathlib shutil".split() and at.f_code.co_name != "realpath": at = at.f_back
+  while str(at.f_globals.get("__name__")).partition(".")[0] in "genericpath posixpath glob os pathlib shutil" and at.f_code.co_name != "realpath": at = at.f_back
   if at.f_globals["__builtins__"] is verbs: raise furb.Refused(REACH)
   return real(*a, **k)
 for one in "stat", "lstat", "scandir", "access": setattr(os, one, functools.partial(asks, real=getattr(os, one)))
@@ -173,9 +172,9 @@ def turn(self):  # One order for a set of what can be awaited.
 
 seen = set()  # each program and each text that came
 def stuck():  # Whether the agent rests: four replies brought nothing new, or no model answers. Who gave the task hears it, and people are asked.
-  me, (who, last), code = furb.me, furb.history[-1], source(furb.me.reply)
+  me, (who, last) = furb.me, furb.history[-1]; code = source(me.reply)
   for a in [*furb.calls.values()]: a.program == "reply" and a.cancel()  # the question of before
-  new = {re.sub(r"  File .*\n(    .*\n)*|\d", "", one) for name, one in furb.transcript[me.sent:] if name != "turn" and name[:8] != "program "}  # a number that grows is nothing new, and no other text with the same fault
+  new = {re.sub(r"  File .*\n(    .*\n)*|\d", "", one) for name, one in furb.transcript[me.sent:] if not re.match("turn$|program ", name)}  # a number that grows is nothing new, and no other text with the same fault
   fails = {"cut": 0.2, "sto": 0, "too": 2, "ref": 2}.get(last[:3], 4 * (who == me.reply and not code))  # most refusals pass at the next
   me.idle = me.idle * (new <= seen) + (fails or (code in seen or last[:3] == "Tra") + 0.25)  # a new try counts a quarter, a known one whole
   seen.update(new, [code])

@@ -14,7 +14,3 @@ description: Use before you change or judge how an agent of furb reads, shows or
 - **Exit 1 says that a search found nothing only when the last step is a search and nothing else in the line can have failed (88).**
 - An output of one line has no line break, as `$(..)` gives it (88): `rm -rf {out}/x` was cut in two and took a home.
 - One output holds 40,000 characters, and 2,000 when it brings what its program showed in this turn above 120,000, also by itself alone (88): nobody meant to read so much. Of a longer one both ends come, since the verdict of a command stands last, and between them stands how many are left out.
-
-## Other ways that were weighed
-
-- `write(path, text)` is refused over a file that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`.
