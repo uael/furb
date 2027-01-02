@@ -211,18 +211,18 @@ def costs(wide):
   """What this session cost at list price, and at the right what all of its project did."""
   s, own = view.talk.state, knows("project")
   mine, all_ = s.get("cost") or 0, sum(each.get("cost") or 0 for each in (put_away | stands).values() if each.get("project") == own)
-  own_, right_ = f"${mine:,.2f}" if mine else (f"{size(s.get('tokens', 0))} tokens, " * bool(s.get("tokens")) + "no price known") * bool(s.get("used")), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
+  own_, right_ = f"${mine:,.2f}" if mine else (f"{size(s.get('tokens', 0))} tokens, " * bool(s.get("tokens")) + "no price known" if filled()[0] else "fills with the next reply"), f"  all {'sessions ' * (wide > 34)}${all_:,.2f}" * (all_ > mine)
   return text((own_, "dim" if mine else "faint"), (" at list price" * (mine > 0 and len(own_ + right_) + 14 <= wide), "faint"), right=(right_, "faint"), cut=True, on="orders /usage" * bool(own_ or right_))
 @draws("filling")
 def _(below, wide, whole=False):
   """Its share, its bar and its cost, below what fills it while it is open. whole: all of it, with no side."""
   (_, all_), open_ = filling(), is_open("context") or whole
   used, whole_ = filled()
-  if not used and not open_: return None
+  if not used and not open_ and fresh(): return None
   reads_ = whole or one("Context").stands()
   mine = paid_by() if open_ and reads_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
   counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")]
-  made = drawer("context", "Context", panel(wide, reads_) if open_ else [], [*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ and used else "", full(used / whole_) if whole_ else "")], foot=[text(*context_bar(wide, mine), cut=True, on="context"), costs(wide)], on="context", open_=open_)
+  made = drawer("context", "Context", panel(wide, reads_) if open_ else [], [*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ else "", full(used / whole_) if whole_ else "")], foot=[text(*context_bar(wide, mine), cut=True, on="context"), costs(wide)], on="context", open_=open_)
   return column(*made[2][1:]) if whole else made
 
 

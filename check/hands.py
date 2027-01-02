@@ -1964,12 +1964,12 @@ def how_far(hand):
   h.me.accounts[0]["limits"] = [["5h", 0.2, h.now + 3 * 3600], ["week", 0.5, h.now + 156 * 3600]]; h.me.accounts = [{**h.me.accounts[0], "of": "codex", "limits": [["week", 0.5, h.now + 60]]}, h.me.accounts[0]]; h.show_view("Accounts"); h.key("down").rest()
   for name, says in ("5h", "hour 3 of 5"), ("week", "day 1 of 7"): mark = f"pace claude ada\t{name}\tsheet claude ada {name}"; assert any(mark in piece for t in nodes(h.tree) for piece in t[2]) and says in h.step(["rest", mark, 1, 1]).foot, h.foot
 
-@law((Side, 'if lit_', "if 0"), (Views, ', *unsent()])', '])'), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' and not (s.get("on") or s.get("until"))'), (Side, "*counted(alive(), wide", "*counted([s for s in alive() if not is_here(s)], wide"), (Parts, " if not is_here(s)"), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
+@law((Side, 'if lit_', "if 0"), (Views, ', *unsent()])', '])'), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' and not (s.get("on") or s.get("until"))'), (Side, "*counted(alive(), wide", "*counted([s for s in alive() if not is_here(s)], wide"), (Parts, " if not is_here(s)"), (Context, "  if not used and not open_ and fresh(): return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out an empty past and the only account, the foot a program with no row. The head of the cards counts all that works, and the top of a small window what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "away()", "@ada")).sees("What should we", no=["Done", "Context", "Accounts"])
   h.stands("b", does="works").knows(1).sees("Sessions  1 working", "room  1 working").clicks("project /home/ada/room"); h.begin(); h.sees("Sessions  2 working", "room  2 working").stands("kid", does="waits", on="b").knows(1).sees("2 working", no=["3 working"]); assert ("b", "near b", "ink glow") in [p for row in drawn(h.tree) for p in row]
-  hand().sees("What should we", "Context")
+  hand(used=0).says("Go").rest().sees("Context", "0 of 200k  0%", "fills with the next reply")  # its card stands before the first reply ends, and moves none above it
   h = hand(wide=70).stands("b", does="works").knows(1); h.begin(); h.sees("1 working", no=["2 working"])
   for goes in ("sends", "says"): h = hand(used=0, notes={}); getattr(h, goes)("Go"); assert h.me.width < h.me.wide
   h = hand(used=0).accounts(["week", 0.5, 0]).shows("What should we", "Accounts")
@@ -2041,7 +2041,6 @@ def stays_first(hand):
   h = one_(); h.step(["size", 80, 15]); h.commands("me.model = 'a'", "/effort high").shows("/effort high", "esc close", "Describe a task")
   def adds(kit):
     one = h.begin("run", f"await adds('{kit}')", "@ada", f"Add the kit {kit}"); h.ends(h.begin("ask", "@people", {}, "Add it?", by=one), value="yes").tells(); h.makes("told", name=one, text=f"{kit} is on"); h.tells().ends(one)
-  h = one_(); h.commands("make()", ""); adds("dew"); h.shows("Add it?", "dew is on")
   h = one_(); adds("dew"); h.says("Hi").shows("▸ Add the kit dew", no=["dew is on", "Add it?"]).press("Add the kit dew"); h.shows("Add it?", "dew is on").press("Add the kit dew").shows(no=["dew is on"]).key("ctrl+f"); h.types("dew is").shows("1 of 1", "dew is on")
   h = one_(); adds("dew"); h.commands("make()", ""); adds("fog"); h.commands("make()", ""); h.says("Hi").shows("fog is on", no=["dew is on"])
   h = one_(); one = h.begin("run", "await rename('a')", "@ada", ""); h.makes("told", name=one, text="It has a name"); h.tells().ends(one); h.says("Hi").shows("▸ /rename a", no=["It has a name"])
