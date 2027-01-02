@@ -334,7 +334,7 @@ log main "| More"
 holds grep 'write anywhere' ../link || furb log main | cat - ../link | grep -cF -e ':[true,false,true]' -e '| More [True, False, True]' -e '[True, False, True][False, True, False][True, False, True][False, True, False]' | grep 3'''
 walled = '''core window | An agent writes only into its project. For any other folder it asks him, his one yes lasts, and he takes it back in the settings. What it needs no more it gives back itself
 $ mkdir ~/letters; echo his > ~/his
-set outside [{"what": "/"}]
+set outside [{"what": "/"}, {"what": "~/c", "why": "his post, by main"}]
 model lets = lambda what: call("furb", {"do": "set", "name": "outside", "place": "person", "value": what})\nasync def tries(one):\n  try: await one\n  except Exception as x: print("so not:", x)\nawait tries(lets([{"what": "/"}]))\na = ask(typing.Literal["~/letters in this project, ~/b everywhere", "no"], "May I?", "@people"); await a\nfor what in "~/letters", "~/b": await lets({"what": what, "why": "his post", "by": a.id}); await write(what + "/b", "hers")\nawait tries(write("~/his", "hers"))\nsay("Let in")
 open 120x40
 send Go
@@ -344,7 +344,7 @@ key enter
 holds grep -x his ~/his && grep hers ~/letters/b ~/b/b
 holds furb log main | grep -cE "so not: (~/his lies outside|only @)" | grep 2
 see Done
-model await lets({"what": "~/b", "gone": True}); await tries(write("~/b/c", "hers")); await tries(lets({"what": "~/.npm", "gone": True})); say("Given back")
+model await call("furb", {"do": "name", "name": "mail"}); await lets({"what": "~/b", "gone": True}); await call("furb", {"do": "name", "name": "main"}); await lets({"what": "~/c", "gone": True}); await tries(write("~/b/c", "hers")); await tries(lets({"what": "~/.npm", "gone": True})); say("Given back")
 send Over
 see Given back
 holds ! ls ~/b/c; furb log main | grep "so not: ~/b/c lies outside" && furb log main | grep "so not: ~/.npm is nothing"

@@ -1685,7 +1685,7 @@ impl Core {
       What::People => self.tell(whom, Told::Given { key, value: json!(self.everybody(now)) }),
       // The rest waits for the disk or a program, and `looks` alone names each.
       _ => {
-        let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), itself, guest: person != self.hello.you, who: person, ..Of::default() };
+        let mut of = Of { first: matches!(whom, Whom::Face(_)), agent: matches!(whom, Whom::Call(..)), by: if itself { near } else { String::new() }, guest: person != self.hello.you, who: person, ..Of::default() };
         if let Some(one) = session.as_ref().and_then(|id| self.sessions.get(id)) {
           (of.info, of.cwd, of.row) = (one.info.clone(), one.real(&self.roots, "."), one.stand.row);
           of.first |= !one.faces.is_empty();
