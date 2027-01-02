@@ -1819,13 +1819,13 @@ class Few(Long):
 @law("those = kits_in(size) if", "those = kits_in('normal') if", 'bool(k["on"]) != (name in those)', 'name in those', "if lacks_: run", "if 0: run", 'steps.size = ""; passes()', "0", " + \"  now\" * (size == now_)", "", "size_now(), lambda: []", "size_now(), v.counts", kits=["setup"])
 def three_sizes(h):
   """He picks one of three sizes, sees in a session above them what each brings, and has these kits on then. The next step waits until they are so."""
-  comes = ["providers", "rules", "skills", "compact", "images", "store", "git", "agents", "questions", "fleet"]
+  comes = ["providers", "rules", "skills", "compact", "images", "store", "git", "agents", "questions", "fleet", "logos", "theme"]
   def has(*off): h.told(kit_list=[h.kit(name, on=name not in off, folder=f"/furb/kits/{name}") for name in comes]); h.rest()
   h.gives |= {"models": [], "providers here": {"claude": ""}, **NO_FINDS, "fleet stands": {"on": False, "devices": []}}; has()
-  h.sends("/onboard").rest(9); h.press("Kits").rest().shows("Changed cart.py", "11 kits  now", no=["This session cost", "11 on"])
-  h.key("down").shows("This session cost", "Changed cart.py").key("up", "up").shows("image-1.png", no=["Changed cart.py"])
-  h.enter(); assert {line["name"]: line["value"] for line in h.of("set")} == {f"kits.{name}.on": False for name in ("git", "agents", "questions", "fleet")}, h.said
-  h.rest().shows("How much furb"); has("git", "agents", "questions", "fleet"); h.shows(no=["How much furb"])
+  h.sends("/onboard").rest(9); h.press("Kits").rest().shows("Changed cart.py", "13 kits  now", "■  room  on fix-total", "Logos", "Colors that", no=["This session cost", "13 on", "dictation"])
+  h.key("down").shows("This session cost", "Changed cart.py", "/install dictation").key("up", "up").shows("image-1.png", "■  room  on fix-total", no=["Changed cart.py", "Logos", "Colors that", "dictation"])
+  h.enter(); assert {line["name"]: line["value"] for line in h.of("set")} == {f"kits.{name}.on": False for name in comes[6:]}, h.said
+  h.rest().shows("How much furb"); has(*comes[6:]); h.shows(no=["How much furb"])
   h.press("Kits").rest().shows("Small").key("down", "down").enter(); assert "'guard'" in h.last("run")["code"], h.said
 
 @law((Window, "me.now < whole_by()", "False"), "me.filed is not None and ", "", "if me.filed is None", "if 0", (Window, "0.5 if late_", "9 if late_"))

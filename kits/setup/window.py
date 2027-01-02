@@ -86,7 +86,7 @@ def passes():
   is_past("signed in")
   if steps.step != "settings": is_past("setup")
   one("Answer").passes(steps.since)
-  keeps(steps.step, *[f"import {here()}"] * (steps.step == "import"), *["done"] * (not after))  # what is here for import is of this folder alone
+  keeps(steps.step, *[f"import {here()}"] * (steps.step == "import"), *["done"] * (not after))  # what import finds is of this folder alone
   enters(after) if after else show_view("Setup", at="start")
 def goes_on(so, said="", name="go", first=int): return item(name, so, does=[("enter", "go on", lambda: (first(), passes()))], said=said)
 def known():
@@ -103,7 +103,7 @@ def accounts_(v, by):
     steps.none = lone
   for i in [i for i in by.values() if i.does and i.does[0][1] == "choose its model"]: i.does = [("enter", "go on", passes), *i.does[1:]]
   why, far = "", afar(60 if lone is False else 5)
-  if steps.none and (near := (look("fleet", "stands", every=2) or {}).get("computers")):  # one that joined brings its models some seconds later
+  if steps.none and (near := (look("fleet", "stands", every=2) or {}).get("computers")):  # its models come some seconds later
     gone = {one["machine"]: one["why"] for one in look("fleet", "fleet", every=5) or []}.get(near[0])
     if not gone and before(steps.came + 20): return f"Looking for the models of {near[0]}.", [goes_on(then_())]
     why = f"{near[0]} {'is ' * (gone == 'asleep')}{gone}. " if gone else f"{near[0]} lends no model. "
@@ -132,12 +132,12 @@ def side_at(below):
   side = setting("sidebar", "left")
   return side if one("Config").at != "side" else "left" if side == "right" else "right"
 SMALL = "providers", "rules", "skills", "compact", "images", "setup", "store"
-MORE = "guard", "inspect", "lessons", "mcp", "schedule", "spending", "tasks", "threads"  # without what needs another program, a phone or his yes
+MORE = "guard", "inspect", "lessons", "mcp", "schedule", "spending", "tasks", "threads"  # none needs another program, a phone or his yes
 SIZES = {"small": "Your model, rules and skills, no more", "normal": "Adds a diff view, questions, agents", "full": "Adds tasks, asks before risky commands"}
 def kits_in(size):
   comes = [name for name, k in me.kits.items() if k["folder"] == f"{me.root}/kits/{name}"]
   return [*SMALL] if size == "small" else [*dict.fromkeys([*SMALL, *comes, *MORE * (size == "full")])]
-def adds_(size): return [name for name in kits_in(size) if size == "small" or name not in kits_in("small" if size == "normal" else "normal")]
+def adds_(size): return [kit for kit in kits_in(size) if size == "small" or kit not in kits_in("small" if size == "normal" else "normal")]
 def brought(kit): return letters(pieces(title_of(kit))) if kit in me.kits else "MCP" if kit == "mcp" else kit.capitalize()
 def has_on(): return {name for name, k in me.kits.items() if k["on"]}
 def size_now(): return next((size for size in SIZES if has_on() & {*kits_in("full")} == {*kits_in(size)}), "")  # "": he chose each himself
@@ -162,11 +162,12 @@ def example(below):
   if steps.step != "kits" or steps.more or keys.on != "Kits": return below and below()
   size, wide, high = at if (at := one("Kits").at) in SIZES else size_now() or "normal", min(84, me.width - 2), me.height - 20  # what the three leave to it
   roomy = high > 17; news_ = adds_(size); those = kits_in(size) if roomy else news_  # a low window shows only what this size adds
-  dim = lambda said: (said, "dim")
+  dim, top = lambda said: (said, "dim"), str(in_view().get("top") or rooted())
   part = lambda kit, *said: [text(*said, right=(f"  {brought(kit)}", "accent" if kit in news_ else "faint"), cut=True)] * (kit in those)
+  his = lambda *mark: (mark, " ", basename(top) or "/", dim("  on fix-total"))
   groups = [("fill", part("images", "The total is wrong, see ", ("⊡ image-1.png", "chip-picture"))),
     ("", [text("The discount came off each item. Now it comes off the sum.")] * roomy),
-    ("", [*part("git", dim("Changed cart.py  "), ("+4", "plus"), " ", ("−1", "minus")), *part("agents", dim("The agent review reads that change")), *part("fleet", dim("You can answer from your phone"))]),
+    ("", [*(part("logos", *his(*show("logo", top) or icon("swatch", "rose"))) or [text(*his(*icon("swatch", "faint")), cut=True)] * roomy), *part("git", dim("Changed cart.py  "), ("+4", "plus"), " ", ("−1", "minus")), *part("agents", dim("The agent review reads that change")), *part("fleet", dim("You can answer from your phone")), *part("theme", dim("Colors that you choose  "), *[icon("swatch", hue) for hue in "accent good warn bad keyword".split()])]),
     ("quiet", [*(asks_ := part("questions", ("Round each price, or only the sum?", "bold"))), *[text(dim("1  "), "Only the sum"), text(dim("2  "), "Each price")] * (bool(asks_) and high > 21)]),
     ("", [*part("branch", dim("fix-total, pull request #12, checks passed")), *part("web", dim("Read a page on how shops round")), *part("rewind", dim("Go back to before this message")), *part("charts", dim("Before "), beam(10, "accent"), " 49.90   ", dim("now "), beam(9, "accent"), " 45.00"),
       *part("tasks", dim("Totals are right, 1 of 2 steps done")), *part("guard", dim("Asks you before git push")), *part("spending", dim("This session cost $0.14"))])]
@@ -180,7 +181,7 @@ def kits_(v, by):
   now_, v.counts = size_now(), lambda: []  # each size has its own count
   def all_(): steps.more, v.at = True, "go"
   v.opens = [*SIZES].index(now_) if now_ else 0
-  row_ = lambda size: item(size, [cell(size.capitalize(), 10), (SIZES[size], "dim")], (f"{len(kits_in(size))} kits" + "  now" * (size == now_), "dim"), [("enter", "keep it" if size == now_ else "take it", passes if size == now_ else lambda: sizes(size))], said=f"{'Adds ' * (size != 'small')}{', '.join(map(brought, adds_(size)))}")
+  row_ = lambda size: item(size, [cell(size.capitalize(), 10), (SIZES[size], "dim")], (f"{len(kits_in(size))} kits" + "  now" * (size == now_), "dim"), [("enter", "keep it" if size == now_ else "take it", passes if size == now_ else lambda: sizes(size))], said=f"{'Adds ' * (size != 'small')}{', '.join(map(brought, adds_(size)))}" + ". Talk to it after /install dictation. That needs OpenRouter or Apple silicon." * (size == "full" and "dictation" not in me.kits))
   return "How much furb do you want? The example above shows each.", [*[goes_on("Keep the kits I chose")] * (not now_), *map(row_, SIZES), item("all", "Choose each kit", does=[("enter", "see them", all_)])]
 def joined(s): return len([one for one in s.get("devices", ()) if not one.get("removed")]) + len(s.get("computers", ()))
 def fleet_(v, by):
