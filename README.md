@@ -71,7 +71,7 @@ There's no word about tests in there. The model called `tdd`, and the function d
 - Each session can use another model, and when your plan reaches its limit, an API key can continue the same request
 - [Kits](docs/kits.md) for MCP servers, plan mode, a browser, scheduled work, voice and more, installed by name
 - `/import` if you're coming from Claude Code, Codex or Pi (hooks and permission rules don't come along)
-- On [26 tasks](#benchmark) it cost 27% less than Pi with Claude Sonnet, and 15% less with GPT-6.2 Sol. Which of them solves more, so few tasks can't show
+- On [26 tasks](#benchmark), each played twice, it cost 22% less than Pi with Claude Sonnet, and 17% less with GPT-6.2 Sol. Which of them solves more, so few tasks can't show
 
 ## Why Python
 
@@ -231,18 +231,21 @@ git diff | furb ask review "Find the worst problem in this change." -
 
 ## Benchmark
 
-Twenty-six feature requests in 26 open-source repositories, one try each. Both agents used the same models at medium effort, and the tests that judged them were hidden. The cost is the average per request at list prices.
+Twenty-six feature requests in 26 open-source repositories, two tries each. Both agents used the same models at medium effort, and the tests that judged them were hidden. The cost is the average per request at list prices.
 
 | Model | Agent | Solved | Cost |
 |---|---|---|---|
-| Claude Sonnet 5.6 | furb | 20 of 26 | $0.45 |
-|  | Pi | 21 of 26 | $0.61 |
-| GPT-6.2 Sol | furb | 19 of 26 | $0.32 |
-|  | Pi | 18 of 26 | $0.38 |
+| Claude Sonnet 5.6 | furb | 41 of 52 | $0.46 |
+|  | Pi | 41 of 52 | $0.59 |
+| GPT-6.2 Sol | furb | 35 of 52 | $0.31 |
+|  | Pi | 37 of 52 | $0.38 |
 
-- One request more or less doesn't show who solves more.
-- Over all 26 requests, before rounding, furb cost 27% less than Pi with Sonnet and 15% less with Sol.
-- furb stops some replies early, and no provider says what those cost. They are counted at the highest plausible price.
+- With Sol, Pi solved two more. So few tries don't show who solves more.
+- A safety check of Claude ended one try of furb after three calls. It counts as not solved.
+- furb is weaker on one of them, kombu. Over all runs with Sonnet, earlier builds included, it solved that one in 8 of 19 tries, and Pi in 8 of 8.
+- Over all 52 tries, before rounding, furb cost 22% less than Pi with Sonnet and 17% less with Sol.
+- furb stops some replies early, and no provider says what those cost, so they're an estimate. At twice that estimate furb would cost 18% less with Sonnet and 11% less with Sol.
+- With nothing in the provider's cache when a task starts, it's 20% and 14% less.
 - Earlier builds of furb were tried on the same requests, and what went wrong there was fixed. That may favor it.
 - These are list prices. How much of a plan's limit each agent uses wasn't measured.
 - Claude Code and Codex were last compared with furb 0.5.0, on ten of these requests. At list prices furb cost 43% less than Codex with GPT-6.3 Astra. With Claude Sonnet it cost 34% less than Claude Code, which on a subscription keeps its cache for an hour and pays more to write it. With an API key it keeps it for five minutes, as furb does, and furb would have cost about 19% less. Each pair solved 8 of 10.

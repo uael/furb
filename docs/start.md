@@ -25,7 +25,7 @@ furb needs a model from somewhere. Type the command for the account you have:
 
 If you're already signed in to Codex, or have `OPENROUTER_API_KEY` set, you can skip this, furb will use that. Type `/login` to see what it found. `/onboard` takes you through all of the setup step by step if you prefer that.
 
-Press F2 to pick another model. Claude Sonnet is a good one to start with. In the [benchmark](../README.md#benchmark) it solved 20 of 26 requests, for about $0.45 each at list prices.
+Press F2 to pick another model. Claude Sonnet is a good one to start with. In the [benchmark](../README.md#benchmark) it solved 41 of 52 tries, for about $0.46 each at list prices.
 
 ## Fix the bug
 
