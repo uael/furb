@@ -5,7 +5,7 @@ from kit import Kit, prove
 FILL = "<p>" + "Words that say something of the thing. " * 12 + "</p>"
 PAGES = {
   "/doc": ("text/html; charset=latin-1", f"<title>Doors</title><nav>Never</nav><ul><li><a href='/a'>Menu</a></ul><main><h1>How a door opens</h1>{FILL}<pre>push()\n  pull()</pre><table><tr><th>One<th>Two</table><ol><li>First</ol><p>Caf\xe9</main><footer>Foot</footer><script>x</script>".encode("latin-1")),
-  "/md": ("text/markdown", b"# Plain\n[a](/b)"),
+  "/md": ("text/markdown", b"# Plain\n[a](b)"),
   "/wall": ("text/html", b"<title>Shop</title><p>Please verify you are human</p>"),
   "/app": ("text/html", b"<title>App</title><p>Loading</p><script>draw()</script>"),
   "/lamp.png": ("image/png", b"\x89PNG"),
@@ -35,7 +35,7 @@ def reads(w):
   """A page stands there as Markdown under its last address, what it is about first and its menus last"""
   got = w.go("t = await page('http://site.example.com/moved', span())")
   assert "http://site.example.com/doc, " in got and "# How a door opens" in got and "```\npush()\n  pull()\n```" in got and "| One | Two |\n| --- | --- |" in got and "1. First\n\nCaf\xe9" in got, got
-  assert "Never" not in got and got.index("Caf") < got.index("# Around the page") < got.index("- [Menu](http://site.example.com/a)") < got.index("Foot"), got
+  assert got.index("Caf") < got.index("# Around the page") < got.index("Never") < got.index("- [Menu](http://site.example.com/a)") < got.index("Foot"), got
   assert "[a](http://site.example.com/b)" in w.go("await page('http://site.example.com/md', span())"), w.read
 
 def walls(w):

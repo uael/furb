@@ -14,7 +14,7 @@ VIDEO = re.compile(r"https?://((www|m)\.)?(youtube\.com/(watch|shorts|live)|yout
 KEY = re.compile(r"(?<![a-z])(api|auth|access|session|secret|private|share|pass)?(tokens?|keys?|sig|signature|secret|auth|pass|password|passwd|code|session|sessionid|jwt|credentials?)(?![a-z])", re.I)  # as a word in the name of a value: who has that address is let in
 BEFORE = re.compile(r"(tokens?|keys?|secrets?|passwords?|signatures?|invites?|reset|magic)", re.I)  # a step of a path behind which a key stands, but not a step in words, as /keys/how-to-begin
 WORDS = re.compile(r"[a-z]*(-[a-z]+)*(\.\w+)?")
-SKIPPED = {"script", "style", "noscript", "template", "svg", "iframe", "canvas", "nav"}
+SKIPPED = {"script", "style", "noscript", "template", "svg", "iframe", "canvas"}
 BLOCKS = {"p", "div", "section", "article", "main", "header", "footer", "aside", "dl", "dt", "dd", "table", "figure", "figcaption", "form", "blockquote", "details", "summary", "hr"}
 MARKS = {"strong": "**", "b": "**", "em": "*", "i": "*", "del": "~~"}
 MARK = re.compile(r"\n\0*(-|\d+\.) ")
@@ -125,7 +125,7 @@ def own(url):
   said = re.search(rb"<meta[^>]*charset=[\"']?([\w-]+)", body[:4096])
   try: text = body.decode(charset or (said[1].decode() if said else "utf-8"), "replace")
   except LookupError: text = body.decode("utf-8", "replace")
-  if kind == "text/markdown": return url, re.sub(r"(\]\()(/[^/])", lambda m: m[1] + urllib.parse.urljoin(url, "/") + m[2][1:], text), ""
+  if kind == "text/markdown": return url, re.sub(r"(\]\()([^)\s]+)", lambda m: m[1] + urllib.parse.urljoin(url, m[2]), text), ""
   if "html" not in kind and (kind or not text.lstrip().startswith("<")): return url, text, ""
   made = Markdown(url)
   made.feed(text)
@@ -135,7 +135,7 @@ def own(url):
   bare = " ".join(re.sub(r"!?\[[^\]]*\]\([^)]*\)|(?m:^#.*$)", "", said).split())
   return url, said if bare else "", "a program of the page writes its text in a browser" if not bare or "<script" in text and len(bare) < THIN else ""
 
-def walled(text): return len(text) < 3000 and bool(WALL.search(text))
+def walled(text): return len(text) < 1000 and bool(WALL.search(text))
 
 def page(url, alone):
   url = url if "://" in url else "https://" + url
@@ -158,8 +158,8 @@ def kept(url):
   name = at.hostname or ""
   if at.username or lets_in(at): return "its address holds what looks like a key"
   if re.fullmatch(r"[\d.]+|.*:.*|[^.]*|.*\.(local|localhost|internal|intranet|lan|home|corp|test)\.?", name) or at.port not in (None, 80, 443): return home
-  try: return "" if urllib.request.getproxies() or all(ipaddress.ip_address(one[4][0].split("%")[0]).is_global for one in socket.getaddrinfo(name, 443)) else home  # behind a proxy this machine may know no names
-  except OSError: return "no site of this name is found"
+  try: return "" if all(ipaddress.ip_address(one[4][0].split("%")[0]).is_global for one in socket.getaddrinfo(name, 443)) else home
+  except OSError: return "" if urllib.request.getproxies() else "no site of this name is found"  # behind a proxy this machine may know no names
 
 def lets_in(at):
   """Whether an address holds a key: a word such as token before a value or a step, or a step that a machine made, as in the link of a shared document."""
