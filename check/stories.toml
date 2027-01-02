@@ -6909,6 +6909,20 @@ holds test -e ../e.over
 holds grep -E '"refused":."key":"p"' ../e
 $ sh ../says f x 1; grep refused ../f
 see "key":"p"'''
+own-copy = '''client window 2 | A kit that runs its own copy on the computer where he sits gets that one also in a session of another computer, and hears where none is there
+kit ear
+kit ear/window.py def heard(line): notice(f"it said {line}" if line else f"it ended: {its.why}", stay=30)\n@command\ndef hear_it(where=""):\n  "Hear"\n  global its\n  its = Program("ear.py", heard, "loud", here=where == "here")
+kit ear/ear.py import sys\nprint("[\"his\", \"" + sys.argv[1] + "\"]", flush=True)\nsys.stdin.read()
+$ $LINKED; mkdir -p ../h2/kits; cp -R ../h/kits/ear ../h2/kits; echo 'print("[\"afar\"]")' > ../h2/kits/ear/ear.py; furb begin there@box
+open
+send @there@box Hello
+send /hear_it here
+see it said ['his', 'loud']
+send /hear_it
+see it said ['afar']
+$ rm ../h/kits/ear/ear.py
+send /hear_it here
+see it ended: the kit ear is not on this computer'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands

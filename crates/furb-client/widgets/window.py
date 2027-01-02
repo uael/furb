@@ -606,15 +606,16 @@ def guarded(kit, name, f, *x):
 
 beside_it = {}  # what runs beside it, by name
 class Program:
-  """A program of a kit, kits/<kit>/<file>, where the session in view runs, or with no file a command on his machine. heard(line) gets each JSON of it, then None, the reason in .why."""
+  """A program of a kit, kits/<kit>/<file>, where the session in view runs, or with no file a command on his machine, as with here=True the copy of this kit there. heard(line) gets each JSON of it, then None, the reason in .why."""
   why, ends, to = "", False, None
-  def __init__(self, file, heard, *words):
+  def __init__(self, file, heard, *words, here=False):
     kit = inspect.unwrap(heard).__globals__["__name__"]
     me.count += 1  # a name comes once, or it would get the end of an old one
     self.name, self.kit, self.heard = f"{me.id}.{me.count}", kit, heard
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
-    if file and (me.at or in_view().get("at")): self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
-    else: do("start", self.name, [*["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file), *map(str, words)])
+    far = file and (me.at or in_view().get("at"))
+    if far and not here: self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
+    else: do("start", self.name, [*(["own", kit, file] if far else ["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file)), *map(str, words)])
   def tells(self, key_, do_, **more): do("send", {"key": key_, "do": do_, "in": self.to, **more})  # send() would say it again
   def say(self, **line):
     me.count += 1

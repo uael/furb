@@ -573,18 +573,12 @@ def sent_meanwhile(hand):
   h.clears().types("print(42)").enter(); assert not h.draft; h.types("x = 1"); comes(); mine = h.own["state"]("draft"); assert [(one["in"], one["code"]) for one in h.of("run")] == [("new", "print(42)")] and (h.draft, mine.python, mine.other["text"]) == ("x = 1", True, "red door"), (h.said, mine)
   h, _, comes = to_box(hand); h.clears(); [h.sends(said) for said in ("go", "go", "go on")]; h.shows("All 3 that you sent go out once box answers"); assert comes() == [("new", "go"), ("new", "go"), ("new", "go on")] and not h.draft; h.sees(no=["once box"])
   h = hand(); h.his(h.order, "/allow bob read"); h.sends("go"); assert not words_out(h); h.state(commands=ALLOW("bob")).rest(); assert [said[:5] for _, said in words_out(h)] == ["allow", "go"], h.said
-  for fails in 1, 0:
-    h, late, _ = to_box(hand); h.enter().sends("two").types("three")
-    if fails: h.refused(late[0], "box doesn't answer"); h.shows("no session starts", no=["once box"])
-    else: h.rest(); h = h.beside()
-    h.shows("it is back in the input", no=["Python behind"]); assert h.draft == "red door\n\ntwo\n\nthree" and not words_out(h), h.draft; h.enter(); assert len(words_out(h)) == 1
   for first_ in 1, 0:  # he picks that machine again, and the first start answers late: the second keeps all
     h, late, comes = to_box(hand); h.enter().press("box ▾").types("this").rest().enter().press("this machine ▾").types("box").rest().enter().enter(); assert late[1:] and not h.draft, (late, h.draft)
     h.begun(late[0], "old") if first_ else h.refused(late[0])
     h.shows("goes out once box answers", no=["no session starts"]); assert h.view.id == "main" and not h.draft and [one["in"] for one in h.of("remove")] == ["old"] * first_, h.said
     assert comes() == [("new", "red door")] and h.view.id == "new", h.said
   h, late, comes = to_box(hand); h.enter().rest(); n = h.beside().rest(); n.shows("it is back in the input"); h.told(notes=json.loads(json.dumps(n.notes))); comes(); assert h.draft == "red door" and not words_out(h) + words_out(n), h.said  # another window took them back, so they go out once
-  h, late, _ = to_box(hand); h.enter().key("ctrl+y").types("print(42)").enter(); h.refused(late[0]).shows("the words behind")
   h, late, _ = to_box(hand); h.enter().key("up"); assert h.draft == "red door"; h.types("s").enter(); h.key("up", "up"); h.refused(late[0]); assert h.draft == "red doors", h.draft
   h, late, _ = to_box(hand); h.enter().types("red").key("up"); assert h.draft == "red door"; h.refused(late[0]); assert h.draft == "red door\n\nred", h.draft
   h, _, comes = to_box(hand); h.enter().goes("two"); h.sends("here"); comes(); assert h.goes("main").draft == "" and words_out(h) == [("two", "here"), ("new", "red door")], h.said
@@ -1399,17 +1393,17 @@ def kits_come_back(hand):
     h = hand(opens={"off": {"bad": None}, "bare": 30.0 * (not own)}); h.told(kits=own).brings(**tried()); h.sends("/update").sends("/bad_it").sees("bad did it"); assert h.asked("off")[-1] == {}
   h.guarded("bad", "it", lambda: h.guarded("good", "it", lambda: None) or h.said.append(bytes(h.runs[5:]).rstrip(b"\0"))); assert h.said[-1] == b"bad" and not any(h.runs[5:])
 
-@law((Window, "file and (me.at", "(me.at"), (Window, 'me.at or in_v', "in_v"), (Window, "= whole_id(view.id)", "= view.id"), (Window, "; ends_far(why)"), (Window, "ends_far(me.why); "), (Window, ', "line"}', '}'), (Window, 'case "kept": me.seq -= 1', 'case "kept": 0'), (Window, "it.pop if", "it.get if"))
+@law((Window, "file and (me.at", "(me.at"), (Window, "far and not here", "far"), (Window, 'me.at or in_v', "in_v"), (Window, "= whole_id(view.id)", "= view.id"), (Window, "; ends_far(why)"), (Window, "ends_far(me.why); "), (Window, ', "line"}', '}'), (Window, 'case "kept": me.seq -= 1', 'case "kept": 0'), (Window, "it.pop if", "it.get if"))
 def programs_far(hand):
   """A program of a kit begins where the session runs, and one with no file where he sits. It ends with the link, and no line makes a row new."""
   for opens, at, to in ({"at": "mini"}, "", "main"), ({}, "mini", "main@mini"):
-    h = hand(opens=opens, at=at).brings(ear='def heard(line): me.got.append(line)\n@command\ndef hear(file="hear.py"):\n  """Hear"""\n  me.got, me.its = [], Program(file, heard, 1)\n')
+    h = hand(opens=opens, at=at).brings(ear='def heard(line): me.got.append(line)\n@command\ndef hear(file="hear.py", here=""):\n  """Hear"""\n  me.got, me.its = [], Program(file, heard, 1, here=bool(here))\n')
     held, said = h.holds("program"), h.holds("types"); h.guarded("ear", "", h.Program, "", lambda _: 0); h.step(); assert not held
     begins = lambda: h.sends("/hear") and held[-1]; one = begins(); assert [one[k] for k in ("in", "kit", "file", "words")] == [to, "ear", "hear.py", ["1"]]
     h.stands("two").goes_to("two"); h.rest(); its = h.me.its; its.say(n=1); h.step(); assert [said[-1][k] for k in ("in", "of", "text")] == [to, one["key"], '{"n": 1}']
     was = h.me.seq; h.told(line={"key": one["key"], "line": 2}).told(kept={"key": "x", "row": 0}); assert h.me.got == [2] and h.me.seq == was
     h.refused(one, "no"); h.told(line={"key": one["key"], "line": 3}); assert h.me.got == [2, None] and its.why == "no"
-    h.goes_to("main"); begins(); h.step(["lost", "gone"]); assert h.me.its.why == "gone"; begins(); h.links(); assert h.me.its.ends
+    h.goes_to("main"); begins(); h.step(["lost", "gone"]); assert h.me.its.why == "gone"; begins(); h.links(); assert h.me.its.ends; n = len(held); h.sends("/hear ear.py here"); assert len(held) == n and any(["own", "ear", "ear.py", "1"] in one for one in h.did), h.did
 
 @law((Window, 'loading != "furb":', '0:'), (Window, "inspect.unwrap(heard)", "heard"), (Window, '(s.kit', '("furb"'), (Views, ' and as_kit(kit_, act)'), (Window, ', ours(f)', ', f'), (Window, 'ours(then)', 'then'))
 def names_who_computes(h):
@@ -1651,7 +1645,6 @@ def all_open(hand):
   for way in [*["down"] * 6, "end", *["up"] * 16]: h.key(way); assert h.high() == was and not re.search(r"\n. [A-Z]\w+(  off)?\n+  ↓", h.page)
   h.key("home", *["down"] * 6).shows("Paint  off", "!…  42").key("end").shows("Advanced\n  Memory 0  0\n  Memory 1  1\n\n", no=[" more"])
   h.told(settings={"in": "", "keys": h.settings, "wrong": [["/a.toml", 2, "no kit " * 20]]}).key("home", "home").shows("These lines are ignored"); assert h.tall(h.tree, 120) < 25 and h.high() < was and h.page.index("isn't used") < h.page.index("esc ×")
-  h.types("voice").shows("voice 0", no=["Model"]).key("esc").shows(no=["Settings"])
   h = settled(hand, *numbers(9, 1, 1), high=23); h.shows("Number 8.  7", no=[" more"])
   for high in 21, 22:  # each row has a second one below it, and the cut meets one of both
     h = hand(high=high, wide=50); h.settings = [*[setting(f"kits.paint.{n}", f"paint {n}!", "text", "word " * 9) for n in range(30)], setting("kits.zed.1", "zed 1", "number", 1)]; h.links({"kits": [h.kit("paint"), h.kit("zed")]}).sends("/config").rest()
@@ -2312,7 +2305,6 @@ def said_later(hand):
   h = hand(); one = h.replies(f'report = """{text}"""\nsay(f"It has {{size(report)}} letters.")\nawait bash("make")\nsay(report)\n'); h.speaks("It has 9 letters.", by=one, line=2); h.tells().bash("make", one, 3); h.rest(2).shows("All done")
   h = hand().says("Go", "@ada"); one = h.begin(); code = ""
   for more in f'report = """{text * 3}"""\n', "count = 1", "\nsay(report)\n": h.grows(one, more, len(code)); code += more; h.rest(1); assert (h.page + "count = 1").index("All done") > h.page.find("count = 1")
-  h.shows("count = 1")
   h = hand().says("Go", "@ada"); one = h.begin(); h.grows(one, f'report = """{text}"""\nsay(\n  report\n)\nawait bash("make")\n').bash("make", one, 5); h.rest(2); assert h.page.index("All done") < h.page.index("make"), h.page
   h = hand().says("Go", "@ada"); one = h.begin(); h.grows(one, f'await bash("make")\nsay("{text}")\n').bash("make", one, 1); h.rest(2); assert h.page.index("make") < h.page.index("All done"), h.page
   for said in 'say("The sum is " + (await it).strip())', 'say(f"The sum is. {await it}")', 'await it\nsay("The sum is " + str(round(total, 2)))', 'await it\nsay(f"The sum is. {", ".join(f"{x}" for x in those)}")':

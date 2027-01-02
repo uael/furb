@@ -146,6 +146,17 @@ fn snapshot(cache: &Path, interpreter: &str, kernel: &str, engine: &str) -> Path
   cache.join(format!("window.{name:016x}.{interpreter}"))
 }
 
+/// The command that `own KIT FILE ..` means: that file of the kit as it stands on this computer, whatever another one says of it.
+fn own(place: &Place, words: Vec<String>) -> Vec<String> {
+  let [first, kit, file, rest @ ..] = &*words else { return words };
+  if first != "own" {
+    return words;
+  }
+  let found = [&place.home.0, &place.root].into_iter().map(|at| at.join("kits").join(kit).join(file)).find(|path| path.exists());
+  let begins = found.map_or_else(|| ["-cimport sys; exit(sys.argv[1])".to_owned(), format!("the kit {kit} is not on this computer")], |path| ["-B".to_owned(), path.to_string_lossy().into_owned()]);
+  ["python3".to_owned()].into_iter().chain(begins).chain(rest.iter().cloned()).collect()
+}
+
 /// The program of furb to begin now. An install can have taken away the one by which this window began.
 fn program(place: &Place) -> Result<String> { Ok(place.home.goes_on(&place.program)?.to_string_lossy().into_owned()) }
 
@@ -491,7 +502,7 @@ impl Window<'_> {
       "act" => self.face.does(serde_json::from_str(one)?)?,
       "becomes" => self.becomes(serde_json::from_str(one)?)?,
       "editor" => self.edits(text()?)?,
-      "start" => self.link.starts(text()?, &serde_json::from_str::<Vec<String>>(more)?)?,
+      "start" => self.link.starts(text()?, &own(self.here.place, serde_json::from_str(more)?))?,
       "give" => self.link.says(text()?, more)?,
       "anew" if one == "true" => self.link.starts("anew", &["env".to_owned(), format!("{HANDED}={TRIES}"), program(self.here.place)?])?,
       "anew" => self.goes = Goes::Anew(one.to_owned()),
