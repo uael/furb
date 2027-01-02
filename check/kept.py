@@ -1,7 +1,7 @@
 """kept: two kits that keep a thing under one name of `me` change that of each other, and one that reads a name which the engine or the widgets no longer give fails.
 
-uv run -q --no-project -p 3.14 python -B check/kept.py            each kit as it lies there, as the check of each asks
-uv run -q --no-project -p 3.14 python -B check/kept.py --commit   the index, and each kit outside as last committed: check/hooks/pre-commit asks this"""
+uv run -q --no-project -p 3.14 python -B check/kept.py            as all lies there
+uv run -q --no-project -p 3.14 python -B check/kept.py --commit   the index, and each kit outside as last committed"""
 import ast, itertools, os, re, subprocess, symtable, sys
 import play
 
@@ -31,21 +31,20 @@ def said(text):
   mine = [one for one in ast.walk(tree) if isinstance(one, ast.Attribute) and isinstance(one.value, ast.Name) and one.value.id == "me"]
   binds = {one.get_name() for one in top.get_symbols() if one.is_assigned() or one.is_imported()} | {one.get_name() for table in inner for one in table.get_symbols() if one.is_declared_global() and one.is_assigned()}
   reads = {one.get_name() for table in [top, *inner] for one in table.get_symbols() if one.is_referenced() and (one.is_global() or table is top)}
-  return binds | {f"me.{one}" for one in names(text)} | {f"me.{one.attr}" for one in mine if not isinstance(one.ctx, ast.Load)} | {f"me.{key.arg}" for one in ast.walk(tree) if isinstance(one, ast.Call) and ast.unparse(one.func) == "Me" for key in one.keywords}, reads | {f"me.{one.attr}" for one in mine if isinstance(one.ctx, ast.Load)}
+  return binds | {f"me.{one}" for one in names(text)} | {f"me.{one.attr}" for one in mine if not isinstance(one.ctx, ast.Load)} | {f"me.{key.arg}" for one in ast.walk(tree) if isinstance(one, ast.Call) and ast.unparse(one.func) == "Me" for key in one.keywords}, reads | {f"me.{one.attr}" for one in mine if isinstance(one.ctx, ast.Load)} | {one.attr for one in ast.walk(tree) if isinstance(one, ast.Attribute) and ast.unparse(one.value)[:12] == "sys.modules["}
 
-def gone(was="HEAD", now=""):
-  """What a commit takes out of the engine or the widgets though a kit still reads it: that kit fails in each session or window that gets both."""
+def gone(commit=False):
+  """What a change takes out of the engine or the widgets though a kit still reads it."""
   git = lambda *words: subprocess.run(["git", "-C", play.root, *words], capture_output=True, text=True).stdout
   told = []
   for own, kit in (r"crates/furb-agent/(text/engine|interpreter/\w+)\.py", "agent.py"), (r"crates/furb-client/widgets/\w+\.py", "window.py"):
     side = lambda paths: [one for one in paths.split() if re.fullmatch(rf"{own}|kits/[^/]+/{kit}", one)]
-    at = lambda ref: lambda path: said(git("show", f"{ref}:{path}"))
-    left = set().union(*(at(was)(one)[0] for one in side(git("diff", "--name-only", "--diff-filter=MDR", "--no-renames", was, *([now] if now else ["--cached"])))))
+    left = set().union(*(said(git("show", f"HEAD:{one}"))[0] for one in side(git("diff", "--name-only", "--diff-filter=MDR", "--no-renames", "HEAD", *["--cached"] * commit))))
     if not left: continue
-    all_ = side(git("ls-tree", "-r", "--name-only", now) if now else git("ls-files"))
-    left -= set().union(*(at(now)(one)[0] for one in all_))
-    those = {one: git("show", f"{now}:{one}") for one in all_ if one.endswith(f"/{kit}") and one[:5] == "kits/"} | {str(one / kit): text(one / kit, True) for one in play.beside()}
-    told += [f"{path} reads {' and '.join(sorted(lost))}, which this commit takes away: mend it in here, or first in its own repository by a form that reads both" for path, one in those.items() if (lost := said(one)[1] & left - said(one)[0])]
+    all_ = {one: text(play.root / one, commit) for one in side(git("ls-files"))}
+    left -= set().union(*(said(one)[0] for one in all_.values()))
+    those = {one: words for one, words in all_.items() if one.endswith(f"/{kit}") and one[:5] == "kits/"} | {str(one / kit): text(one / kit, True) for one in play.beside()}
+    told += [f"{path} reads {' and '.join(sorted(lost))}, which this change takes away: mend it in here, or first in its own repository by a form that reads both" for path, one in those.items() if (lost := said(one)[1] & left - said(one)[0])]
   return "\n".join(told)
 
-if __name__ == "__main__": sys.exit("\n".join(filter(None, [clashes(commit="--commit" in sys.argv), "--commit" in sys.argv and gone()])) or 0)
+if __name__ == "__main__": sys.exit("\n".join(filter(None, [judges(commit="--commit" in sys.argv) for judges in (clashes, gone)])) or 0)
