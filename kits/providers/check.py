@@ -615,13 +615,13 @@ def python(world):
 
 @play("desk")
 def images(world):
-  """Of more images than a request holds the oldest go as words, and the others stay where they stood."""
-  w = world(a="")
+  """Of more images than a request holds the oldest go as words, the others stay put."""
+  w, code = world(a=""), "import ask; ask.MOST = 5 << 19; ask.main()"
   for name in "abcd":
-    w.puts(name + ".png", (b"\xff\xd8\xff" if name == "c" else b"\x89PNG") + name.encode() * (6 << 20))
+    w.puts(name + ".png", (b"\xff\xd8\xff" if name == "c" else b"\x89PNG") + name.encode() * (3 << 18))
   for rows, goes in ((["[image a.png]\n[image b.png]", "[image a.png]\n[image c.png]"], "c"), (["[image c.png]\n[image d.png]"], "cd")):
-    w.goes_on(w.done(), *[["look%d" % n, row] for n, row in enumerate(rows)])
-    w.done()
+    w.goes_on(w.done(code=code), *[["look%d" % n, row] for n, row in enumerate(rows)])
+    w.done(code=code)
     body = w.sent()
     holds([body.count(base64.b64encode(name.encode() * 900).decode()[8:]) > 0 for name in "abcd"] == [name in goes for name in "abcd"] and "[image a.png]" in body, "not the oldest went:", goes, len(body))
     holds("image/jpeg;base64,/9j/" in body and "image/png;base64,/9j/" not in body, "a jpeg goes out by another name")
@@ -1195,7 +1195,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "made_up": [("){4}", "){9}"), ('re.sub(r"([^\\w\\n])\\1+", r"\\1", self.text[-7000:])', "self.text[-7000:]"), ("__doc__|", ""), ("self.text[-200:]) and not self.quotes()", "self.text[-200:])"), ("found, fence = MADE_UP.match(line)", "found, fence = None"), (' and self.text[-1:] in "\\n"', ""),
       ("return re.search(\"line string|triple\", str(no))", "return False"), ("if last and self.words and", "if False and"), ("return self.line(line[at:])", "return"), ("(self.begun or found)", "self.begun"), ("(:|", "("), ('line[:1] == "[" or ', ""), ("`|\\b", "\\b"), ("|^(?!CODE)", "|X(?!CODE)"), ("(?=# |", "(?="), ("% 2 == 0", ">= 0"), ("if self.begun or found", "if self.begun"), ("self.begun and not found[1]", "self.text and not found[1]"), (" or takes(line)", ""), (" and takes(line[m.end():])", "")],
     "python": [('"\\n" * bool(at) + code', '"\\n" * bool(at) + code[15:]'), ("if shows or", "if")],
-    "images": [("while total > most:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
+    "images": [("while total > MOST:", "while False:"), ('.get(data[:4], "png"), data', '.get("", "png"), data')],
     "aloud": [('getattr(fault, "body", "")', '""'), ("heard == last", "True"), ("(way, re.sub", "(0, re.sub"), (r"\S*\d\S*", "9{9}"), ("REFUSED, body", '"9{9}", body')],
     "used": [*[("> 86400 and os.utime(at", "> 9e99 and os.utime(at")] * (sys.platform == "darwin"),  # Linux itself notes the first read of a day
       ("max(one.stat().st_atime, one.stat().st_mtime)", "touched(one.path)"), ("> 30 * 86400", "> 9e99")],

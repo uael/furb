@@ -116,6 +116,7 @@ def turns(history):
   return made
 
 
+MOST = 20 << 20
 def named_in(turns): return dict.fromkeys(name for _, read in turns for _, code in read for name in IMAGE.findall(code))
 
 
@@ -144,16 +145,16 @@ class Try:
     self.used, self.thought, self.kept, self.since, self.first, self.shown, self.stop = {}, [], 0, time.time(), None, set(), lambda: None
     self.blind = stands("unseen", "%s %s" % (way.service, way.name))
     self.unseen = dict(load(self.blind), **way.unseen)
-    self.read, self.pictures, self.left, total, most = self.since, {}, {}, 0, 20 << 20
+    self.read, self.pictures, self.left, total = self.since, {}, {}, 0
     for name in named_in(self.turns):
       path = os.path.join(ask["images"], name)
       if name in self.unseen: self.left[name] = "it was refused"
       elif os.path.exists(path):
         with open(path, "rb") as file: self.pictures[name] = base64.b64encode(file.read()).decode()
         total += len(self.pictures[name])
-      while total > most:  # a request holds 32 MB. The oldest go 10 MB at once, so the cache is lost seldom
+      while total > MOST:  # a request holds 32 MB. The oldest go 10 MB at once, so the cache is lost seldom
         for old in [*self.pictures]:
-          if total <= most - (10 << 20): break
+          if total <= MOST // 2: break
           total -= len(self.pictures.pop(old))
           self.left[old] = "a request holds only the newest"
 
