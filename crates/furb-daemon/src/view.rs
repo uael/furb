@@ -3,7 +3,6 @@ use furb_log::{Entry, Log, Result, number, row_of};
 use furb_protocol::{Did, Failed, Row};
 use serde_json::Value;
 use std::collections::HashMap;
-use std::mem;
 
 /// So much of a text a face gets with its row, in bytes.
 const MOST: usize = 8 << 10;
@@ -120,12 +119,9 @@ fn began(row: &Row) -> Option<i64> {
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
 /// `size` is what the face has already of the 1 MB at which a page ends, and grows by what this one holds.
 pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64, size: &mut usize) -> Result<(Vec<Row>, bool)> {
-  let mut had = *size;
-  log.before(before, most, until, |entry| {
-    let row = row(&entry, false, log)?;
+  log.before(before, most, until, size, |entry| {
     let takes = entry.said.iter().map(|word| word.as_str().map_or(64, |text| text.len().min(MOST))).sum::<usize>();
-    *size += takes;
-    Some((row, takes + mem::take(&mut had)))
+    Some((row(&entry, false, log)?, takes))
   })
 }
 
