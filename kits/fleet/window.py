@@ -41,7 +41,8 @@ def free(m):
 def machines():
   """Those that found each other, then each that he named in /config and that ssh alone reaches."""
   those = others()
-  return [] if me.at or all_() is None else [*those, *[{"machine": name, "ssh": True} for name in [name for name, *_ in show("machines")] if name not in [m["machine"] for m in those]]]
+  ours = [*[m["machine"] for m in those], *known().get("computers", [])]  # what Fleet made a way to is none of ssh, also while its look lags
+  return [] if me.at or all_() is None else [*those, *[{"machine": name, "ssh": True} for name, *_ in show("machines") if name not in ours]]
 @draws("machines")
 def _(below):
   those = {m["machine"]: m for m in others()}
