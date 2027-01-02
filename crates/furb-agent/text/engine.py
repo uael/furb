@@ -288,8 +288,8 @@ async def run(a, text="", who="", did="", sets=False, space=names):
   running[id], code, own = current.get(), source(id), Sure() if who else None
   if who: transcript.append([name := f"by the hand of {who}, not yours: {id}", f"# {name}\n" + (did and f"#· {did}\n") + python(text)])
   try:
-    if sets: running["first-" + id] = current.get()  # his folder: nothing else begins before it ended
-    while id[:5] != "first" and (before := [t for k, t in running.items() if k[:5] == "first" and t != current.get()]): await asyncio.wait(before)
+    while "first" in running and id[:5] != "first": await asyncio.wait([running["first"]])  # its names
+    if sets: running["first"] = current.get(); current.get().add_done_callback(lambda _: running.pop("first"))  # his folder: nothing else begins before it ended
     while part := await a.parts.get():
       row, line, code = 0, code.count("\n"), source(id, code + part)  # a newer word is read first
       while late := [b for b in calls.values() if "reply" in b.id and b.at > a.at and not (line or b.done())]: await asyncio.wait(late)
@@ -307,7 +307,6 @@ async def run(a, text="", who="", did="", sets=False, space=names):
       for one in [*calls.values()][before:]: one.cancel()
     tell(id, fault(x), "", "", "raised")
   a.cancel()
-  running.pop("first-" + id, 0)
   del running[id]
 
 # My setup: what follows I write myself
