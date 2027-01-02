@@ -1,6 +1,16 @@
 # Getting started
 
-You have furb [installed](../README.md#install) and a project with something in it that needs fixing, which is all you need for this page. If you don't want to let a new tool loose on your own machine yet, you can do the same [in a container](#run-it-in-a-container). And if you only want to see what it's like, [watch the demo](#watch-the-demo) first.
+All you need for this page is a project with something in it that needs fixing. If you don't want to let a new tool loose on your own machine yet, you can do the same [in a container](#run-it-in-a-container). And if you only want to see what it's like, install it and [watch the demo](#watch-the-demo) first.
+
+## Install it
+
+On Linux, in WSL 2 and on Macs with Apple silicon:
+
+```sh
+curl -fsSL https://uael.github.io/furb/install.sh | sh
+```
+
+It goes into your home folder, so you don't need root. If your shell doesn't find `furb` afterwards, open a new terminal. And if you'd rather check the script before you run it, [that's possible too](#check-the-install-script).
 
 ## Open your project
 
@@ -38,7 +48,7 @@ Describe the bug as you'd describe it to a colleague, and press enter:
 
 With `@` you add a file to your message, and with Ctrl+V a screenshot. You don't need to add your `AGENTS.md` or `CLAUDE.md`, because furb reads those by itself.
 
-To fix it, the model writes small Python programs that run your tests, search your files and change them. You see a row for each of these programs, with the lines that it changed below. Click a row if you want to know which commands it ran and what they printed. If you notice that it's on the wrong track, write to it. It gets your message right away, and you don't have to stop it for that.
+To fix it, the model writes small Python programs that run your tests, search your files and change them. You see a row for each of these programs, with the lines that it changed below. Click a row if you want to know which commands it ran and what they printed. If you notice that it's on the wrong track, write to it. It gets your message right away, and you don't have to stop it for that. When a fix doesn't work, the model sees that in the output of the tests and tries something else. Nothing limits the number of tries here, so look in on it from time to time.
 
 If you do want to stop it, press Esc twice, and everything that's running ends. For a single command, click the `■ stop` next to it twice. Stopping doesn't undo anything, so files that were changed by then stay changed until you take them back with git or with `/rewind`, which returns both your files and the conversation to an earlier message.
 
@@ -60,7 +70,17 @@ For a job that you do again and again, like updating your dependencies, you don'
 
 ## If something's wrong
 
-Type `/doctor`, which looks for what's wrong and fixes what it can. If furb doesn't even start, `furb repair` does that from your shell. When neither helps, run `furb update`, since a newer furb may have fixed it already. And if you only can't remember a key or a command, `/help` lists all of them.
+Most problems at the beginning are one of these:
+
+| What you see | What to do |
+|---|---|
+| `furb: command not found` | open a new terminal, or run `export PATH="$HOME/.local/bin:$PATH"` in this one |
+| `no model yet` below the message box | type `/login` and connect an account |
+| your plan is at its limit | press F2 and take a model from another account |
+| a command can't write outside of your project, on a Mac | add that folder to "Where agents may write" in `/config` |
+| furb changed something that it shouldn't have | `/rewind` takes your files and the conversation back |
+
+For everything else type `/doctor`, which looks for what's wrong and fixes what it can. If furb doesn't even start, `furb repair` does that from your shell, and `furb update` gets you the newest version, in which it may be fixed already. Every key and command is listed in `/help`.
 
 ## Watch the demo
 

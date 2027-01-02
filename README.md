@@ -2,11 +2,11 @@
 
 <h1 align="center">furb</h1>
 
-<p align="center">The open-source coding agent you can kill in the middle of a loop</p>
+<p align="center">An open-source coding agent that survives kill -9 and goes on with the same line of its program</p>
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-furb works on your code by writing and running Python, in one program that stays alive. Kill it with `kill -9` in round 4 of a loop, and it goes on in round 4, with every variable where it was.
+furb does its work by writing Python programs and running them, and such a program can ask a model in the middle of a loop. Kill furb in round 4, and round 4 goes on, with every variable where it was and no command run twice.
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="A person types a loop into furb that asks a model for a line on each of six commits. In round 4 the loop kills furb itself with kill -9, prints that furb is back, and goes on with lines 4, 5 and 6. Then furb fixes a bug, writes the function tdd for fixing bugs, and after /clear calls it on the next bug without being told. A pull request whose check failed is repaired and merged, Snake appears above the message box on a wish, and five agents fix five bugs at the same time."></picture>
 
@@ -16,7 +16,7 @@ furb works on your code by writing and running Python, in one program that stays
 
 Most coding agents are a chat that calls tools. furb is a Python program that keeps running, and the model is something that this program calls.
 
-- **It goes on where it was.** If furb crashes, or you kill it, a loop continues in the round it was in, with its variables in place, and a step that was finished isn't done or paid for again.
+- **It goes on where it was.** If furb crashes, or you kill it, it comes back by itself and its program continues in the line it was in. A command that was running has kept running in the meantime, so nothing is started or paid for twice. [One of the tests](check/stories.toml) kills furb twelve times while a loop runs commands, and then checks that each command ran exactly once.
 - **Your code decides when a model is asked.** `if await ask(bool, "Is this safe to merge?")` can stand in the middle of a loop, and if the model says that it's done but your test fails, the loop doesn't end.
 - **What you teach it becomes code.** When you like how it fixed a bug, it writes a function that fixes [the next one the same way](#how-a-bug-fix-turns-into-a-function).
 - **You can type into the same program.** Ctrl+Y turns the message box into Python, and there you use the variables and functions of the agent, as it can use yours.
@@ -114,29 +114,31 @@ The one thing that's still up to the model is whether it calls the function at a
 
 ## Skills as functions
 
-furb saved `tdd` as a skill. Usually a skill is a page of text, and furb reads those too, but when such a page says "run the check, fix what it finds, go back to step one", you depend on the model to keep track of where it is. In a function the loop is really there. Here's the one that furb wrote when it was asked for a goal mode:
+furb saved `tdd` as a skill. Usually a skill is a page of text, and furb reads those too, but when such a page says "run the check, fix what it finds, go back to step one", you depend on the model to keep track of where it is. In a function the loop is really there. This one is a whole goal mode:
 
 ```python
-async def goal(check: str, task: str, most: int = 5):
-    """Work on task until the shell command check passes, at most `most`
-    tries. Says and raises when it gives up."""
-    for tried in range(most + 1):
-        try:
-            await bash(check)
-            return f"Goal reached after {tried} tries: `{check}` passes"
-        except Refused as failed:
-            output = str(failed)
-        if tried < most:
-            await ask(str, f"{task}\n\nTry {tried + 1} of {most}. Answer with "
-                f"what you changed.\n{output}", me.name)
-    gave_up = f"I gave up: after {most} tries `{check}` still fails."
-    say(gave_up)
-    raise Refused(f"{gave_up}\n{output}")
+async def goal(want: str):
+    """Work on a goal until a fresh agent finds nothing missing."""
+    missing = [want]
+    for _ in range(20):
+        await ask(str, f"Goal: {want}\nStill missing: {missing}\nDo it.")
+        missing = await consult(list[str], "Try this project yourself and "
+            f"change nothing. What is missing to reach this goal? {want}")
+        if not missing:
+            return "Reached"
+    raise Refused(f"Not reached after 20 rounds: {missing}")
 ```
 
-Two of the names in it aren't plain Python. `bash` runs a command and raises `Refused` when that command fails, and `ask` gives the model a job and waits for the answer, for which the model can take as many steps as it needs. The loop around them only ends when the check passes or the tries are used up, even if the model is sure after the first one that everything works now.
+`ask` gives the job to the agent that you're talking to, and it can take as many steps as it needs. `consult` starts a new agent that knows nothing of your conversation, and waits until it has answered with a list of strings. So the agent that did the work isn't the one that decides if it's finished, and as long as the list has something in it, the loop goes on.
 
-furb then used it on the README of humanize, where some examples no longer printed what the page said. The check was `python -m doctest README.md`, and it passed on the second of five tries. Nothing in the function keeps the model from deleting an example that fails, but all 62 were still there.
+Press Ctrl+Y, paste the function, and then give it a goal that no single command could check. Here it is on humanize:
+
+```python
+await goal("Somebody who has never seen humanize can copy every "
+    "example from README.md, run it, and get exactly what the page says.")
+```
+
+It took eight minutes and four of those checks. The first new agent cloned humanize as the README told it to and found that three examples failed there, because nobody had compiled the translations. The next two still found smaller things, and the fourth one found nothing. By then the README had the missing steps for the installation, and examples that print what it says they do. All these agents work in your folder, so commit your work before you start a goal.
 
 You can save such a function for all your projects, run it from a shell or in CI, or have it run every Monday. [This guide](docs/functions.md) shows each of these on a job that most projects have, which is updating the dependencies.
 
