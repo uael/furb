@@ -2417,7 +2417,7 @@ def for_the_one_in_view(hand):
   h = hand(); one = h.asks(*drop, free=True); h.rest(3).types("half").press("yes").ends(one, "yes").rest(2).enter(); assert h.of("answer") and h.of("say")
   h = hand(**APP); one = h.asks("Which name?"); h.rest(3).step(["draft", "Neither", 7, 1]).rest().ends(one, "no").enter(); assert not h.of("say")
 
-@law('went.update(dict.fromkeys([*parts][1:], 0)', 'reads(-1 << 9, [*parts][1:]', 'any(hidden[2:])', '"preview" in hidden[2:]', 'rows) != read_to(name', '1', ['[went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; ', ' and not state("place").key', ', "reads"', "if me.now - turn.at > 0.5 or not parts.keys() & turn.those: ", " or not parts.keys() & turn.those"], kits=("questions",))
+@law(' or bool(turn.those)', ' or True', 'went.update(dict.fromkeys([*parts][1:], 0)', 'reads(-1 << 9, [*parts][1:]', 'any(hidden[2:])', '"preview" in hidden[2:]', 'rows) != read_to(name', '1', ['[went.pop(name) for name in [*went] if name[:6] == "names " and name != f"names {q.key} {at}"]; ', ' and not state("place").key', ', "reads"', "if me.now - turn.at > 0.5 or not parts.keys() & turn.those: ", " or not parts.keys() & turn.those"], kits=("questions",))
 def reads_all(hand):
   """What a card in a low window hides comes by the wheel and a tap. With no room for a reason pgdn opens it."""
   way = lambda n: {"value": f"c{n}", "label": f"c{n}", "weight": 90 - n, "said": f"why{n} " * 60}
@@ -2436,6 +2436,7 @@ def reads_all(hand):
   h = hand(high=20); both = [f"asked {h.view.talk.id} {h.asks(word * 90, *map(way, range(2)))}" for word in ("one ", "two ")]; h.rest(3)
   turns = lambda: (h.turned(both, 3), at("asked"))[1]
   assert turns() == 2; h.key("tab"); assert turns() == 2, "the second question stood still while the wheel went on"
+  h = hand(); h.says("a").asks("Which?", "b"); h.rest(3); h.lies(); h.falls(True); h.wheels("up", "tell card"); assert h.feed["stay"]
 
 @law('+ 1 or', '* 0 or', 'bare(a.code).rfind("say(", t[1], t[5])', 't[5]', '[5]].', '[0]].', 'is_late(a, t))', '0)', 'each[1] == one[1] <', 'one[1] >', 'm["f"]', '0', 'bare_[c.', 'code_[c.', 'or len(code_)', 'or at', "(?:[^{}]|\\{[^{}]*\\})*+", "[^{}]*", "not bare_[m.start():at].strip()", '0', (Work, '"[^\\n]', '"\\Z', '?)?', '?)'), ['t[4] == "yet" or ', "or awaits(a, t)", ' and each[0] in said', r"(?<!\blen\()", ' and t[4] != "yet"', " and not deep_"])
 def said_later(hand):

@@ -9,18 +9,18 @@ description: Use before you begin a change of the window of furb, and before you
 
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list.
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant.
-3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers.
+3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none.
 4. **Build it whole and rough**, then see it within seconds, and let who asked open it. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed.
+5. **Look, write, repair.** Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed.
 6. **Then move**: play the flow and leave the path.
-7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
+7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
 
 **Tell a poor execution from a wrong idea.** When he refused how it does it, repair each fault that was named, with no new design. When he refused what it is, or the whole a second time, begin from the empty screen: small repairs answer nothing.
 **A question about a thing that is there says that it did not work for him.** Do first what he did, in the very window in which he saw it, before any edit, and again after each repair. Say whether the window drew wrongly what is right below it or showed rightly what is wrong there, with the row or the widget that proves it.
 
 ## Commands
 
-`check/look.py` is the one door. It opens the real window on the real furb in a home of its own, with no model.
+`check/look.py` is the one door. It opens the real window in a home of its own, with no model.
 
 ```
 look="uv run -q --no-project -p 3.14 --with pyte --with pillow python -B check/look.py"
@@ -56,9 +56,9 @@ A detail that somebody shows on a picture of his own: crop his picture there fir
 
 ## Judge an image
 
-Do this in this order and write each answer down, with its place in the image.
+In this order, each answer written down:
 
-**First where the eye goes.** Name the three things that pull most, by size, contrast and hue: the largest bright area, the loudest color, the boldest text. Then write what he must know at this moment. A thing that pulls and does not matter now is a fault, and so is one that matters and does not pull.
+**First where the eye goes.** Name the three things that pull most, by size, contrast and hue: the largest bright area, the loudest color, the boldest text. Then write what he must know at this moment. One that matters and does not pull is a fault too.
 
 **Then measure.** For each plate, box and block write its left and its right column and its first and last row. For each hue write all that it says. For each fact write where else it stands.
 
@@ -90,7 +90,7 @@ Do this in this order and write each answer down, with its place in the image.
 
 Give a judge, unnamed, a window that was refused among the images, and take no verdict of one who lets it pass.
 
-Say the verdict first. Then the faults, the heaviest first, one for each cause, each with its place, what stands there, what should stand there, and the smallest change that gives it. Then what nobody looked at.
+Say the verdict first. Then the faults, the heaviest first, each with its place, what stands there, what should stand there, and the smallest change that gives it. Then what nobody looked at.
 
 ## Judge a film
 
@@ -100,7 +100,7 @@ Hold it against `window-feel`: each rule that it breaks is a fault of weight A.
 
 ## Judge a flow
 
-1. Write what a person wants to get done, in his words. Play it from the first screen to the end, on the real program, at the pace of a person too: press a thing as its loader goes, and see that the press counts. Read the steps and their times first.
+1. Write what a person wants to get done, in his words. Play it from the first screen to the end, on the real program, at the pace of a person too: press a thing as its loader goes, and see that the press counts.
 2. Before each step write what he expects to happen. What surprised you is a fault, also when it worked.
 3. Count the steps and the seconds in which nothing changed on the screen.
 
@@ -131,4 +131,4 @@ No test or capture brings a window to the front or takes the keyboard or pointer
 - Who asked for the change gets one pair for each change, before and after, cut to the part that changed, and a film where something moves.
 - A window that froze before a person is kept open, and a `sample` of it is read before anybody ends it.
 - What a script cannot show, as the feel of a mouse, you tried once in a real terminal, or you say that nobody did.
-- Only the owner accepts how it looks, on images of a real session. Look at it in his own window, on his own session, before you call him.
+- Only the owner accepts how it looks, on images of a real session. Look at it in his own window before you call him.

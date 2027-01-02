@@ -53,10 +53,10 @@ key("pagedown")(lambda: reads(1 << 9) or bool(on_card()) and any(hidden[2:]) and
 press("reads", tip="click to see the others")(lambda _: reads(1 << 9, [*parts][1:]) or went.update(dict.fromkeys([*parts][1:], 0)))
 @wheel("card", "preview", "answer", "reads", "turns")
 def _(rows):
-  """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part, or once that is gone: over the head the next one, half a second later, goes on with what is below."""
-  if me.over not in ("tell card", "preview question"): return reads(rows, [name for name in parts if read_to(name, 1)][-1:]) and None
+  """What stands under the pointer turns, else the first that is longer than its place. No pick changes, and a turn ends with its part, or once that is gone: over the head the next one, half a second later, goes on with what is below. With none left the talk turns."""
+  if me.over not in ("tell card", "preview question"): return reads(rows, [name for name in parts if read_to(name, 1)][-1:])
   if me.now - turn.at > 0.5 or not parts.keys() & turn.those: turn.those = [name for name in parts if read_to(name, rows) != read_to(name)][:1]
-  turn.at = me.now; reads(rows, turn.those)
+  turn.at = me.now; return reads(rows, turn.those) or bool(turn.those)
 def long_(name, node, high, first=0, **o):
   """What is longer than its place in the card shows from the row to which he read."""
   parts[name] = first
