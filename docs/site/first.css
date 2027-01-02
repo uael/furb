@@ -23,15 +23,6 @@
 
 /* Agents at work at once: one window, as large as a screen shows whole */
 
-/* Two runs of one function, side by side: each whole on a screen, with its words */
-.twice { display: grid; grid-template-columns: repeat(2, minmax(0, max(420px, (100svh - 200px) * .882))); justify-content: space-between; gap: 32px clamp(24px, 3vw, 56px) }
-.twice figure { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 22px }
-.twice figcaption { display: flex; gap: 22px; align-items: center; min-height: 84px }
-.twice b { font-size: clamp(54px, 5vw, 84px); line-height: 1; font-weight: 500; letter-spacing: -.045em; white-space: nowrap; color: var(--own) } .twice .paid { color: var(--model) }
-.twice p { font-size: 19px; line-height: 1.35; max-width: 23em; text-wrap: balance }
-.twice img { display: block; width: 100%; height: auto }
-.twice + .small { margin-top: 28px; color: var(--dim) } .twice + .small a { color: var(--ink) }
-
 .key { display: flex; flex-wrap: wrap; gap: 6px 26px; align-items: center; font-size: 16px; color: var(--dim) }
 .key i { display: inline-block; vertical-align: -2px; width: 16px; height: 16px; margin-right: 10px; border-radius: 4px; background: var(--own) }
 .key .m { background: var(--model) }
@@ -158,7 +149,7 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
   h2, .cost h2 { font-size: 44px }
   .deep { border-radius: 26px; padding-left: 20px; padding-right: 20px; padding-bottom: 70px }
   .runs { margin-top: -40px }
-  .tape { margin-bottom: 70px; padding: 24px 0 } .twice { grid-template-columns: minmax(0, 1fr); gap: 56px } .twice figcaption { min-height: 0 } .twice p { font-size: 17px }
+  .tape { margin-bottom: 70px; padding: 24px 0 }
   .part { padding-top: 110px } .part.try { padding: 50px 20px 0 } footer { padding: 110px 20px 48px } .cost { margin-top: 110px; padding-top: 70px }
   .wish { flex-direction: column; gap: 10px } .wish > b { display: flex; gap: 12px; align-items: baseline; text-align: left }
   .scrolls { overflow-x: visible }
@@ -236,7 +227,6 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
 .w .x644 { color: #eee9fc }
 .w .x645 { color: #a9a1be }
 @media (max-width: 480px) { .tape { flex-wrap: wrap; row-gap: 8px } }
-@media (max-width: 360px) { .twice figcaption { flex-wrap: wrap; row-gap: 8px } }
 .mind { text-wrap: balance }
 
 /* A recorded window, drawn as text by film.js, with a button for each of its steps */
