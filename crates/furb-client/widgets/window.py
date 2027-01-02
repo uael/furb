@@ -1513,7 +1513,7 @@ def lives_here():
 
 def follows(id, most=200):
   t = aside_.pop(id, None)
-  t = talks.setdefault(id, t if t and me.now - t.had < 600 else Talk(id))  # all that came since would come at once
+  t = talks.setdefault(id, t if t and (me.now - t.had < 600 or stands.get(id, {}).get("last", 1e300) <= t.had) else Talk(id))  # all that came since would come at once
   left.discard(id)
   if t.had: t.state = stands.get(id, {})
   send("open", id, after=t.last or None, most=most)
@@ -1524,12 +1524,12 @@ def leaves(id):
   send("close", id)
 def warms():
   """Bring the last rows of the sessions around him, one after the other, so a first click shows one at once too."""
-  if not me.linked or not view.talk.come or me.now - warm.at < 1 or me.now - me.touched < 1 or not acts_here() or on_way("past"): return
+  if not me.linked or not view.talk.come or me.now - warm.at < 1 or me.now - me.touched < 1 or on_way("past"): return
   warm.at = me.now
   own = in_view().get("project")
   for s in sessions_named()[:9]:
     t = aside_.get(s["id"])
-    if s["id"] in talks or s.get("project") != own or s["does"] in ("ended", "away") or (s.get("last", 0) <= t.had or me.now - t.had < 120 if t else len(aside_) >= 8): continue
+    if s["id"] in talks or s.get("project") != own or s["does"] in ("ended", "away") or (s.get("last", 0) <= t.had or me.now - t.had < (120 if acts_here() else 500) if t else len(aside_) >= 8): continue
     def comes(got, why, s=s, id=s["id"]):
       warm.at = 0.0
       if id in talks or not got: return
