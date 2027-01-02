@@ -175,7 +175,7 @@ def _():
   w.load("web", "async def _sees(): await call('look', 'web', 'now', [])\nstart(_sees)\n")
   w.say("Which?", "judge.ask7", "str")
   w.reply("pause(program.get())\nlater = 1\n")
-  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7 str. .*\(goes on from line 1\)", w.past("turn").splitlines()[-1])
+  assert w.replies() and w.all("look") and w.state["held"] and re.search(r"You owe: judge.ask7 str. .*\(at line 1\)", w.past("turn").splitlines()[-1])
 also("The turn says what is owed, and of which type", "*map(' '.join, asks.items())", "*asks")
 
 @law("Each thing that a session begins with stands behind a program of its own, after a cut too, and he gets the same by writing it himself", 'filter(sets_up, transcript[n:])', 'filter(sets_up, transcript[n + 1:])')
@@ -666,10 +666,14 @@ def _():
     text = "".join(dice.choices(["'", '"', '"""', "'''", "\\", "\n", "\r", "\0", "\ud800", "a", "\xe9", "{", "#"], k=n % 14))
     assert ast.literal_eval(literal(text)) == text, repr(text)
 
-@law("What furb does for itself is not named as what runs, since an agent took it for the helpers that it waited for", ' and k[:4] not in "furb look"', "")
+@law("What a running program asks of furb is not named as a helper", 'k[0] in "abr" or ', "1 or ")
 def _():
-  w, _ = start("one = call('furb', {'do': 'end'})\ntwo = call('look', 'x')\nthree = bash('make')\nawait say('Hi')\nsay('Ho')\nprint('after')\n")
-  assert w.said == ["Hi", "Ho"] and [text for who, text, *_ in w.told if who[:5] == "reply"] == ["after"] and w.replies() and re.search(r"What runs: bash\d+$", w.past("turn").splitlines()[-1]), w.past()[-900:]
+  w, _ = start("call('furb', {'do': 'end'})\nbash('make')\nawait say('Hi')\nsay('Ho')\nprint('after')\n")
+  assert w.said == ["Hi", "Ho"] and [text for who, text, *_ in w.told if who[:5] == "reply"] == ["after"] and re.search(r"What runs: furb\d+, bash\d+$", w.past("turn"))
+  w.reply("await call('look', 'x')\n")
+  w.say("And?")
+  assert "look" not in w.past("turn").splitlines()[-1]
+also("What outlives its program is named", " or calls[k].program not in running", "")
 also("An await of say() or answer() goes on at once, and shows nothing", "  a.set_result(None)\n  return a\n", "  return a\n")
 
 @law("One ask of a person costs one reply, as one of an agent does, and his word beside it is still owed", "news - asks.keys() -", "news -")

@@ -286,7 +286,7 @@ def ask_model():
   news.intersection_update(mine)
   me.why = new
   if stuck(): return  # a person is asked
-  a = call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*map(' '.join, asks.items()), *['a person a say()'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (goes on from line {n})' if (n := calls[k].line) else ' (still thinks on older words: stop it if new ones change that)') * (k in running) for k in running | outside if k not in thinks and k[:4] not in "furb look") or 'nothing'}")
+  a = call("reply", f"{time.strftime('%c %z')}, in {me.cwd}. You owe: {', '.join([*map(' '.join, asks.items()), *['a person a say()'] * owes]) or 'nothing'}. What runs: {', '.join(k + (f' (at line {n})' if (n := calls[k].line) else ' (thinks on older words: stop it if outdated)') * (k in running) for k in running | outside if k not in thinks and (k[0] in "abr" or calls[k].program not in running)) or 'nothing'}")
   loop.create_task(run(a))
   if owes: news.add("@" + a.id)
   me.sent, me.reply = len(transcript), a.id

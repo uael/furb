@@ -754,7 +754,7 @@ wait
 unread How far?
 run resume()
 see soon
-read (goes on from line 1), bash
+read (at line 1), bash
 see through'''
 any = '''engine engine 3 | /pause holds by its name a program before its next statement, an ask here or there, or a job of a kit
 model for n in "ab": await bash(f"sleep 1; echo {n} >> ran")\nsay("through")
@@ -8959,7 +8959,7 @@ model say("The door is red")
 say And the door?
 see The door is red
 read You owe: a person a say(). What runs: reply
-read (goes on from line 1), bash
+read (at line 1), bash
 file go 1
 see The roof is done
 # Two words that come before a reply began have one answer
@@ -8971,7 +8971,7 @@ say And the fence
 see Both
 read Paint the gate
 read And the fence
-unread still thinks
+unread on older words
 unread stopped
 # One word costs one reply
 $ ls ../m/ask* | wc -l > ../n
@@ -9035,7 +9035,7 @@ model say("It went on")
 say Nothing
 see/40 It went on
 read What runs: reply
-read (goes on from line 1)
+read (at line 1)
 run stop()
 wait
 # What he pauses stands still, a program and the agent
