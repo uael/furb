@@ -1,24 +1,114 @@
 # Kits
 
-Nearly everything you can do in furb comes from a kit, which is a folder with some Python in it. [Nineteen of them](#come-with-furb) are there from the start, for example the one that connects your models and the one that shows your pull request. This page is about those you can add, and about what you allow a kit to do when you install it.
+Nearly everything you can do in furb comes from a kit, which is a folder with some Python in it. [Nineteen of them](#come-with-furb) are there from the start, for example the one that connects your models and the one that shows your pull request. This page shows how to add more, what a kit from a stranger is allowed to do, and how to make your own with a dozen lines of code.
 
-## Start with Guard
+## Install your first one
 
-Until you change it, furb runs every command that the model comes up with and doesn't ask you. If you'd like to be asked before something like `git push` or `sudo`, type `/install guard`.
+Until you change it, furb runs every command that the model comes up with and doesn't ask you. If you'd like to be asked before something like `git push` or `sudo`, type this in furb:
 
-| Kit | What it does |
-| --- | --- |
-| [Guard](https://github.com/uael/furb-guard) | Asks you before risky commands, and moves what an agent deletes outside of your project to the trash. You can also name files in `/config` that no agent may open, like `.env` |
+```
+/install guard
+```
 
-If an agent should only look at something and change nothing, type `/read_only`, and it can't write to any file until you type `/read_only no`. Protecting files and `/read_only` only work on a Mac so far. All of Guard is meant to catch mistakes, so a program that deletes files by itself still gets through. If you want to be safe from that, use [a container](start.md#run-it-in-a-container).
+```
+The kit guard is on. /kits turns it off or uninstalls it.
+```
 
-## Before you install others
+When an agent wants to push from now on, it has to wait for you, and you get a card like this one. The second line is the agent's own explanation:
+
+```
+May git push run in ~/blog?
+This sends your two new commits to GitHub, where your team sees them.
+
+● A command that ran cannot be undone
+
+  1  Run it                    this once
+  2  Always run `git push *`   for the rest of this session
+  3  Refuse it                 or write why, or what to do in its place
+```
+
+[Guard](https://github.com/uael/furb-guard) also moves what an agent deletes outside of your project to the trash. You can name files in `/config` that no agent may open, like `.env`, and if an agent should only look at something and change nothing, type `/read_only`, which holds until you type `/read_only no`. Protecting files and `/read_only` only work on a Mac so far. All of this is meant to catch mistakes, so a program that deletes files by itself still gets through. If you want to be safe from that, use [a container](start.md#run-it-in-a-container).
+
+## Install one from somebody else
 
 A kit runs as you, so it can do everything on your machine that you can do. The kits on this page come from the furb project, and furb installs them as soon as you ask for them. There is one exception, the one for Claude, where it asks first because Anthropic could restrict your account.
 
-For a kit from somebody else, such as `/install ada/furb-weather`, furb looks through the code first and tells you what it found there, like running commands or writing files. It only installs the kit when you say yes, so read that list before you do. The list only describes the code. Once the kit is installed, nothing stops it from doing something else. An agent can find a kit for you as well, but it can't install one without your yes.
+Kits from other people have the name of their GitHub repository. Say Ada has one that counts TODOs, and you type `/install ada/furb-todos`. Then furb looks through the code first and tells you what it found there:
 
-In `/kits` you find more of them, turn them on and off, and remove them again. `/update` gets you the latest version of furb and of all your kits, and if you've changed a kit yourself, it keeps your changes.
+```
+Todos from ada/furb-todos, version f605f96 of 2027-01-02 by ada
+
+Counts the TODOs of the project in the top row
+
+It runs commands, draws in the window. It runs on this machine with your rights.
+
+If you install it, it works in all your sessions, and /kits turns it off or uninstalls it. If you don't, nothing changes.
+
+  1  Install it
+  2  Not now
+```
+
+Read the line that begins with "It" before you say yes. It only describes the code, and once the kit is installed, nothing stops it from doing something else. An agent can find a kit for you as well, but it can't install one without your yes.
+
+## Make your own
+
+Most kits begin with somebody asking for one, so try that first:
+
+```
+Make a kit that counts the TODOs of this project in the top row.
+```
+
+The agent knows how kits are made, and it tries out what it wrote before it tells you that it's done. What you get can be very small. This is all of Ada's kit, three files in the folder `~/.furb/home/kits/todos`. The first says what it is:
+
+```toml
+# kit.toml
+title = "Todos"
+about = "Counts the TODOs of the project in the top row"
+default = true
+```
+
+The second one runs on your machine and does the counting:
+
+```python
+# look.py
+import subprocess
+
+def count(folder):
+  found = subprocess.run(["git", "-C", folder, "grep", "-I", "TODO"], capture_output=True, text=True)
+  return len(found.stdout.splitlines())
+```
+
+And the third one draws. `below()` is the top row as it was, and the kit puts its number behind it:
+
+```python
+# window.py
+@draws("top")
+def top(below):
+  n = look(__name__, "count", view.talk.state.get("cwd", me.folder))
+  return row(column(below(), grow=True), text(f"{n} TODOs")) if n else below()
+```
+
+Save these files, open furb in a repository that has a TODO in it, and the top row looks like this. While the window is open, furb counts again every ten seconds:
+
+```
+~/blog   main  +2  −2                                  2 TODOs
+```
+
+In the same way a kit can add a command, a page of its own or a new function for the agent, and [kits/README.md](../kits/README.md) explains all of that.
+
+When you have a kit that others could use, select it in `/kits` and press Ctrl+G. furb shows you which files would go out and searches them for keys and private paths. If you then say yes, it puts them into a public repository in your GitHub account, where others find the kit through their own `/kits`.
+
+## Turn off, update, remove
+
+`/kits` lists everything that you have and what else there is. `/update` gets you the latest version of furb and of all your kits.
+
+| What you see | What to do |
+| --- | --- |
+| a kit is in your way | turn it off in `/kits`. That works for those that came with furb, too |
+| a line in the window names an error in a kit | the window goes on without that part. Ask the agent to repair the kit, or turn it off |
+| `ada/blog is not a kit: it has no kit.toml` | check the name. Most of them begin with `furb-` |
+| you've changed a kit, and now there's an update | nothing, your changes are kept |
+| `you and its author changed the same lines` | your version keeps running without the update. Ask the agent to merge the two |
 
 ## What your agents can do
 
@@ -54,12 +144,6 @@ In `/kits` you find more of them, turn them on and off, and remove them again. `
 | [Claude](https://github.com/uael/furb-claude-cli) | Claude with your subscription, through Claude Code: `/install claude-cli`. Anthropic hasn't approved this and could restrict your account |
 | [Editors](https://github.com/uael/furb-acp) | `/install acp` lets you use furb inside Zed and other editors that speak ACP. It can also bring another agent into furb, such as Codex |
 
-## Make your own
-
-Most kits begin with somebody asking for one, so try that first: `Make a kit that shows the weather in the window`. The agent knows how kits are made, and it tries out what it wrote before it tells you that it's done. If you'd rather write one by hand, read [kits/README.md](../kits/README.md).
-
-When you have a kit that others could use, select it in `/kits` and press Ctrl+G. furb shows you which files would go out and searches them for keys and private paths. If you then say yes, it puts them into a public repository in your GitHub account, where others find the kit through their own `/kits`.
-
 ## Come with furb
 
 These are on from the start. You can turn each of them off in `/kits` if it's in your way.
@@ -75,7 +159,7 @@ These are on from the start. You can turn each of them off in `/kits` if it's in
 | [Images](../kits/images) | Screenshots, photos and drawings in your messages |
 | [Import](../kits/import) | `/import` takes over your rules, MCP servers and sessions from Claude Code, Cursor and others, and suggests skills and kits for the project |
 | [Setup](../kits/setup) | `/onboard`, `/doctor` when something's broken, and `/demo` |
-| [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates. Where you and its author changed the same lines, yours stays |
+| [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates |
 | [Fleet](../kits/fleet) | `/fleet` opens your sessions on your phone or another computer, over Tailscale |
 | [Logos](../kits/logos) | Each project's logo in the list of sessions, and each service's before its account |
 | [Git](../kits/git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
