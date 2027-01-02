@@ -93,6 +93,6 @@ It doesn't make the models smarter. On [26 feature requests, each tried twice](h
 
 ## Still alive
 
-I got into programming by writing plugins for Diablo III bots, later I wrote most of [a Bluetooth stack](https://github.com/google/eiffel) in C, and I've always hated allocations. When more and more people let AI write their code, I had a lot of trouble with that. I didn't type a single line of this version of furb. But what I like is creating things and making them as small and as correct as I can, and I still do that, and I have an enormous amount of fun with it.
+I got into programming by writing plugins for Diablo III bots, later I wrote most of [a Bluetooth stack](https://github.com/google/eiffel) in C, and I've always been counting allocations and optimizing data layouts. When more and more people let AI write their code, I had a lot of trouble with that. I didn't type a single line of this version of furb. But what I like is creating things and making them as small and as correct as I can, and I still do that, and I have an enormous amount of fun with it.
 
 On New Year's Eve I was asked what furb had done for me that I couldn't have had in Claude Code. I said that the question is badly put, because I can do everything now. In French I said "je me sens revivre", I feel like I'm coming back to life.
