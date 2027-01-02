@@ -172,7 +172,10 @@ def table(rows, ends=(), room=0):
   if me.parts: return ["table", {"ends": [*ends]}, rows]
   wide = [max(1, *map(measured, cells)) + 2 for cells in zip(*rows)]; stay = [*range(len(wide))]; long = sum(wide) > 66
   says = [n for n, cells in enumerate(zip(*rows)) if n and sum((w > 24) * 3 - (w > 0) for w in map(measured, cells[1:])) > 0]  # a number with one long cell is no sentence
-  while room and (over := sum(wide[n] for n in stay) - 2 - room) > 0 and says and wide[widest := max(says, key=wide.__getitem__)] - over < 26: stay.remove(widest); says.remove(widest)
+  over = lambda: room and sum(wide[n] for n in stay) - 2 - room
+  while over() > 0 and says and wide[widest := max(says, key=wide.__getitem__)] - over() < 26: stay.remove(widest); says.remove(widest)
+  least = [max(0, *map(measured, " ".join(map(letters, cells)).split())) + 2 for cells in zip(*rows)]
+  while over() > 0 and (those := [n for n in stay if wide[n] > least[n]]): wide[max(those, key=wide.__getitem__)] -= 1  # no word breaks while another column can wrap
   below = [n for n in range(len(wide)) if n not in stay]; rule = parted() if below else row(parted(w=sum(wide) - 2))
   head, *rest = [row(*[text(*([p[0], p[1] + " bold" * (n == 0), *p[2:]] for p in cells[at]), w=wide[at], inset=2, end=[*ends, *[""] * len(wide)][at]) for at in stay]) for n, cells in enumerate(rows)]
   if below: rest = [column(x, *[text((letters(rows[0][at]) + "  ", "dim"), *cells[at], lead="  ") for at in below if letters(cells[at]).strip()]) for x, cells in zip(rest, rows[1:])]
@@ -1046,10 +1049,11 @@ class Sheet(Page):
       if "fills" in one[1] or gap > ("bold accent" in (*one[1:2], *two[1:2])): break
       end += 1
     return at, end
+  def roomy(self, i): return measured(i.left) + measured(i.right) + 10 <= me.width
   def parts(self, i, wide, all_):
     """A row, and in a narrow window below it what it has no room for. Of a table each row stands so once one does: all_."""
     at, end = self.names(i)
-    if not i.name or not is_slim() or measured(i.left) + measured(i.right) + 6 <= wide and not (all_ and i.left[end - 1][0][-1:] == " "): return [i]
+    if not i.name or not is_slim() or self.roomy(i) and not (all_ and i.left[end - 1][0][-1:] == " "): return [i]
     called_, rest, right, lead_ = i.left[at:end], i.left[end:], i.right, measured(i.left[:at])
     long, room_ = measured(letters(called_).rstrip()), wide - 6 - lead_
     if long <= room_ - measured(right):
@@ -1065,15 +1069,15 @@ class Sheet(Page):
     self.arrives(those := self.all_())
     each, lines, spots, says_, air = self.here(those), [], [], self.leads(left=2), [""] * (me.height >= 36)  # spots: of each row its name, its first line, the one behind its last, and its group
     head_, room_, field = self.head(), me.width - 4, ["", self.drawn_field(each)] if self.field else []
-    group, whole = (0, ""), lambda i: measured(i.left) + measured(i.right) + 6 <= room_
-    all_ = any(i.name and (end := self.names(i)[1]) < len(i.left) and i.left[end - 1][0][-1:] == " " and not whole(i) for i in those)
+    group = 0, ""
+    all_ = any(i.name and (end := self.names(i)[1]) < len(i.left) and i.left[end - 1][0][-1:] == " " and not self.roomy(i) for i in those)
     for i in those:
       head = i.name in ("", i.group); lines += [None] * (head and bool(lines)); lo = len(lines); lines += self.parts(i, room_, all_)
       if head and i.left: group = lo, head_of(i)
       if i.name: spots.append((i.name, lo, len(lines), group))
     self.past *= bool(field)
     third, low = max(4, me.height // 3 if lines[1:] or self.sought else me.height - 15), lambda i: box(column(*self.under(i), most=third, named="under" * bool(field), **{"from": self.past}), **BARE)  # a row alone has the page
-    needs_ = (1 + self.tells) * any(i.said or not whole(i) for i in those)
+    needs_ = (1 + self.tells) * any(i.said or not self.roomy(i) for i in those)
     at, behind_ = next(((lo, hi) for name, lo, hi, _ in spots if each and name == each.name), (0, 1))
     anew = self.sized != (now_ := (me.width, me.height, view.talk.come)) or not (self.sought and self.firm) and (len(lines) > self.full or needs_ > self.low)
     if anew:
@@ -1082,7 +1086,7 @@ class Sheet(Page):
         if i.below and self.low < third: self.low = max(self.low, 1 + tall(low(i), room_))  # so no row goes later
     left_ = each.left if each else []
     told_ = each and ((each.said() if callable(each.said) else each.said) or letters(left_[-1:]) * (not self.under(each)))  # cut in his row
-    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and (is_slim() or whole(each))) else None
+    said_ = told_ if isinstance(told_, list) else text(fitted(told_, self.tells), **INSET) if told_ and not (told_.removesuffix(".") in letters(left_) and (is_slim() or self.roomy(each))) else None
     low_ = column(low(each), said_)
     self.low, has = max(self.low, (n := tall(low_, room_)) + (n > 0)), tall(low_ := column(low_, *field), room_)  # never lower again
     foot = ["", low_, *[""] * max(has > 0, self.low - has), show("foot")]

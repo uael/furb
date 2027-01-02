@@ -2356,13 +2356,14 @@ def said_later(hand):
     h = hand(); h.bash("make", h.replies(said + "\n"), 1); h.rest(2).shows("Will say", "The sum is")
   h = hand(); h.begin("write", "a.py", "x", by=h.replies('await write("a.py", """\nsay("It stands in a file")\n""")\n')); h.rest(2).shows('say("It stands', no=["Will say"])
 
-@law((Window, 'below, wide)', 'below)', 'says and', '0 and', '(w > 24)', '1', '(w > 0)', '1', 'if letters(cells[at]).strip()', ''))
+@law((Window, 'below, wide)', 'below)', 'says and', '0 and', '(w > 24)', '1', '(w > 0)', '1', 'if letters(cells[at]).strip()', '', 'wide[n] > least[n]', '1'))
 def tables_have_room(hand):
   """In a narrow window a column of sentences stands below each row of a table, with its head, so no name is broken in two."""
   for wide in (40, 120):
     h = hand(wide=wide).says("| Package | Left out |\n|---|---|\n| compression | it rejects the route of the server and one more |\n| dotenv | |\n| marked | |", "main").rest(2)
     assert ("Left out" in h.line("Package")) == (wide > 99) and h.page.count("Left out") == 1, h.page
-  h = hand(wide=55).says("| Measure | Tasks solved, by the furb of now | Goal of the day |\n|---|---|---|\n| easy | 29 of 30 | 30 |\n| hard | 1 of 30, an earlier form of it | 20 |\n| long | 12 of 30 | 20 |", "main").rest(2); assert "29 of 30" in h.line("easy"), h.page
+  h = hand(wide=46).says("| Function | Input | Was | Now |\n|---|---|---|---|\n| naturalsize | 999999 | 1000.0 kB | 1.0 MB |\n| metric | 999.9999 | 1000 V | 1.00 kV |\n| ordinal | -1, which is a less common input | -1th | -1st |", "main").rest(2); assert "999999" in h.line("naturalsize"), h.page
+  wide = [cell[1]["w"] for cell in next(r for r in nodes(h.tree, "r") if "metric" in str(r))[2]]; assert wide[0] > 12 and sum(wide) < 43, wide
 
 @law((Work, "by_itself.difference_update(", "list(", "folds.setdefault(name, True)", "0", "files_.keys() - {path}", "0", "files_.keys() - {path}", "1", ' folds ', ' () ', 'summed(calls_, key_', 'summed(calls_', "*summed(those, a.key)", "*summed(those)"))
 def names_open(hand):

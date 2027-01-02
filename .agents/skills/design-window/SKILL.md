@@ -13,10 +13,7 @@ How the window has to be stands in `window`, which names the skills beside it.
 | **The window is a sandbox of its own: its widgets are Python, and Rust lays out and draws** | 88 | The parts of furb and those of a kit are the same thing, so a kit can change all that a person sees. A fault ends one step and never the window. A new widget needs no build. |
 | A view runs in a copy of the sandbox of the agent | 64 | It sees the names of the agent, but each key needs a copy and a way through the daemon. |
 
-A node says what stands there, and never how a terminal draws it, since each other face takes the same widgets, state and acts.
-
-- Each part has a public name, also each part of furb. A kit adds one beside it, wraps it, replaces it or hides it, by that name, with `@draws`. When two
-  kits change the same part, the one that is loaded later stands over the other, and furb below both: `load` in `crates/furb-client/widgets/window.py`.
+A kit adds, wraps, replaces or hides each part, also one of furb, by its name with `@draws`. Of two kits on one part the one loaded later stands over the other.
 
 In the input `/` begins a command, which acts at once and no model reads, `@` a person, an agent or a file with its lines, and `$` a skill, only before the name of one that the agent can load, so `$HOME` stays a text.
 
@@ -24,11 +21,11 @@ A widget can start a program of its kit beside the window, where the person sits
 elsewhere (88). Refused: a job of the session (50), which runs on the machine of the session. While it says that it is busy, no newer furb cuts it. A kit that came with a folder starts one only once the person turned
 it on for that folder (86), since a folder that he only opened would else hear him.
 
-What a person sees of an agent. Only one that the owner accepted on images is settled, and says so with its day:
+What a person sees of an agent:
 
 | Question | Taken | Weight, and what lost |
 |---|---|---|
-| What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs`: a library would replace some 60 lines of it| 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours |
+| What draws the cells and reads the keys | Code of furb, `crates/furb-client/src/window/draw.rs` and `crates/furb-tui/src/term.rs` | 86. termina (60) loses the side buttons of a mouse, a new size and the answer about an image. ratatui (55) leaves the layout ours |
 | Where a notice stands | In the empty row under the room, also while work runs: the foot goes on saying what works, and no row of the talk moves. Several at once end on that row, and a page at its end moves up by the rows above it | 85. A row of its own (50): the room moved for `copied 1 line` |
 | What comes to an agent from another one, a kit or a command | One folded row that says in plain words from whom it is and what it is about, and a press opens it | 86. Whole (30): on a real session most of the page was words that were for no person |
 | A word of an answer that streams | It shows once it is whole | 84. Letter by letter (60): the part stands on a row that the whole does not fit, then leaves it |
