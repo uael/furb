@@ -67,7 +67,6 @@ def doctor():
 
 WALK = {"fleet": ("Fleet", "Your phone and your other machines."), "accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
   "kits": ("Kits", "What furb can do, and what you can add."), "import": ("Import", "What other tools left here and at home.")}
-WORTH = {"guard": "Asks before risky commands. Without it, furb never asks.", "tasks": "Keeps a list of what you ask for. A task stays there until it's done."}
 steps = state("onboard", step="", size="", none=False, more=False, since=0, came=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, when he began, and when that step opened
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
@@ -75,7 +74,6 @@ def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) o
 def elsewhere(): return [i for i in one("Import").rows() if i.name not in ("", "ready")] if one("Import") else []
 def left_over(): return [i for i in elsewhere() if not any(p[0] in ("imported", "in use here") for p in i.right)]
 def walk(): return [step for step, (name, _) in WALK.items() if one(name) and (step != "import" or elsewhere()) and (step != "model" or not alone())]
-def lacking(): return [name for name in WORTH if name not in me.kits] if setting("kits.store.on") else []
 
 def enters(step):
   steps.step, steps.more, steps.came = step, False, me.now
@@ -135,7 +133,7 @@ def side_at(below):
   return side if one("Config").at != "side" else "left" if side == "right" else "right"
 SMALL = "providers", "rules", "skills", "compact", "images", "setup", "store"
 MORE = "guard", "inspect", "lessons", "mcp", "schedule", "spending", "tasks", "threads"  # without what needs another program, a phone or his yes
-SIZES = {"small": "Your model, rules and skills, no more", "normal": "Adds a diff view, questions, agents", "full": "Adds tasks, guard, spending and more"}
+SIZES = {"small": "Your model, rules and skills, no more", "normal": "Adds a diff view, questions, agents", "full": "Adds tasks, asks before risky commands"}
 def kits_in(size):
   comes = [name for name, k in me.kits.items() if k["folder"] == f"{me.root}/kits/{name}"]
   return [*SMALL] if size == "small" else [*dict.fromkeys([*SMALL, *comes, *MORE * (size == "full")])]
@@ -179,10 +177,8 @@ def example(below):
   return column(box(column(*[""] * roomy, *made_), edge="none", left=side, inset=side), column(grow=True, yields=True), grow=True)
 def kits_(v, by):
   if steps.more:
-    wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
-    adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
-    return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
-  now_ = size_now()
+    vars(v).pop("counts", None); return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits.")]
+  now_, v.counts = size_now(), lambda: []  # each size has its own count
   def all_(): steps.more, v.at = True, "go"
   v.opens = [*SIZES].index(now_) if now_ else 0
   row_ = lambda size: item(size, [cell(size.capitalize(), 10), (SIZES[size], "dim")], (f"{len(kits_in(size))} kits" + "  now" * (size == now_), "dim"), [("enter", "keep it" if size == now_ else "take it", passes if size == now_ else lambda: sizes(size))], said=f"{'Adds ' * (size != 'small')}{', '.join(map(brought, adds_(size)))}")
@@ -238,7 +234,7 @@ def holds(step):
     case "fleet":
       s = look("fleet", "stands", every=2) or {}
       return [((f"{many(n, 'other device')} connected" if (n := joined(s)) else "on, none connected yet") if s.get("on") else "off", "dim")]
-    case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on" + f", {len(lacking())} recommended" * bool(lacking()), "dim")]
+    case "kits": return [(f"{sum(bool(k.get('on')) for k in me.kits.values())} on", "dim")]
     case _:
       left, had = left_over(), [p[0] for i in elsewhere() for p in i.right]
       named = [letters(i.left) for i in left if i.name in ("rules", "servers") or "/" in i.name]  # each other one is a session
