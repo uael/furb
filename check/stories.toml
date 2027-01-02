@@ -5336,7 +5336,7 @@ unread Blue it is
 read past('words') finds what was before
 holds furb run main "print(await past('BLUE'))" | grep "Blue it is"'''
 files-too = '''rewind real 9 | He goes back to a moment with the files as they were, what he changed himself stays, and he reads first what becomes of each
-model await write("b.txt", "of the agent")\nawait bash("echo two >> a.py")\nsay("Both stand")
+model await write("b.txt", "of the agent")\nawait bash("echo two >> a.py")\nsay("Both" + " stand")
 open 120x40
 see/60 model.py
 send Write it
