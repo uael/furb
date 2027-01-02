@@ -948,9 +948,12 @@ def waits_in_order(hand):
   h = hand(); h.gives |= {"paths": ["/home/ada/beside/"], "begin": h.brief("main")}; h.press("room ▾"); h.deaf = True; h.sends("besi")
   h.links(); assert h.last("begin")["folder"] == "/home/ada/beside"
 
-@law("[*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]", "got")
-def seen_still(h):
-  """What a list shows for a word stays while the session reads it anew: enter takes the lit name and sends nothing."""
+@law("[*(w for w in named_so.seen if sign != \"/\" or command_of(w[0])), *(w for w in got if tuple(w[:2]) not in names_)]", "got", ' if sign != "/" or command_of(w[0])', "")
+def seen_still(hand):
+  """What a list shows for a word stays while the session reads it anew, but for a command that is gone: enter takes the lit name and sends nothing."""
+  has = lambda *names: h.state(commands=[{"name": n, "about": "", "kit": "x", "words": []} for n in names]).rest()
+  h = hand(); has("goal", "goal2"); h.types("/goa").rest(1); h.shows("/goal2"); has("goal"); h.sees("/goal", no=["/goal2"])
+  h = hand()
   h.files("src/notes.md").types("@not"); h.files().rest(24)
   h.enter(); assert h.draft.strip() == "@src/notes.md" and not h.said
 @law("is_guess(*named_so.seen[0])", "0", "min(3, fit - 1)", "3", " or is_name(s.who)", (Window, "log[::-", "log[:-3:-"))

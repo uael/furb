@@ -5153,8 +5153,10 @@ run forget((), "short")
 kill daemon
 send /goal2 rest
 see so it is rest
-run del goal2, away
 type /goal2
+see /goal2 Reach a goal
+run del goal2, away
+window 1
 see No match for /goal2
 key ctrl+u
 type /away

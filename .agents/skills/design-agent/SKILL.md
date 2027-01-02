@@ -24,9 +24,9 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 **Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the rest.
 
-The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since. Each waits for the line that begins the next statement, since an `else` can follow.
+The parser of the interpreter alone says that a statement is complete (95).
 
-The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92). What is left stands there as a comment, since people saw it, as behind a stop or a cut. Once a reply is whole, its turn never changes: its provider holds it in the cache.
+A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92). Once a reply is whole, its turn never changes: its provider holds it in the cache.
 
 ## How an agent begins
 
@@ -40,13 +40,13 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks.
 
-Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
+Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front.
 
 ## Other ways that were weighed
 
 | Question | What the engine does | The other way |
 |---|---|---|
 | A message during work | A reply that has thought for under 10 s begins anew with the new word. One that writes already, or a longer thought, goes on beside a second reply that answers at once. The program of the longer one waits until the newer reply is written, so a `not yet` comes in time. Three replies at most, 88. The word of another agent waits for the thought. | Always beside (80): two seconds of thought are paid twice. Always anew (40): long thoughts are lost |
-| Replies that do nothing | `stuck()` of the kernel counts them. At four the people are asked, and an agent or a script that gave the task gets the reason as the end of its ask, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
+| Replies that do nothing | `stuck()` of the kernel, 90 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
 
 The name `answer_type` is a ruling. A session keeps the engine that wrote its log until its next compact.

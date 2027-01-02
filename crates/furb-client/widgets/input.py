@@ -339,7 +339,7 @@ def found(whole_=False):
   if sign == "/" and not got and len(low) > 1 and not unsure() and not not_here(low): got = [w for w in those if apart(low, w[0].lower())] or [w for name in difflib.get_close_matches(low, [w[0] for w in those], 2) for w in those if w[0] == name]
   if named_so.word != (view.id, sign, at[1]) or named_so.open or me.now - named_so.since < 0.3 or hand.pick < 0 and named_so.seen and is_guess(*named_so.seen[0]): return got  # enter takes no guess, so what comes late and begins with his letters goes before it
   names_ = {tuple(w[:2]) for w in named_so.seen}
-  return [*named_so.seen, *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger when a list is read anew
+  return [*(w for w in named_so.seen if sign != "/" or command_of(w[0])), *(w for w in got if tuple(w[:2]) not in names_)]  # what he sees stays under his finger when a list is read anew, but for a command that is gone
 def slashed(said):
   """The name with which a line begins behind a slash, where no command has that very name, or nothing."""
   return m[1] if (m := re.match(r"/([\w:.-]+)(?!\S)", said)) and not draft.python and not command_of(m[1]) else ""
