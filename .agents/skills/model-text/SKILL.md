@@ -86,7 +86,7 @@ A question to a person stands alone: the work, what is unclear, and what each an
 ## 8. What it costs, and what may be cut
 
 What every agent reads is paid at each reply, and each word, each sign and their order moves what a model does. So go over such a text word by word until none can be better, and keep no word that you can give no reason for. `check/bounds.py` counts them, and `/context` says which part is heavy.
-Cut in this order: what stands twice, what the code says, what changes no act, then what only some tasks need, which moves to a skill. When one new text takes the place of several, cut the others in the same commit and count the words of all before it. A useful power is never cut to meet a count.
+Cut in this order: what stands twice, what the code says, what changes no act, then what only some tasks need, which moves to a skill. When one new text takes the place of several, cut the others in the same commit and count the words of all before it.
 
 A text fits the models that it was tried on. When a new version of one comes, read ours again, and look for what it needs no more or takes too literally: shouting, steps for what is a matter of judgment, "be thorough" and "check again" with no check named, a repair for a fault that this model does not make, a sentence that speaks of how it was before, and two files that say two things on one point. Take each away by itself, and hold the logs of the days after it against those before. What stays, however long: facts that only we know, the reason of a rule, what a verb takes and gives, and a rule whose fault still shows ([source](https://github.com/anthropics/skills/blob/main/skills/claude-api/shared/prompt-audit.md)).
 

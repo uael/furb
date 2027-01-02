@@ -22,14 +22,7 @@ The criteria stand in `check/stories.toml`, with their bounds in `check/bounds.p
 What one folder alone needs stands in the `AGENTS.md` of that folder, with its decisions. furb gives it to an agent at the first `read()` or `write()` there. Elsewhere, and before you decide on a folder that you did not open yet, read it by its path.
 What several folders share stands in a skill whose name begins with `design-`, and its description says which part it holds: load it before you change that part. `docs/design.md` has the whole on one page, each decision with its weight and the strongest other, what would overturn the largest ones, and what stays out: read it first, and change its line in the same commit when a decision falls.
 
-| You change or judge | It stands in |
-|---|---|
-| How furb could repair itself | `git show 88b1c8a28:docs/not-built.md` |
-| The crates and their order, an error, where memory comes from | `crates/AGENTS.md` |
-| The tables of the log, a spare, a lost log | `crates/furb-log/AGENTS.md` |
-| A command, its supervisor, a stop, the scratch folder, a full disk | `crates/furb-machine/AGENTS.md` |
-| Which Python runs the programs, and how it is built | `crates/furb-agent/interpreter/AGENTS.md` |
-| One kit | `kits/<name>/AGENTS.md`, where it has one |
+How furb could repair itself: `git show 88b1c8a28:docs/not-built.md`.
 
 ## How a decision is taken
 
@@ -53,7 +46,7 @@ What several folders share stands in a skill whose name begins with `design-`, a
 **A cut**, such as a crate, a kit, a function or a verb, is judged by what its caller must know, and not by its length. A good one hides much behind little: its format, its order of steps, its odd cases.
 Take it away in your head: when its work comes back in many callers it earned its place, and when nothing comes back it only passed on. One user of an opening is a guess, so make it when a second one stands.
 To find what to make simpler begin with the files that changed most, since a better cut pays there: `git log --since='1 month' --name-only --format= | sort | uniq -c | sort -rn | head`.
-Then count ideas, and lines only after: what must a reader know here, as a state, a mode, a copy or a second way to one end? What would nobody build if this began today goes, and who holds a state says it, so that nobody works it out again from outside. A port to another language, or the same written tighter, keeps every idea, so it is no cut (0). A sketch gives no number: ten cuts were told as some 900 lines and gave 4, since half of them stood already or freed what something else needs. So who owns the code builds and counts it before a person reads a count or anybody plans on it.
+Then count ideas, and lines only after: what must a reader know here, as a state, a mode, a copy or a second way to one end? What would nobody build if this began today goes, and who holds a state says it, so that nobody works it out again from outside. A port to another language, or the same written tighter, keeps every idea, so it is no cut (0). A sketch gives no number: who owns the code builds and counts it before a person reads a count or anybody plans on it.
 For one that many will call let three agents design it at once, each under another bound: the fewest calls, the most uses, the commonest caller in one line. Each writes the calls as a user would. Then compare what a caller must know.
 
 ## When to write a part again
@@ -63,7 +56,6 @@ When a person asks for a fresh view or a rethink, whoever decides opens the sour
 A part that grew by a third since anyone read it whole says that the decision behind it is wrong, and each change
 built on it pays again. Let a reader who made none of it say what it must do, and compare that with what stands. Then write it again from nothing:
 list each power, each law and each case that it has, write the contract, then the body, and play each old case on the new one before the old one goes.
-No stand-in takes the place of what was asked: what cannot stand yet says so among the open lines and at its place in the window.
 Two things are never traded for time: that each session opens again and goes on, and the window, by which people judge furb.
 When poor code reached main, repair also what let it through: the brief, the skill that was not loaded, the model that was too weak for it.
 
@@ -104,9 +96,7 @@ A law is held at the first of these steps that can hold it:
 
 | Law | Held by | Step |
 |---|---|---|
-| No call starts before it is committed | The daemon begins a call only once `Log::record` returned with `sync`. The test `a_step_stands_whole_and_an_open_call_ends_once` | 3 |
 | One daemon writes the logs of a session | It holds the file `lock` of its home as long as it lives. `furb-log` does not check it, so who opens a log to write elsewhere breaks this | 3 |
 | Nobody speaks for another | The daemon writes the author from the login of the connection, and takes `by` of its owner alone | 3 |
 | A command runs once, and its stop reaches it | `check/wall.py --kills`, and the tests of `crates/furb-machine` | 5 |
-| A loss of power loses no committed event | A full sync of each commit. No check cuts the power, so this rests on SQLite and the disk | none |
 

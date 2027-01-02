@@ -12,7 +12,6 @@ description: Use before you tell a person where the work on furb stands, whether
 - **What your commit turned red**: a run holds each commit of its push. Compare the first finished run that has yours with the last one that lacks it, by the names of what is red. Between the two stand the commits of others too.
 - One that is red now and then plays in a copy of main, and again there with your files as they were before, four times each, before you call it yours.
 - Something is in use only once the session that he looks at runs it. `readlink ~/.local/bin/furb` names the build that he has, its file `changes` beside the program each commit in it, and what is green comes by itself the same day. `git merge-base --is-ancestor <commit> <the letters of that build>` ends with 0 once he has it, and for a kit in a repository of its own the same with `HEAD` in `$FURB_HOME/kits/<name>`. The window and the daemon are two programs: `ps -axo pid,lstart,command` says since when each runs. A new setting goes into his `furb.toml` only after that.
-- When all agents fall silent at once, ask the machine before you name a cause. `sysctl -n kern.boottime` says whether it restarted. `log show --style compact --start '<day hour>' --end '<day hour>' --predicate 'process == "configd" AND eventMessage CONTAINS "network changed"'` says when its network was gone: a line that ends with `DNS-` is the loss, and one with an address the return.
 
 ## Tell it
 
