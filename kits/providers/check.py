@@ -439,8 +439,9 @@ def steps_in(world):
   w.puts("a", "status 400 no such field\n" * 2 + "refused\nrefused\nstatus 401 no\nrefused\ntext p\\n\n")
   del w.settings["accounts"][1]
   w.env["ANTHROPIC_API_KEY"] = "x"
-  for _ in range(4): holds("anthropic" not in w.ask().done("refused").waits)  # no other takes what is malformed, and one that is signed out stands in for nobody
-  holds(w.done(model=large).text == "p\n", "a model is judged by what the one before it did")
+  for _ in range(4): holds("anthropic" not in w.ask().done("refused").waits)  # none takes what is malformed, nor stands in signed out
+  w.puts("a", "text p\\n\n")
+  holds(w.done(model=large).text == "p\n", "judged by what the one before did")
   save(w.at + "/home/providers/agents/a.json", {"stopped": {small: [1, "x"]}})
   w.puts("a", "text r\n")
   try: text = w.done().text
