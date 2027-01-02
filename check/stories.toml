@@ -9395,6 +9395,8 @@ gone asks you
 $ mkdir -p ../shop; cd ../shop; furb begin checkout; furb begin prices; furb say checkout Hello; furb say prices Hello
 window 1
 see ◆ shop
+holds cd ../shop && furb log checkout | grep "heard: Hello"
+holds cd ../shop && furb log prices | grep "heard: Hello"
 model x = await ask(str, "Does it open?", "checkout")\nsay("It says " + x)
 model await bash("while [ ! -e ../p/yes ]; $WAITS")\nanswer("yes", [*asks][0])
 send Ask the shop
