@@ -27,7 +27,7 @@ def apart(w):
       assert why is None and got["pull"]["title"] == name, (got, why)
 
 def late(w):
-  """While GitHub gives no answer the branch stands there in time with the pull request of before, and a git that hangs is named"""
+  """While GitHub gives no answer the branch stands there in time with the request of before, and a hung git is named"""
   with tempfile.TemporaryDirectory() as at:
     gh = pathlib.Path(at, "gh")
     gh.write_text("#!/bin/sh\nexec sleep 30\n")
@@ -86,8 +86,11 @@ def repaired(w):
       stands(at, head)
       w.go("+61")
     assert w.past().count("These checks failed") == 3 and "still fail after 3 repairs" in w.past(), w.past()
-    stands(at, "e", state="MERGED")
+    stands(at, "d", "SUCCESS")
     w.go("+61")
+    assert not w.heap.furb.me.pulls[URL]["tries"]
+    stands(at, "e", state="MERGED")
+    w.go("+601")
     assert not w.heap.furb.me.pulls
 
 def conflicts(w):

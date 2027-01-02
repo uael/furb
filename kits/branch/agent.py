@@ -32,7 +32,7 @@ def _count(url, one): return call("look", __name__, "counts", [url, one["tries"]
 
 def call(kind, *words, **more):
   a = below["call"](kind, *words, **more)
-  if kind == "bash" and a.program[:5] == "reply" and re.search(r"\bgh\s+pr\s+create\b", words[0]): a.opens = True  # the end of a command holds its first 80 letters alone, and most push in the same line
+  if kind == "bash" and a.program[:5] == "reply" and re.search(r"\bgh\s+pr\s+create\b", words[0]): a.opens = True  # the end of a command holds its first 80 letters alone
   return a
 
 @on("done")
@@ -71,8 +71,8 @@ async def _hears(url, one, got):
   if got["mergeable"] == "CONFLICTING" and one["clash"] != head:
     one["clash"] = head
     tell("branch", f"{url} conflicts with {got['baseRefName']}. Bring {got['baseRefName']} into its branch in {one['folder']}, settle it and push.", "reply")
-  if checks["run"] or not checks["all"] or one["seen"] == head: return
   names = sorted(name for name, _ in checks["bad"])
+  if checks["run"] or not checks["all"] or one["seen"] == head and names: return
   one.update({"seen": head, "bad": names, "tries": (one["tries"] + 1 if names == one["bad"] else 1) if names else 0})
   await _count(url, one)
   failed = f"{', '.join(names)} of {url}"

@@ -1,7 +1,7 @@
 """What git says of the branch of a folder, and GitHub of its pull request."""
 import hashlib, json, os, re, subprocess, sys, time
 
-END = time.monotonic() + 7  # each look is a process of its own, which furb ends after 10 seconds with no word of why
+END = time.monotonic() + 7  # each look is its own process, which furb ends after 10 seconds without saying why
 
 def run(folder, *words, need=True, most=99, **env):
   got = subprocess.run(words, timeout=max(0.1, min(most, END - time.monotonic())), cwd=os.path.expanduser(folder), capture_output=True, text=True, errors="replace", input="", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GH_PROMPT_DISABLED": "1", **env})
