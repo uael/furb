@@ -1844,7 +1844,7 @@ see it runs in
 see .local/bin/furb
 see it ended:'''
 program-away = '''core | While no program of furb is there a command and a reply wait and go on by themselves, and whoever shows furb hears as data what is wrong, what he can do and that all is right again
-$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && rm -rf $FURB_HOME/before && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; $WAITS' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; $WAITS' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; $WAITS'
+$ $ALONE; mkdir -p ../lone $FURB_HOME/before && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; $WAITS' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; $WAITS' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; $WAITS'
 see heard: Hello
 see heard: Still there?
 see he hears it
@@ -4304,7 +4304,7 @@ sent Hello
 model await bash("$GO"); say("It went")
 $PAIR
 kill daemon
-holds lsof $TWO/log
+holds furb run two 1; lsof $TWO/log
 $ touch go
 holds/60 ! lsof $TWO/log
 wait 3
@@ -5126,14 +5126,14 @@ in two: run await bash('echo x > $TMPDIR/left')\nsay('kept words')
 holds ls ../h/sessions/*/tmp/left
 holds/60 ! furb sessions | grep two
 holds/40 ! lsof $TWO/log
+kill link
 $ ls $TWO/heap && $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'two'"
 see heap
-kill daemon
-holds/40 ! ls $TWO/heap
+holds/40 furb sessions > /dev/null; ! ls $TWO/heap
+kill link
 $ $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'two'"; ls ../h/sessions/*/tmp/left
 see tmp/left
-kill daemon
-holds/40 ! ls ../h/sessions/*/tmp/left
+holds/40 furb sessions > /dev/null; ! ls ../h/sessions/*/tmp/left
 $ furb log two
 see kept words
 set kits.agents.rest 900
@@ -7200,7 +7200,8 @@ see it is log@wing and tui@wing
 log log@wing Mine
 $ cd ../wing; furb say log "Behind it"
 log log@wing "heard: Behind it"
-$ kill -9 $DAEMON; $SQL ../h/index "alter table session drop column tree"; cd ../side; furb say log "Behind an old furb"
+kill link
+$ $SQL ../h/index "alter table session drop column tree"; cd ../side; furb say log "Behind an old furb"
 log log@side "heard: Behind an old furb"
 $ mkdir ../red; cd ../wing; furb begin seek; furb run log@p 'me.cwd = "'$P'/../red"; await start_agent("seek")'; furb say log@p "@seek Near me"
 log seek@wing "Near me"

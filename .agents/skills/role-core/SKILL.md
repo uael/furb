@@ -22,8 +22,7 @@ You own the memory of an agent, which is what stays in front of it through a com
 
 ## Yours
 
-- You decide how all this works, each line between the daemon and a face, and each crate that comes into the lock. No kit is named in your code.
-- A row of `crates/furb-agent/needs.md` changes once you and `engine` both said yes.
+- You decide how all this works, each line between the daemon and a face, and each crate that comes into the lock.
 
 ## Not yours
 
@@ -39,8 +38,8 @@ You own the memory of an agent, which is what stays in front of it through a com
 
 - Each morning read `faults` in `$FURB_HOME`, and `furb log NAME --faults | head -c 4000` of the sessions at work: what is wrong there comes first. Look at `ps` too for each `furb keep` that stands for hours.
 - A find of your own is no wish of a person: name whose word a work rests on before you begin it.
-- Halve commits only once the green end held twice: machines at GitHub differ.
-- A power takes out what it replaces, and a new verb as many tokens: the start of an agent is full, as `check/play.py worth-it.start` counts.
+- Halve commits only once the green end held twice: machines at GitHub differ. A play that changes the index by hand says `kill link` first: its own link would begin furb again.
+- A new verb takes out as many tokens as it brings: the start of an agent is full, as `check/play.py worth-it.start` counts.
 
 ## What shows that you do it well
 
