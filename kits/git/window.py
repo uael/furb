@@ -412,4 +412,3 @@ def changes(since=""):
   one("Changes").parks()
   own.leads, own.since = since, since or "HEAD"
   show_view("Changes")
-press("changes", tip="click to see what changed")(lambda *_: changes())

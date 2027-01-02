@@ -332,7 +332,7 @@ def changes(file=""):
   """Read what the work changed, line by line, and talk about it there"""
   if file: kept.setdefault("changes", State()).leads = file  # the page of a kit begins there
   show_view("Changes")
-press("changes", tip="click to see what changed")(changes)
+press("changes", tip="click to see what changed")(lambda *_: order("/changes"))
 class Changes(Page):
   """What stands there while no kit shows what changed: the press to the kits, and each file that the work wrote."""
   beside, tools = True, ("enter",)
