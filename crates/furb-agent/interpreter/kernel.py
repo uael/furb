@@ -107,21 +107,23 @@ def whole(text, then=""):  # what runs of a program before the line that breaks 
     at = last.lineno - 1
   return whole("".join(rows[:at]), rows[at])
 
-def mended(text):  # a text in three quotes goes on through its heredocs, though these hold such quotes too
-  return re.sub(r"""(?ms)(\w*("{3}|'{3}))((?:(?:(?!\2).)*?<<\W*(\w+).*?^\t*\4\b)+)""", lambda m: m[1] + m[3].replace(m[2], f"{m[2]}{m[2]!r}{m[1]}"), text)
+def mended(text):  # a text in three quotes goes on through such quotes in it, as in a heredoc or a program, up to the end with which all parses
+  if m := re.search(r"""\w*("{3}|'{3})""", text):
+    for n in range(text.count(m[1]) - 1):
+      if python(all := text[:m.end()] + text[m.end():].replace(m[1], m[1] + repr(m[1]) + m[0], n)) == all: return all
+  return text
 
 # Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off
 def written(a, text):
   a.rest = python(a.rest, False) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
-  good = said = a.rest[:at]
-  if python(said) != said:
-    if text and python(good := mended(said)) != good: return  # its end is still to come
-    said = (good := whole(said)) + mended(said[len(good):])  # what Python takes stays as it is
-    good = said if a.id[:3] == "run" else whole(said)
+  said = a.rest[:at]
+  if text and python(said) != said: return  # its end is still to come
+  said = (good := whole(said)) + mended(said[len(good):])  # what Python takes stays as it is
+  good = said if "run" in a.id else whole(said)
   for one in filter(None, (good, said[len(good):])):
     a.parts.put_nowait(one)
-    a.id[:3] == "run" or furb.transcript.append([f"program {a.id}", python(one)])
+    "run" in a.id or furb.transcript.append([f"program {a.id}", python(one)])
   if not text: a.parts.put_nowait("")
   a.rest = a.rest[at:]
 
@@ -140,7 +142,7 @@ async def came(value): return await value if inspect.iscoroutine(value) else val
 
 async def shows(value, name):  # A value that stood alone, under its name if it has one.
   if isinstance(value := await came(value), furb.Call | None): return
-  if hasattr(value, "whole"): value = str(value)  # a Text and more
+  if isinstance(value, Part): value = str(value)
   if (own := re.fullmatch(r"\(?([\w., ]+)\)?", name)) and not isinstance(value, Code | furb.Text):
     try: ast.parse(said := bound(own[1], value)); value = Code(said)
     except SyntaxError: pass  # a value that Python does not write, or no name
@@ -233,13 +235,14 @@ def step(data):
   return json.dumps({"calls": out, "clock": sleeps(True), "sleeps": sleeps(), "me": {k: getattr(furb.me, k) for k in "name model cwd".split()}} | {k: sorted(getattr(furb, k)) for k in "running asks held news".split()}).encode()
 
 def begin(engine, kits, *_):
-  global furb, kept
+  global furb, kept, Part
   source("kernel", sys._getframe(1).f_locals.get("text", ""))  # boot() of interpreter.c holds it, so read() finds each def of it
   furb = sys.modules["furb"] = types.ModuleType("furb")
   define("furb", engine, vars(furb))
   furb.me.idle, furb.me.about = 0, "it"
   furb.__builtins__ = verbs  # a program of the setup runs there, and finds what a kit offers
-  furb.Text.__add__ = lambda self, more: vars(one := furb.Text(self.path, str.__add__(self, more), self.disk)).update(whole=1) or one  # so write() knows its file
+  class Part(furb.Text): __repr__ = str.__repr__  # what a program puts together from a text shows as any other, and write() knows its file
+  for do in str.__add__, str.__getitem__: setattr(furb.Text, do.__name__, lambda self, by, do=do: do(self, by) if isinstance(self, furb.Out) else Part(self.path, do(self, by), self.disk))
   kept = {**vars(furb)}
   share()
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises

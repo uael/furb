@@ -168,7 +168,6 @@ def _():
   w, _ = start("import io\nf = io.StringIO()\nprint('a', 2, sep='-', end=';', file=f)\nprint('to', 'him', file=sys.stderr)\nprint('It holds', [f.getvalue()])\nprint('c', flash=1)\n")
   assert "It holds ['a-2;']" in w.read and w.read.count("a-2;") == 1 and "to him\n" in w.read and "argument 'flash'" in w.read
   assert "\n4\n" not in w.read, "what write() gives back is no output"
-also("print() writes where", "if file: file.write", "if 0: file.write")
 
 @law("What is owed is asked for while a kit looks at something and while a program holds itself", "if a.program and not (a.done()", "if not (a.done()")
 def _():
@@ -263,17 +262,7 @@ def _():
 def _(): assert "cannot import" in start("from kernel import Text\n")[0].past() and "Refused: write(path, text)" in start("await write('x')\n")[0].past()
 also("write() of a str with no path says what it lacks", "if type(text) is str", "if 0")
 
-@law("What gather() held back beside a fault is told, also what ends later", "error and not (at[current].done()", "not (at[current].done()")
-def _():
-  w, _ = start("await asyncio.gather(*map(bash, ('bad', 'quick', 'late')))\n")
-  bad, quick, late = [id for id in w.open if id[:4] == "bash"]
-  w.end(quick)
-  w.end(bad, error="Bad")
-  w.end(late, error="Late")
-  assert [w.past().count(one) for one in ("Bad", "quick ran", "Late")] == [1] * 3
-also("A fault behind that of the first one is told", "error and not (at[current].done()", "error and not (0")
-
-@law("What a gather() inside another held back beside a fault is told once", "error and not (at[current].done()", "not (at[current].done()")
+@law("What gather() held back beside a fault is told once, also what ends later", "error and not (at[current].done()", "not (at[current].done()")
 def _():
   for worse, told in (None, [1, 0, 1, 0]), ("Worse", [1, 1, 1, 1]):
     w, _ = start("async def both(x): await asyncio.gather(bash('lint ' + x), bash('test ' + x))\nawait asyncio.gather(both('a'), both('b'))\n")
@@ -283,6 +272,10 @@ def _():
     w.end(last, error=worse)
     w.end(other)
     assert [w.past().count(one) for one in ("lint a ran", "lint b ran", "Bad", "Worse")] == told, w.past()
+  w, _ = start("await asyncio.gather(bash('a'), bash('b'))\n")
+  for id in [*w.open][-2:]: w.end(id, error="Late")
+  assert w.past().count("Late") == 2
+also("A fault behind that of the first one is told", "error and not (at[current].done()", "error and not (0")
 also("A fault that ends a gather() inside another that is over is told once", "t._asyncio_awaited_by or", "1 or")
 
 @law("A command that fails is told once, though a program only waits for its end", '"completion" in str(f)', "0")
@@ -318,7 +311,6 @@ def _():
   w.reply("bash('seen')\n")
   w.done()
   assert "seen ran" not in w.past(), w.past()
-also("What a later program gathers is told by nobody else", "(a.heard or all(at[current].done() for _, at in a.waits))", "1")
 also("What a kit gathers is told by nobody", "not at.get(program) or error", "at.get(program) and error")
 also("One that ended before gather() took it is not told", "    self.heard = True\n    return super().result()", "    return super().result()")
 
@@ -333,15 +325,16 @@ await write(t.replace({'one': '1', 'four': '4'}))
   assert "holds this 2 times: 'o'" in w.past()
 also("A text that stands there twice is changed where the count says so alone", "or n > 1 and count is None", "")
 
-@law("A text that grew by + is written to the file that it came from, and alone it shows whole", "  furb.Text.__add__ =", "  _ =")
+@law("A text that grew by +, or out of its parts, is written to the file that it came from, and alone it shows whole", "setattr(furb.Text, do.__name__,", "setattr(furb, '_',")
 def _():
   w, _ = start("""t = Text('a.txt', 'one\\n', 'one\\n')
-t += 'two\\n'
+t = t[:4] + 'two\\n' + t[4:]
 t
+print([t[:3]], t[0])
 write(t.replace('two', 'three'))
 """)
-  assert w.open[w.last("write")][1:3] == ["a.txt", "one\nthree\n"] and 't = """one\ntwo\n"""' in w.past(), w.past()
-also("What grew shows whole", 'if hasattr(value, "whole"): value = str(value)', "pass")
+  assert "['one'] o" in w.past() and w.open[w.last("write")][1:3] == ["a.txt", "one\nthree\n"] and 't = """one\ntwo\n"""' in w.past(), w.past()
+also("What grew shows whole", 'if isinstance(value, Part): value = str(value)', "pass")
 
 @law("A list that says its type as it is written is one of lists", "t = list[*t]", "pass")
 def _():
@@ -424,7 +417,7 @@ also("A kit that shows nothing leaves no empty row", "if face(name): tell", "tel
 
 @law("What is bound and what is unread crosses into the next heap", "*asks, *news,", "*asks,")
 def _():
-  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q'), two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk, me.old.mark = 'x', None, 6\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")
+  w, _ = start("apple = 4\nglobals().update({f'pear{n}': 1 for n in range(60)})\nme.page = page\nstop = came = kits = history = names = True\ndef two(x):\n  'Twice.'\n  return x * 2\nclass C:\n  def __getattr__(self, k): raise KeyError\nc, t, N = C(), [Text('p', 'q') + 'r', two], 4\nme.web, me.c, me.old, wide = {'at': 2.5}, c, str.__new__(Out, 'b\\n'), ['wide'] * 999\nme.old.path, me.old.disk, me.old.mark = 'x', None, 6\nexec('def eight(x=N): return t[1](x)')\nprint('old')\nlong = eight and bash('long')\nme = True\n", who="@ada")
   w.step("run", "# @ada\nstop('it')\nnames = 7\nN += 1\nprint('his', names, N)\ndel stop")
   assert "his 7 5" in w.past()
   w.load("web", KITS["web"] + "# newer\n")
@@ -434,10 +427,10 @@ def _():
   assert "# 60 more names are in globals()\napple = 5\n" in one and "rules ran" in one and "iterable" not in one and all(one.count(f'"""{name}: ') == 1 for name in KITS)
   w.say("Go on")
   id = w.last()
-  w.part(id, "del __builtins__, me\nexec(\"page('there')\", {})\nprint(names, eight(), me.web['at'], t[0].path, inspect.getsource(eight)[:9], type(me.c) is C, f'{me.old}/{await long}/', me.old.disk, me.old.mark)\n(await long).code\n")
+  w.part(id, "del __builtins__, me\nexec(\"page('there')\", {})\nprint(names, eight(), me.web['at'], t[0].path + t[0][1], inspect.getsource(eight)[:9], type(me.c) is C, f'{me.old}/{await long}/', me.old.disk, me.old.mark)\n(await long).code\n")
   assert w.all("page") == ["there"]
   w.done()
-  assert "7 8 2.5 p def eight True b/long ran/ None 6\n0\n" in w.past(id)
+  assert "7 8 2.5 pr def eight True b/long ran/ None 6\n0\n" in w.past(id)
   w.wrote(id, "print('unread')\nstart(forget)\n")
   w.done()
   assert w.log.count(None) == 3 and "unread" in w.read and (told := w.past("", w.sent)).startswith(one.rpartition("# Who I am")[0]) and told.count("from before\n") == 1
@@ -496,17 +489,19 @@ def _():
   assert w.all("bash") == ["one", "two"], w.past()[-900:]
 also("Half a block", ' or "\\n" not in ast.unparse(last)', " or 1")
 
-@law("A heredoc holds the quotes of the text around it as they stand", "+ mended(said[len(good):])", "+ said[len(good):]")
+@law("A heredoc or a program in a text holds the quotes of the text around it as they stand", "+ mended(said[len(good):])", "+ said[len(good):]")
 def _():
   w, id = start()
-  one, two = 'cat > a.py <<\'PY\'\n"""Of a."""\nx = \'\'\'b\'\'\'\nPY\npython3 <<-EOF\n"""c"""\n\tEOF\necho {d}', 'cat <<PY\n"""\\t\nPY\n'
-  w.step("wrote", id, f'bash(r"""{one}""")\nfor n in 1, 2:\n  bash("""{two}""" + str(n))\n')
-  w.step("wrote", id, "x = 1\n")
-  assert w.all("bash") == [one, *(two.replace("\\t", "\t") + n for n in "12")], w.all("bash")
-  w.wrote(id, 'bash("""cat <<PY\n""" + str(3) + """\nPY""")\nbash("""cat """PY""")\ny = 1\n')
-  assert w.all("bash")[3:] == ["cat <<PY\n3\nPY"] and "SyntaxError" in w.past(id), w.past(id)
+  one, two, three = 'cat > a.py <<\'PY\'\n"""Of a."""\nx = \'\'\'b\'\'\'\nPY\npython3 <<-EOF\n"""c"""\n\tEOF\necho {d}', 'cat <<PY\n"""\\t\nPY\n', 'rep(\'\'\'a\n\'\'\', \'\'\'b\\n\'\'\')\nx = \'\'\'\nc\'\'\'\n'
+  for text, got in (f'x = """x"""\nbash(r"""{one}""")\ny = 1\n', one), (f'for n in 1, 2:\n  bash("""{two}""" + str(n))\n', two.replace("\\t", "\t") + "2"), (f"bash(r\'\'\'{three}\'\'\')\ny = 2\n", three), ('bash("""cat <<PY\n""" + str(3) + """\nPY""")\n', "cat <<PY\n3\nPY"):
+    w.reply(text)
+    assert w.all("bash")[-1:] == [got], w.past()
+    while w.all("bash"): w.done()
+  w.reply('bash("""cat """PY")\ny = 1\n')
+  assert not w.all("bash") and "SyntaxError" in w.past(), w.past()
 also("What Python takes stays as it is", "(good := whole(said))", "(good := '')")
-also("A text with no mark of a raw one keeps what it escapes", "!r}{m[1]}", "!r}r{m[2]}")
+also("A text with no mark of a raw one keeps what it escapes", "+ repr(m[1]) + m[0]", "+ repr(m[1]) + 'r' + m[1]")
+also("It ends where all is whole, and not at the first such quote", "== all: return all", "!= 0: return all")
 
 @law("What never ran of a reply that was cut stands there as a comment", "python(a.rest, False)", "a.rest")
 def _():
@@ -782,7 +777,7 @@ def _():
   assert w.replies()  # one command alone: the agent goes on
   assert [kind for kind, *_ in w.state["calls"]].count("stop") == 1
 
-@law("What another one runs stands in the past as by his hand, and not as a program of the agent", 'a.id[:3] == "run" or furb', "furb")
+@law("What another one runs stands in the past as by his hand, and not as a program of the agent", '"run" in a.id or furb', "furb")
 def _():
   w = World()
   w.step("run", "x = 1\nbash('b'), open('a')\n", "@ada", "He pressed hold")

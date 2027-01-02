@@ -40,7 +40,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks.
 
-Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88, against the old one beside the new, 60). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
+Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
 
 ## Other ways that were weighed
 
