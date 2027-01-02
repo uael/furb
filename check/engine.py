@@ -508,12 +508,12 @@ def _():
 also("What Python takes stays as it is", "(good := whole(said))", "(good := '')")
 also("A text with no mark of a raw one keeps what it escapes", "!r}{m[1]}", "!r}r{m[2]}")
 
-@law("A reply that was cut hears what of it never ran", "This never ran: {a.rest[:99]}", "{a.rest[:0]}")
+@law("What never ran of a reply that was cut stands there as a comment", "python(a.rest, False)", "a.rest")
 def _():
   w, id = start()
-  for one in "bash('one')", "bash('two' 'three'", "x = None": w.step("wrote", id, one + "\n")
+  for one in "bash('one')", "bash('two')": w.step("wrote", id, one + "\n")
   w.end(id, None, "cut: it broke off")
-  assert w.all("bash") == ["one"] and "cut: it broke off. This never ran: bash('two' 'three'" in w.past(id), w.past(id)
+  assert w.all("bash") == ["one"] and "# bash('two')" in w.past(id), w.past(id)
 
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():

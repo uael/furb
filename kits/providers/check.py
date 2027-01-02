@@ -491,7 +491,7 @@ def made_up(world):
   holds(w.done().text == "x, b[1:], *z = a.b(1)\n" and w.ask().done().text == "z = 1\n", w.replies[-1].text)
   w.ask().done("cut")
   world(a="text x = 1\\n" + "".join("# %s\\n" % ("*" * n) for n in range(1, 200))).ask().done("cut")  # no two lines are the same
-  world(a="text x = '''\\n" + "  one_same_row\\n" * 250).ask().done("cut")
+  world(a="text x = '''\\n" + "  one_same_row\\n" * 250).ask().done("cut: %s: the reply wrote the same again and again. What of it stands as a comment never ran" % w.of)
   w = world(a="text x = '''\\n" + "None\\n" * 4 + "'''\\n" + "pass\\n\\n1\\n__doc__\\n...\\n" * 9)
   holds(w.done().text == "x = '''\n" + "None\n" * 4 + "'''\n", w.replies[-1].text)
   for wrote, text in (" Doue = None\\n" * 40, ""), ("# done\\n", ""), (" \\n hy = 0\\n", ""), ("b = 0\\n" * 5, "b = 0\n" * 5), ("a = None\\n# b c\\n" * 9 + "say(1)\\n", "a = None\n# b c\n" * 2), ("x = \'\'\'\\n" + "  one_same_row\\n" * 45 + "\'\'\'\\n", "x = \'\'\'\n" + "  one_same_row\n" * 45 + "\'\'\'\n"), ("a = None\\nprint(a)\\n" * 3, "a = None\nprint(a)\n" * 3), ("】【\\n", ""), ("# done\\ny = 2\\n", "# done\ny = 2\n"), ("if x:\\n  x = \'\'\'\\n\'\'\'\\n  pass\\n", "if x:\n  x = \'\'\'\n\'\'\'\n  pass\n"), (" print(len(x))\\ny = 2\\n", " print(len(x))\n"):

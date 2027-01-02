@@ -288,7 +288,7 @@ class Program:
     self.says(line if self.text else self.head + line)
     if self.text.count("\n") // 40 > was and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
       self.over = "loop"
-      raise Fault("cut", "the reply wrote the same again and again")
+      raise Fault("cut", "the reply wrote the same again and again. What of it stands as a comment never ran")
 
 
 def here():
