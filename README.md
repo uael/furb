@@ -1,16 +1,38 @@
-<p align="center"><img src="docs/fur.webp" width="200" alt="The furb logo, in violet fur"></p>
+<p align="center"><img src="docs/fur.webp" width="150" alt="The furb logo, in violet fur"></p>
 
 <h1 align="center">furb</h1>
 
-<p align="center">An open-source coding agent that turns the way you work into Python functions</p>
+<p align="center">The open-source coding agent you can kill in the middle of a loop</p>
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-Use it like the coding agent you have now. When you like how it fixed a bug, ask for a function, and it fixes the next one the same way.
+furb works on your code by writing and running Python, in one program that stays alive. Kill it with `kill -9` in round 4 of a loop, and it goes on in round 4, with every variable where it was.
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="A person asks furb for Snake above the message box and plays it while furb works. Five agents fix five bugs at the same time, and they go on while the terminal is closed. In a second session furb writes the function tdd for fixing bugs, and after /clear calls it on the next bug without being told. Then the context is opened and read, and a pull request whose check failed is repaired and merged."></picture>
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="A person types a loop into furb that asks a model for a line on each of six commits. In round 4 the loop kills furb itself with kill -9, prints that furb is back, and goes on with lines 4, 5 and 6. Then furb fixes a bug, writes the function tdd for fixing bugs, and after /clear calls it on the next bug without being told. A pull request whose check failed is repaired and merged, Snake appears above the message box on a wish, and five agents fix five bugs at the same time."></picture>
 
-<p align="center"><sub>Two real sessions with Claude Sonnet 5.6, with the waiting cut out. Only GitHub is simulated. The part after <code>/clear</code> is the one to watch: all that's typed is a new bug, and furb fixes it with the function that it wrote for the last one.</sub></p>
+<p align="center"><sub>Real sessions with Claude Sonnet 5.6, with the waiting cut out. Only GitHub is simulated.</sub></p>
+
+## What's different about it
+
+Most coding agents are a chat that calls tools. furb is a Python program that keeps running, and the model is something that this program calls.
+
+- **It goes on where it was.** If furb crashes, or you kill it, a loop continues in the round it was in, with its variables in place, and a step that was finished isn't done or paid for again.
+- **Your code decides when a model is asked.** `if await ask(bool, "Is this safe to merge?")` can stand in the middle of a loop, and if the model says that it's done but your test fails, the loop doesn't end.
+- **What you teach it becomes code.** When you like how it fixed a bug, it writes a function that fixes [the next one the same way](#how-a-bug-fix-turns-into-a-function).
+- **You can type into the same program.** Ctrl+Y turns the message box into Python, and there you use the variables and functions of the agent, as it can use yours.
+- **It costs less.** On [26 feature requests](#benchmark) with Claude Sonnet it solved as many as Pi, for 22% less.
+
+You can check the first one in a minute, without an account. This loop prints the number of the process that it runs in, and in round 4 it kills that process. Press Ctrl+Y in furb and paste it:
+
+```python
+for n in range(1, 9):
+    if n == 4:
+        await bash("kill -9 $(ps -o ppid= $PPID)")
+        print("furb was killed, and is back")
+    print(n, await bash("sleep 1; ps -o ppid= $PPID"))
+```
+
+From round 4 on it prints another number, and no round is missing or there twice.
 
 It works with your **Claude or ChatGPT subscription**, with OpenRouter or an API key, and with a model that runs on your own machine. Before you connect Claude, please read [what that could mean for your account](#claude), because Anthropic hasn't approved furb.
 
@@ -62,8 +84,6 @@ Your Claude subscription works through a kit called [furb-claude-cli](https://gi
 Anthropic says that third-party apps [draw from the limits of your plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). To see exactly what the kit starts and sends, read [its own page](https://github.com/uael/furb-claude-cli).
 
 ## How a bug fix turns into a function
-
-In furb the model doesn't pick from a list of tools. It answers with a short Python program, whether it reads a file or runs your tests, and inside such a program asking a model is just another function call. That's why a way of working can become a function here.
 
 [humanize](https://github.com/python-humanize/humanize) is a Python library that turns numbers and dates into text, and it had a rounding bug:
 
