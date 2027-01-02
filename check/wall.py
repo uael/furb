@@ -21,27 +21,27 @@ def pool_of(places):
 def owner(story): return story.who if story.who in EXPERTS or (play.root / "kits" / story.who).is_dir() else "kits outside"
 
 @contextlib.contextmanager
-def place():
-  """One of the places of this machine, which all walls share: so the wall of one kit goes at once between the plays of a whole one."""
+def place(browser=False):
+  """One of the places of this machine, which all walls share: so the wall of one kit goes at once between the plays of a whole one. All browsers share the last place: three at once took the three cores of a Mac at GitHub."""
   def takes(one):
     try: return fcntl.flock(one, fcntl.LOCK_EX | fcntl.LOCK_NB) is None
     except OSError: return False
   (at := play.root / "target/places").mkdir(parents=True, exist_ok=True)
   those = [open(at / str(n), "w") for n in range(PLACES)]
   try:
-    while not any(map(takes, those)): time.sleep(0.2)
+    while not any(map(takes, those[-browser:])): time.sleep(0.2)
     yield
   finally:
     for one in those: one.close()
 
-def judged(story, kills=0):
-  try:
-    with place(): return play.play(story, kills)
-  except Exception as fault: return f"the play itself: {fault!r}", ""
-
 def timed(story, kills=0):
-  begun = time.time()
-  return judged(story, kills), time.time() - begun
+  with place("$PHONES" in str(story.steps)):
+    begun = time.time()
+    try: got = play.play(story, kills)
+    except Exception as fault: got = f"the play itself: {fault!r}", ""
+    return got, time.time() - begun
+
+def judged(story): return timed(story)[0]
 
 TOOK = json.loads(at.read_text()) if (at := play.root / "target/took.json").exists() else {}  # the seconds of each play at the last green run, which prove.yml lays there
 
