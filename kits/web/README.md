@@ -4,9 +4,9 @@ Lets agents search the web and read pages. They also read PDFs and what is said 
 
 <img src="window.webp" width="760" alt="The agent searches the web, reads a page of sqlite.org and answers with a link to it.">
 
-It comes with [furb](https://github.com/uael/furb) and is on at a first start. `/kits` turns it off.
+It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
-Then ask something that needs the web, such as `What changed in the latest release of SQLite?` or `Sum up this talk: https://www.youtube.com/watch?v=...`. You see each search and each page that the agent reads, and it can tell you where it found something.
+Ask something that needs the web, such as `What changed in the latest release of SQLite?` or `Sum up this talk: https://www.youtube.com/watch?v=...`. You see each search and each page that the agent reads, and it can tell you where it found something.
 
 ## What leaves your machine
 

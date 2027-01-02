@@ -60,12 +60,6 @@ def block(found):
   typed = "\n".join(one[2:] for one in text.split("\n") if one.startswith("$ ") and not re.search(r", exit \d", one))  # what furb itself says of a command begins with the same sign
   return f'<div class="panel line">{said}<button type="button" class="copy" data-line="{html.escape(typed)}">Copy</button></div>' if typed else said
 
-def film(found):
-  """A recorded window of this repository keeps its place while it loads, and a phone gets the one that was taken narrow."""
-  wide, narrow = docs / f"{found[1]}.webp", docs / f"{found[1]}-narrow.webp"
-  made = found[0].replace("<img ", f"<img {size(wide.read_bytes())} ")
-  return f'<picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/{found[1]}-narrow.webp" {size(narrow.read_bytes())}>{made}</picture>' if narrow.exists() else made
-
 INKS = {"#1f2328": "var(--ink)", "#59636e": "var(--dim)", "#8a63e6": "light-dark(#8a63e6, #bfa8ff)", "#9a94aa": "light-dark(#9a94aa, #7f7a90)"}
 
 def chart(found):
@@ -78,7 +72,6 @@ def drawn(text, post=False):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)
   made = markdown.markdown(text, extensions=["tables", "fenced_code", "toc"], extension_configs={"toc": {"slugify": slug}}).replace("<table>", '<div class="scrolls"><table>').replace("</table>", "</table></div>")
   made = re.sub(r'<pre><code(?: class="language-(\w+)")?>(.*?)</code></pre>', block, made, flags=re.S)
-  made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/((?:blog/)?\w+)\.webp"[^>]*>', film, made)
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/(\w+)\.svg"[^>]*>', chart, made)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
   if post: made = made.replace("<blockquote>", '<blockquote class="quote">')  # an article tells what somebody wrote, and nobody types that again

@@ -4,7 +4,7 @@ Changes the colors of the window. Choose a theme with /theme, or make one of you
 
 <img src="window.webp" width="760" alt="The list of themes that /theme opens. The window has the colors of the selected one.">
 
-It comes with [furb](https://github.com/uael/furb) and is on at a first start. `/kits` turns it off.
+It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
 ## Choose one
 
@@ -20,11 +20,11 @@ Each theme has a dark and a light version and follows your terminal. `two-hues` 
 
 ## Make your own
 
-Write it into `~/.furb/home/furb.toml`, or ask your agent to. `own` changes single colors in whatever theme is on, and `themes` adds whole ones to the list:
+Write it into `~/.furb/home/furb.toml`, or ask your agent to. `own` changes single colors in whatever theme is on, and wins over the theme. `themes` adds whole ones to the list:
 
 ```toml
 [kits.theme]
-own = { accent = "#ff8800" }
+own = { link = "#ff8800" }
 themes = { dawn = { accent = "#11aa88/#007755", link = "#66aaff/#0055cc" } }
 ```
 

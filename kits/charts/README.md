@@ -4,7 +4,7 @@ Lets agents answer with charts, tables and buttons. You sort a table with a clic
 
 <img src="window.webp" width="760" alt="The answer to a question about the orders of a week: a chart with two bars for each day, and two buttons below it, Find out why and Compare the month.">
 
-It comes with [furb](https://github.com/uael/furb) and is on at a first start. `/kits` turns it off.
+It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
 Just ask, such as `Show the failed tests of each day as a chart` or `Give me three names to choose from, as buttons`.
 

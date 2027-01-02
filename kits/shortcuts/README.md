@@ -4,7 +4,7 @@ Adds keys for what you do often. Send a message when the work is done, open the 
 
 <img src="window.webp" width="760" alt="A message waits above the input while the tests run, and is sent when they are done.">
 
-It comes with [furb](https://github.com/uael/furb) and is on at a first start. `/kits` turns it off.
+It comes with [furb](https://github.com/uael/furb), and `/kits` turns it off.
 
 While the agent works, write your next message and press `alt+enter`. It waits above the input and is sent when the work is done.
 
