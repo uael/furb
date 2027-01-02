@@ -19,7 +19,7 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |# furb ended|</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-IDLE = re.compile(r"[ \t]*(#[#\s]*\w*[.!]?|(?:# )?(?:_ = None|print\(\W{0,3}\))|pass|None|True|False|__doc__|\.+|\d)?\s*$|[ \t]+(\w+|print\(.{0,4}\))\s*$|[^\x00-\x7f\w]")  # a model that is done finds no end, as GPT without a tool or Claude while a command runs
+IDLE = re.compile(r"[ \t]*(#[#\s]*\w*[.!]?|(?:# )?(?:_ = None|print\(\W{0,3}\))|pass|None|True|False|__doc__|\.+( [^(=]*)?|\d)?\s*$|[ \t]+(\w+|print\(.{0,4}\))\s*$|[^\x00-\x7f\w]")  # a model that is done finds no end, as GPT without a tool or Claude while a command runs
 # What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
 REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
@@ -239,7 +239,9 @@ class Program:
     if last and self.words and not self.begun and not self.over:  # with no program behind them they are its answer
       said, self.words = "\n".join(self.words), []
       self.line("say(%r)\n" % said)
-    if last and (re.search(r"(?m)^\s*[^\s#]", self.held) and (self.broken("") or not self.broken(self.held)) or self.quotes()): self.says("")  # filler at the end would teach the model to write more
+    if last:  # filler at the end would teach the model to write more
+      self.held = self.whole(-1)
+      if re.search(r"(?m)^\s*[^\s#]", self.held) or self.quotes(): self.says("")
 
   def quotes(self):
     """Whether the next line stands in a long text."""
@@ -250,14 +252,20 @@ class Program:
     try: ast.parse(self.text + more)
     except Exception as no: return str(no)
 
+  def whole(self, step):
+    """What is held, up to a line behind which the program is whole: the last such with -1, the first with 1."""
+    rows = self.held.splitlines(True)
+    return next((one for n in range(len(rows) + 1)[::step] if not self.broken(one := "".join(rows[:n]))), self.held)
+
   def says(self, line):
     line, self.held = self.held + line, ""
     self.text += line
     if line: say(text=line)
 
   def again(self, line):
-    """Whether a name becomes None for the third time, and nothing between reads it."""
-    return "None" in line and re.search(r"(?m)^(%s%s){2}\Z" % (re.escape(line), r"(?:[ \t]*(?:#.*|\w+ ?= ?(?:None|\d+))?\n)*?"), self.text + self.held)
+    """Whether the last twelve lines are four at most, over and over, call nothing but print() and count nothing: in whatever words a model that is done fills up."""
+    last = re.findall(r"\S.*", (self.text + self.held)[-4000:] + line)[-12:]
+    return line.strip() and len(last) == 12 and len({*last}) < 5 and not re.search(r"(?m)\w(?<!print)\(|^[^#'\"]*[-+*/%&|^@]", "\n".join(last)) and not self.broken(self.held)
 
   def line(self, line):
     found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
@@ -275,15 +283,23 @@ class Program:
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "raise Refused('A result comes from the world alone: write a program')\n"
     if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if self.text[-1:] == "\n" == line[-1:]:
-      stray = re.match(r"[ \t]+[^\s#]", line) and not re.search(r"(?m)^[ \t]+\S.*\n\s*\Z", self.text + self.held) and "unexpected indent" in str(self.broken(self.held + line))  # nothing from here on runs
-      idle = IDLE.match(line) or re.match(r"\s*\w+ ?= ?(None|\d+)\s*$", line) and (stray or self.again(line))
+      base = self.held and self.whole(-1)
+      before = re.search(r"([ \t]*)\S.*\s*\Z", self.text + base)
+      stray = (by := re.match(r"([ \t]+)[^\s#]", line)) and by[1] != (before and before[1]) and re.search("unexpected indent|unindent", str(self.broken(base + line)))  # nothing from here on runs
+      odd = stray and len(by[1]) % 2 and re.match(r"\s*(?:print\([\W\d]{0,4}\)|(\w+)( ?= ?(None|\d+))?)\s*$", line)  # no person indents so, and GPT does behind a finished program
+      if odd and odd[1] and (keyword.iskeyword(odd[1]) or re.search(r"\b%s\b" % odd[1], self.text + base)): odd = None  # it can be meant, so the fault says it
+      if stray and stray[0] == "unexpected indent" and by[1] == " " and re.search(r"""\w\((?!.{0,4}\)\s*$)|[\[({\\]\s*$|\'\'\'|\"{3}""", line): line, stray, odd = line.lstrip(), None, 0  # it was meant to run
+      none = IDLE.match(line)  # [3] can be a name or a print() that is meant
+      idle = odd or none and not none[3] or self.again(line)
       n = len(re.findall(r"(?m)\S.*$|^\s{9}", self.held + line))
-      if IDLE.match(line) and not stray and (n < 4 or n < 200 and self.quotes()):
+      if odd and n < 4 or none and not stray and (n < 4 or n < 200 and self.quotes()):  # code behind it says that it was meant
         self.held += line
         return
       if stray or idle and not self.quotes():
         self.over = "made up"
-        if idle: return
+        if idle:
+          if not stray: self.held = self.whole(1)
+          return
     was = self.text.count("\n") // 40
     self.says(line if self.text else self.head + line)
     if self.text.count("\n") // 40 > was and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
@@ -369,10 +385,9 @@ def listen(t, program):
             tidy(lambda: t.account.answers(t.since, t.name), t.shares)
             tells("")
             if t.maker.KEEPS and t.settings["keep"]: threading.Thread(target=keeps, args=(t, None, over), daemon=True).start()
-        elif what == "end":
+        if what == "end" or program.over == "made up":
           program.add("", last=True)
           if not program.text: raise Fault("cut", "the reply ended with no text")  # asked once more, as Ollama ends one after thoughts alone
-        if what == "end" or program.over == "made up":
           over.set()
           tidy(lambda: save(t.places[-1], {"account": t.account.name, "by": t.account.name, "model": t.used.get("model"), "thought": t.thought, "beside": t.beside(len(t.turns), *getattr(t, "context", ()))}), lambda: os.utime(t.places[-1], (t.read, t.read)))
           say(used=t.cost())

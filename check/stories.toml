@@ -5766,7 +5766,7 @@ see and a fourth
 send Go on
 holds tail -1 $(find $FURB_HOME -name asked) | grep 'Go on' | grep 'and a fourth''''
 words = '''engine | What a model says in plain words, with no program, reaches him and is paid once. A reply that writes the same statement again and again is cut
-try home "a=text It is done, and all holds.\ntext $(printf 'x = 1\\\\n%.0s' $(seq 80))say('late')\n"
+try home "a=text It is done, and all holds.\ntext $(printf 'x = -1\\\\n%.0s' $(seq 80))say('late')\n"
 say Go
 see It is done, and all holds.
 wait 2
