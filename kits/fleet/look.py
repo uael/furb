@@ -185,7 +185,7 @@ def tells(one):
     except (ValueError, ssl.SSLError): said["why"] = f"something else than furb answers at its port {port}"
     except (OSError, http.client.HTTPException) as x: said["why"] = "has too much to do to answer" if door.line else f"does not answer, though it is awake. A firewall there may hold furb back: {x}"; break
     else:
-      opens(name, to)
+      opens(name, to); os.utime(KEPT / file)  # asleep since then, once it is
       return {**said, "known": True, "why": "", **got}
   return said
 def opens(name, to=None):

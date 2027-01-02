@@ -889,6 +889,7 @@ def settings(w):
 @law('("[!.]*") if (WAYS / at.name).exists()]', '("[!.]*") if 0]', "look.py")
 @law("if door.line else", "if 0 else", "look.py")
 @law('m["machine"]) for m in others()]', 'm["machine"]) for m in ()]', "window.py")
+@law("; os.utime(KEPT / file)", "", "look.py")
 def fleet(w):
   """Another computer of his is there with nothing to type, both ways. Its sessions stand in his list, he begins and ends one there and comes back, one that sleeps, does not answer or has no furb says so, and one that he removes stays away until he lets it in again"""
   with beside(w) as (home, env, runs, network, sees, door, last):
@@ -916,6 +917,8 @@ def fleet(w):
     w.steps("see/30 connected", "key enter", "see/30 open furb there", "type mini", "see 1 found", "key delete", "see/30 let it in again")
     w.steps("key enter", "see/30 open furb there", "key esc", "key esc")
     w.until(lambda: not sees().get("why", "x"), 20, sees)
+    os.utime(at := home / "remote/machines/box", (1, 1)); sees()
+    if at.stat().st_mtime < 2: raise Red("one that answers now would be asleep since it joined")
     alone = runs("import way; way.status = lambda: {'BackendState': 'Running', 'Peer': None}; print(way.silent('mini', OSError()))")
     if "no machine of your" not in alone.stdout: raise Red(f"who has no other machine any more reads no reason: {alone}")
     (home / "remote/machines/shy").write_text('{"id": "nshy"}')  # only reached from here
