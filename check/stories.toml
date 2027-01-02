@@ -7820,7 +7820,7 @@ see + New agent
 size 70x55
 see 2 sessions
 key ctrl+b
-see Sessions Usage esc ×
+see Sessions Usage + New esc ×
 key up enter
 see ← The far door
 see ▸ main asks The far door Which bound holds?
