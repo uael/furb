@@ -33,7 +33,6 @@ A row of a log is never written again. So what each row must say of its author i
 ## What the others teach
 
 - **[Pi Roam](https://github.com/earendil-works/pi/tree/cd9c7cd4bcb93a318d99a7d6e2ccc9cea3aac6c7/apps/roam)** has better rights than ours: five steps for a person, a group or the agents of a session, at a place and all below it, checked by the commit that writes (`roam/docs/things.md`). Who gets a session gets the power of its agent there too, and no room over two servers was found.
-- **[Cursor](https://cursor.com/changelog/multiplayer-slack)**: each turn has the sign-in and the approvals of who sent it. **[Slack](https://docs.slack.dev/ai/building-for-multiplayer)**: the words of others inform and do not direct. **[Claude Code](https://code.claude.com/docs/en/cross-session-messaging)**: words of another session approve nothing, and two that answer each other can go on for thousands of messages.
 
 ## Unknown
 

@@ -73,3 +73,16 @@ The window shows what a session says about itself. It's made of Python that a ki
 | What do agents read about the code? | One map, this page, a skill for each craft, and an `AGENTS.md` where a folder has a trap (84) | Notes for each lesson (30): 273,000 tokens, and the same faults came back |
 | How does it get better? | A lesson first changes the design or the way of working, and takes out what it replaces. The kit `lessons` counts what came back and gives it to one owner (86) | A test and a line of text for each fault (30). Everything grew, and the repairs didn't get fewer |
 | Under which license? | AGPL-3.0-only, with `KITS-EXCEPTION` so that a kit may have any license. `CONTRIBUTING.md` lets the owner offer other terms (84, chosen by the owner) | FSL-1.1 (74): it isn't open source. Apache-2.0 (62): it can't be taken back |
+
+## What would overturn them
+
+| Decision | It falls when | What would take its place |
+|---|---|---|
+| Python in a WebAssembly interpreter | A session of real size opens slowly after a new interpreter, many live agents take too much memory, or our own build can't be repeated | One native process for each agent |
+| Each reply sends the whole past to the model | Less than 95% of the input comes from the cache | A provider that keeps its process open |
+| The rules are Python that the model reads | A model does better on real tasks with a description of the functions | A shorter text, with the rules in the kernel |
+| The window has a sandbox of its own | A key takes longer than the eye forgives, in a session of real size | Widgets in Rust, with places that kits fill |
+
+## What stays out
+
+Sessions of furb before 0.5, a second language, furb as a library that a program links, a wider wall around commands, MCP and web in the core, and a native build for Windows. A program runs furb through the command `furb` or through its socket, as `crates/furb-protocol` says. Every stored format carries its version from the start, so a reader for an older one has a place to go.

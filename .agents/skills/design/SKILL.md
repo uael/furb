@@ -10,8 +10,7 @@ and judgment is paid only where code cannot decide. So when a choice is open, ta
 **A session lives for months**: one for the taxes of each year, one for reviews, one that runs a project. It keeps its functions, its knowledge and
 its widgets, and each next task costs less. So nothing at a start, an event or a key grows with its past, and no text ever offers a new session as the way out.
 
-This is the best answer so far to the criteria, and nothing more. They stand in `check/stories.toml`, with their bounds in `check/bounds.py`: read those that it touches, by `grep -i WORD check/stories.toml`, before you decide.
-Each play of them goes through what a person or a program can reach from outside: the command `furb`, its socket and its files. So the same plays judge any other design.
+The criteria stand in `check/stories.toml`, with their bounds in `check/bounds.py`: read those that it touches, by `grep -i WORD check/stories.toml`, before you decide.
 
 1. When a criterion fails, find the cause before a repair. A second failure with the same cause sends the decision behind it back, not the code, however much was built on it.
 2. Try the strongest other option on the criterion that failed and on each one that held. The one that holds more wins.
@@ -21,7 +20,7 @@ Each play of them goes through what a person or a program can reach from outside
 ## Where each decision stands
 
 What one folder alone needs stands in the `AGENTS.md` of that folder, with its decisions. furb gives it to an agent at the first `read()` or `write()` there. Elsewhere, and before you decide on a folder that you did not open yet, read it by its path.
-What several folders share stands in a skill whose name begins with `design-`, and its description says which part it holds: load it before you change that part. `docs/design.md` has the whole on one page, each decision with its weight and the strongest other: read it first, and change its line in the same commit when a decision falls.
+What several folders share stands in a skill whose name begins with `design-`, and its description says which part it holds: load it before you change that part. `docs/design.md` has the whole on one page, each decision with its weight and the strongest other, what would overturn the largest ones, and what stays out: read it first, and change its line in the same commit when a decision falls.
 
 | You change or judge | It stands in |
 |---|---|
@@ -83,15 +82,6 @@ Bad is "In a robust hook, 90": it can neither be checked nor taken back.
 - A decision that falls leaves its table. What was believed, what showed it false and what changed goes to `What proved false` of the same file, in
   three sentences.
 
-## What could fall first
-
-| Decision | It falls when | Then |
-|---|---|---|
-| Python in a WebAssembly interpreter | A session of real size opens slowly after a new interpreter, many live agents take too much memory, or our own build does not repeat | One native process for each agent |
-| Each reply sends the whole past to the model | Less than 95% of the input comes from its cache | A provider that keeps its process open |
-| The rules live in Python that the model reads | A model works better on real tasks with a description of the verbs | A shorter text, and the rules in the kernel |
-| The window is a sandbox of its own | A key needs more than `window-feel` gives to what follows the hand, at a real size | A widget runs in Rust, and kits fill places |
-
 ## Where a rule lives
 
 **The awareness rule** decides where code lives: what helps a model to understand itself, and can run in its sandbox, is Python in the text that it reads (82). So an agent can read the rule that wakes it, and change it with no
@@ -99,11 +89,6 @@ build. The kernel and Rust keep only what cannot run there, or what would teach 
 still open after that step, or for a moment (92). What leaves it with neither is told as a wait for nothing.
 Refused: all rules in Rust (68), since agents could then be no kit and each change would need a build. A judge process beside the
 agent (55), since it is one more truth.
-
-## What stays out
-
-Old sessions, a second language, furb as a library that a program links (a program runs furb through the command `furb`, or through its socket as `crates/furb-protocol` says), a wider wall round commands, MCP and web in the core, and Windows.
-A shape carries its version from the start, so a reader for an older one has a place to stand later.
 
 ## The ladder of proof
 
