@@ -148,6 +148,7 @@ class ChatGPT(Service):
     self.tell(type="response.created", response={"model": self.body["model"]})
   def text(self, words): self.tell(type="response.output_text.delta", delta=words)
   def thinks(self, words): self.tell(type="response.output_item.done", item={"type": "reasoning", "summary": [], "encrypted_content": words})
+  def phase(self, words): self.tell(type="response.output_item.done", item={"type": "message", "phase": words})
   def refused(self, _): self.tell(type="response.failed", response={"error": {"code": "cyber_policy", "message": "stopped"}})
   def end(self, _): self.tell(type="response.completed", response={"usage": {"input_tokens": sum(self.used), "input_tokens_details": {"cached_tokens": self.used[0], "cache_write_tokens": self.used[1] * (self.path == "/v1/responses")}, "output_tokens": 9}})
 
@@ -491,6 +492,7 @@ def made_up(world):
   world(a="text x = 1\\n" + "".join("# %s\\n" % ("*" * n) for n in range(1, 200))).ask().done("cut")  # no two lines are the same
   w = world(a="text x = '''\\n" + "None\\n" * 4 + "'''\\n" + "pass\\n\\n1\\n__doc__\\n...\\n" * 9)
   holds(w.done().text.count("pass") == 1, w.replies[-1].text)
+  holds(world(a="text x = 1\\n" + " Doue = None\\n" * 40).ask().done().text.count("Doue") < 20, "it writes on behind a broken line")
   w = world(a="text :\\n---\\n`Plan`:\\nsee `a = 1  # b` of a.load().\\nas he said, t=5 is short\\nIt's for \"it\".x, y = str(rb'a b',  # what is it?\\n'ascii')\\n\ntext  = 1\\n\ntext x: \"it\" = 1\\n\ntext I look.# os.getcwd() says\\n<tool_result>\\nAll hold.\\n\ntext It is done.\\nAll of \"it\" holds.\ntext [image a.png, 9x9]\ntext say('Behind it stands a row: | text history.append([ is one')\\n")
   for text in ("# `Plan`:\n# see `a = 1  # b` of a.load().\n# as he said, t=5 is short\n# It's for \"it\".\nx, y = str(rb'a b',  # what is it?\n'ascii')\n", "_ = 1\n", "x: \"it\" = 1\n", "# os.getcwd() says\n# I look.\nraise Refused('A result comes from the world alone: write a program')\n", "say('It is done.\\nAll of \"it\" holds.')\n", "[image a.png, 9x9]\n", "say('Behind it stands a row:history.append([ is one')\n"):
     holds(w.done().text == text, w.replies[-1].text)
@@ -904,6 +906,10 @@ def by_responses(world):
   holds(used["written"] and not used["new"] and str(asked[0]).count("prompt_cache_breakpoint") == 3, "what new agents share is paid anew, or at a wrong price:", used)
   w.replies[0].until(lambda _: load(w.at + "/home/providers/lists/openai.json"))  # it comes after the reply
   holds("There are: low, max" in w.ask(model="openai/m/high").comes("waits").waits, "nobody says its efforts")
+  w = world(a="text x\\n | phase commentary\n")
+  w.goes_on(w.done(), ["reply1", "1"])
+  w.done()
+  holds(w.sent().count('"phase": "commentary"') == 1, "its message goes back with no phase")
 
 
 @play("anthropic")
@@ -1216,7 +1222,7 @@ FAULTS = [(law, file, old, new) for file, laws in {
     "own_name": [(' and not one.get("off")]', "]"), ('"session_id": session', ""), ("said[-1] != HIM", "False"), ("  if others: raise", "  if False: raise"),
       ('.lower() != "yes"', '.lower() == "?"'), ('[said["iss"], said["nonce"]] != ["https://auth.openai.com", nonce] or ', ""),
       ('if PLAN not in new["scope"].split()', "if False"), ("dict(host, client=None)", "host"), ("dict(host, client=client)", "host")],
-    "by_responses": [('"marks" not in t.without', "False"), ('"input": said, "store": False', '"input": said, "tools": [1], "store": False')],
+    "by_responses": [('"marks" not in t.without', "False"), ('elif kind.startswith("response.output_item.")', "elif 0"), ('"input": said, "store": False', '"input": said, "tools": [1], "store": False')],
   },
   "anthropic.py": {
     "cache": [('{"thinking", "signature"}', '{"thinking"}')],

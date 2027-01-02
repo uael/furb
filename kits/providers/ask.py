@@ -245,6 +245,12 @@ class Program:
     try: return not [*tokenize.generate_tokens(io.StringIO(self.text).readline)]  # an older ast takes no new syntax
     except (tokenize.TokenError, SyntaxError) as no: return re.search("line string|triple", str(no))
 
+  def dead(self):
+    """Whether it broke 8 lines ago, so that nothing behind runs. Of other faults an older Python is no judge."""
+    try: ast.parse(self.text)
+    except IndentationError as no: return no.lineno < self.text.count("\n") - 7
+    except Exception: pass
+
   def line(self, line):
     found, fence = MADE_UP.match(line), self.fenced and line.strip() == "```"
     if not (self.begun or found):
@@ -263,7 +269,7 @@ class Program:
     if not self.text: line = self.head + line
     self.text += line
     say(text=line)
-    if IDLE.search(self.text[-200:]) and not self.quotes(): self.over = "made up"
+    if IDLE.search(self.text[-200:]) and not self.quotes() or self.text.count("\n") % 8 == 0 and self.dead(): self.over = "made up"
     if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
       self.over = "loop"
       raise Fault("cut", "the reply wrote the same again and again")

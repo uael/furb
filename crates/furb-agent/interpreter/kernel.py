@@ -10,8 +10,7 @@ main = sys.modules["__main__"] = types.ModuleType("__main__")
 names = vars(main)  # the module in which the programs run
 names["__builtins__"] = verbs
 
-def send(kind, *words):
-  """Say an effect, named by kind and row. What is no plain value raises there."""
+def send(kind, *words):  # Say an effect, named by kind and row. What is no plain value raises there.
   if words and isinstance(words[-1], furb.Refused): words = *words[:-1], None, str(words[-1])
   by, at = furb.program.get(), sys._getframe()
   while at and at.f_code.co_filename != by: at = at.f_back
@@ -19,8 +18,7 @@ def send(kind, *words):
   for f in furb.hooks["call"] if by else (): contextvars.Context().run(furb.start, f, kind, *words)  # it is no job of who calls
   return f"{kind}{loop.row + len(out)}"
 
-def source(name, code=None):
-  """The text of a program, a kit or furb, where a traceback looks for it."""
+def source(name, code=None):  # The text of a program, a kit or furb, where a traceback looks for it.
   if code != None: linecache.cache[name] = 0, None, code.splitlines(True), name
   return "".join(linecache.getlines(name))
 
@@ -54,34 +52,29 @@ def literal(v):  # the check of a provider calls it with no furb, so it reads no
 
 class Code(str): "What is Python already, so that it stands in the past as it is."
 
-def bound(k, v):
-  """A value under its name, once, with a row for each key."""
+def bound(k, v):  # A value under its name, once, with a row for each key.
   says = lambda v: literal(furb.shorten(v) if isinstance(v, str) else v)
   return f"{k} = " + ("{\n" + "".join(f"{at!r}: {says(one)},\n" for at, one in v.items()) + "}" if v and type(v) is dict else says(v))
 
-def python(text, ran=True):
-  """A program as the past holds it: a comment when it never ran or does not parse."""
+def python(text, ran=True):  # A program as the past holds it: a comment when it never ran or does not parse.
   try: ast.parse(ran and text)
   except: return "".join(f"# {one}\n" for one in re.split(r"[\0\r\n]+", text) if one)
   return text
 
-def face(name, words=True):
-  """The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads what it is for."""
+def face(name, words=True):  # The verbs of a kit as a model reads them, or with no words only what it can call. Of one that is not shown it reads what it is for.
   node = shown(ast.parse(source(name)))
   can = [one for one in node.body if hasattr(one, "name")]
   if can and not furb.kits[name]["settings"]["shown"]: can = node.body = node.body[:1]
   if not words or len(node.body) < 2: node.body = can  # its words alone give nobody a thing to do
   return Code(ast.unparse(node))
 
-def shown(node):
-  """A kit, a class or a def with its words, and all in it that has some."""
+def shown(node):  # A kit, a class or a def with its words, and all in it that has some.
   words = node.body[:bool(ast.get_docstring(node))]
   if hasattr(node, "args"): node.body = words or [ast.Expr(ast.Constant(...))]
   else: node.body = words + [shown(one) for one in node.body if hasattr(one, "decorator_list") and one.name[0] != "_" and ast.get_docstring(one)]
   return node
 
-def share():
-  """Where Python looks for a name that nobody binds."""
+def share():  # Where Python looks for a name that nobody binds.
   verbs.clear()
   verbs.update(vars(builtins) | vars(furb) | {"call": kept["call"], "exec": runs, "shows ": shows})  # with a space no program can bind it
   for kit in furb.kits.values():
@@ -95,8 +88,7 @@ def share():
 
 def typed(t): return t if isinstance(t, str) else re.sub(r"<class '(\w+)'>", r"\1", repr(t))
 
-def fits(v, t=None):
-  """Whether a value is of this type, as each refusal is."""
+def fits(v, t=None):  # Whether a value is of this type, as each refusal is.
   if isinstance(t, str): t = eval(t)
   if isinstance(t, list): t = list[*t]
   o, a = get_origin(t), get_args(t)
@@ -107,15 +99,25 @@ def fits(v, t=None):
   if o: return isinstance(v, o) and all(fits(x, a[-1]) for x in (v.values() if o is dict else v))
   return isinstance(v, t or type(None))
 
+def whole(rows, then=""):  # what runs of a program before the line that breaks it, and no half of a block
+  try: *_, last = ast.Pass(), *ast.parse("".join(rows)).body
+  except Exception as x: at = min(getattr(x, "lineno", 0) or 1, len(rows)) - 1
+  else:
+    if not re.match(r"\s|(else|elif|except|finally)\b", then) or "\n" not in ast.unparse(last): return "".join(rows)
+    at = last.lineno - 1
+  return whole(rows[:at], rows[at])
+
+# Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off
 def written(a, text):
-  """Give a program its text up to the last line that begins a statement, once that parses. "" ends it, None breaks it off."""
   a.rest = python(a.rest, False) if text is None else a.rest + text
   at = max((m.start() for m in re.finditer(r"(?m)^(?!(?:else|elif|except|finally)\b)(?:\w+\W|[\"'(\[{@*])", a.rest)), default=0) if text else len(a.rest)
-  part = python(said := a.rest[:at])
-  if text and part != said: return
-  if at:
-    a.parts.put_nowait(said)
-    a.id[:3] == "run" or furb.transcript.append([f"program {a.id}", part])
+  good = said = a.rest[:at]
+  if python(said) != said:
+    if text: return  # its end is still to come
+    if a.id[:3] != "run": good = whole(re.split(r"(?<=\n)", said))
+  for one in filter(None, (good, said[len(good):])):
+    a.parts.put_nowait(one)
+    a.id[:3] == "run" or furb.transcript.append([f"program {a.id}", python(one)])
   if not text: a.parts.put_nowait("")
   a.rest = a.rest[at:]
 
@@ -132,8 +134,7 @@ def fault(x): return _furb.library(" ") or "".join(t for t in traceback.format_e
 
 async def came(value): return await value if inspect.iscoroutine(value) else value
 
-async def shows(value, name):
-  """A value that stood alone, under its name if it has one."""
+async def shows(value, name):  # A value that stood alone, under its name if it has one.
   if isinstance(value := await came(value), furb.Call | None): return
   if hasattr(value, "whole"): value = str(value)  # a Text and more
   if (own := re.fullmatch(r"\(?([\w., ]+)\)?", name)) and not isinstance(value, Code | furb.Text):
@@ -141,9 +142,12 @@ async def shows(value, name):
     except SyntaxError: pass  # a value that Python does not write, or no name
   furb.tell(furb.program.get(), value)
 
-def statements(text, id):
-  """Its statements, each bare value at the top shown."""
-  for node in ast.parse(text, id).body:
+def statements(text, id):  # Its statements, each bare value at the top shown.
+  try: nodes = ast.parse(text, id).body
+  except SyntaxError as x:
+    x.msg += ". Each statement above this one ran" * (text[0] == "\n")
+    raise
+  for node in nodes:
     names["__builtins__"] = verbs  # an agent that clears its names took it too
     if isinstance(node, ast.Expr): node.value = ast.Await(ast.Call(ast.Name("shows "), [node.value, ast.Constant(ast.unparse(getattr(node.value, "target", node.value)))]))
     yield ast.fix_missing_locations(node)
@@ -151,15 +155,13 @@ def statements(text, id):
       vars(furb).update(odd)
       raise furb.Refused(f"furb needs {[*odd]}: take other names")
 
-def turn(self):
-  """One order for a set of what can be awaited."""
+def turn(self):  # One order for a set of what can be awaited.
   try: return self.turn
   except: self.turn = next(turns)
   return self.turn
 
 seen = set()  # each program and each text that came
-def stuck():
-  """Whether the agent rests: four replies brought nothing new, or no model answers. Who gave the task hears it, and people are asked."""
+def stuck():  # Whether the agent rests: four replies brought nothing new, or no model answers. Who gave the task hears it, and people are asked.
   me, (who, last), code = furb.me, furb.history[-1], source(furb.me.reply)
   for a in [*furb.calls.values()]: a.program == "reply" and a.cancel()  # the question of before
   new = {re.sub(r"  File .*\n(    .*\n)*|\d", "", one) for name, one in furb.transcript[me.sent:] if name != "turn" and name[:8] != "program "}  # a number that grows is nothing new, and no other text with the same fault
@@ -179,8 +181,7 @@ class Task(asyncio.Task): __hash__ = turn
 class Ready(collections.deque): popleft = lambda self: _furb.library(f" {(one := self[0]._context).get(kit, str)() or one.get(furb.program)}") or super().popleft()
 asyncio.tasks._GatheringFuture.__hash__ = turn
 
-def paused(name):
-  """A pause of the agent holds each reply that nobody stopped."""
+def paused(name):  # A pause of the agent holds each reply that nobody stopped.
   one, sort = furb.running.get(name), str(name)[:5]  # a start goes on, since what would resume it waits for its end
   return name in furb.held and sort != "first" or "" in furb.held and sort == "reply" and not (one and one.cancelling())
 
@@ -212,8 +213,7 @@ loop = Loop()
 loop._selector, loop._clock_resolution = loop, 0.001
 asyncio._set_running_loop(loop)
 
-def sleeps(kits=False):
-  """When a program that sleeps goes on. A timer of a kit wakes nobody."""
+def sleeps(kits=False):  # When a program that sleeps goes on. A timer of a kit wakes nobody.
   return min((h._when for h in loop._scheduled if not h.cancelled() and (kits or h._context.get(furb.program))), default=None)
 
 def step(data):
@@ -241,8 +241,7 @@ def begin(engine, kits, *_):
   for code in kits: exec(code, names)  # me has no name, model and cwd yet, so a kit that reads one raises
   assert {kind for kind, *_ in out} <= {"told", "commands"}  # a call would have no row
 
-def seal():
-  """What stands here never moves."""
+def seal():  # What stands here never moves.
   sys.meta_path.append(sys.modules["start"].Early)  # of interpreter.c: a module that is lacking comes from the pinned library
   ast.dump(ast.parse(""))  # the first one costs more than all else of a start
   gc.collect(); gc.freeze()

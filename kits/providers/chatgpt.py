@@ -91,8 +91,9 @@ def begin(t, held=None):
   said, heard = [{"type": "message", "role": "developer", "content": [{"type": "input_text", "text": t.system}]}], []
   for n, (words, read) in enumerate(t.turns):
     if words:
-      said += t.before(n).get("thought") or []
-      said.append({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": words}]})
+      kept = t.before(n).get("thought") or []
+      said += [one for one in kept if "type" in one]
+      said.append(dict({"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": words}]}, **{"phase": one["phase"] for one in kept if "phase" in one}))
     if read: said.append({"type": "message", "role": "user", "content": parts(read)})
     heard.append(said[-1]["content"])
   if held and "marks" not in t.without:  # by a key its cache finds only what ends at a mark or with a last message
@@ -111,6 +112,7 @@ def hear(t, event):
     yield "text", event["delta"]
   elif kind == "response.content_part.added" and t.wrote: yield "text", "\n"  # a second message begins on its own line
   elif kind == "response.output_item.done" and event["item"].get("type") == "reasoning" and event["item"].get("encrypted_content"): yield "thought", {key: event["item"][key] for key in ("type", "summary", "encrypted_content") if key in event["item"]}
+  elif kind.startswith("response.output_item.") and event["item"].get("phase"): yield "thought", {"phase": event["item"]["phase"]}  # OpenAI: each message goes back with its own, or a model from gpt-5.3-codex on does worse
   elif kind.startswith("response.reasoning"): yield "thinks", event.get("delta") if kind.endswith("_text.delta") else "\n\n" if kind.endswith("_summary_part.added") and event.get("summary_index") else ""
   elif kind in ("response.failed", "error"): raise broken({"error": answer.get("error") or event.get("error") or event})
   elif kind == "response.incomplete":
@@ -124,7 +126,7 @@ def hear(t, event):
 def refuses(t, status, body, headers):
   limits(t.account, headers)
   if status == 401 and not hasattr(t.way, "refused"): t.way.refused = t.held["access"]  # another process renewed it, or this one does
-  elif status == 400 and "thought" not in t.without and re.search("encrypted|reasoning", body): t.without.add("thought")  # another account
+  elif status == 400 and "thought" not in t.without and re.search("encrypted|reasoning|phase", body): t.without.add("thought")  # another account
   elif status == 401: return Fault("person", "OpenAI refuses the sign-in")
   else: return refusal(status, body, headers)
 

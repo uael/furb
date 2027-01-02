@@ -19,10 +19,5 @@ description: Use before you change or judge how an agent of furb reads, shows or
 
 ## Other ways that were weighed
 
-- Of a file of Python that is none nothing is said, and the next run tells it. To say so at once, with its fault and the lines around it, has 88, since that run can be minutes later.
 - `write(path, text)` is refused over a file that the agent neither read by `read()` nor wrote since its last cut, also behind a `cat`. To count what a command printed, when all of the file stands in it, has 88.
-- A change whose `old` stands there more than once is refused with the count and the nearest lines. For one that begins with an indent, to take the one place where a line begins so has 84.
-- `$TMPDIR/../jobs/bash12/out` holds what a command wrote so far, and the kit agents names that path once one runs for 15 minutes. `await bash12.so_far()` has 88, and each new line in the turn 20: it is paid whether anybody wants it or not.
-- A `Text` knows its path and what the file had. After a change of `me.cwd` the write is refused when a file of that name stands there with other lines, and makes one when none does. To know its folder too has 90.
-- A change of a text that stays, such as an `AGENTS.md`, is told by its lines. By its words where a long line kept half of them has 86.
 - `defined` takes the definitions of any language that indents, and no heading: `grep("^#")` shows those. To guess Markdown from its lines (30) fails: `# word` is a comment in Python.

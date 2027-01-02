@@ -486,6 +486,15 @@ also("What is of the folder stands behind all that is alike", '"FIRST", "HERE"',
 also("A kit with a wrong FIRST costs no other one its own", "except Exception as x: yield part", "except KeyError as x: yield part")
 also("What stands behind a faulty step of the start runs as a program of its own", "step = await anext(steps, None)", "step = 'Refused' not in transcript[-1][1] and await anext(steps, None)")
 
+@law("A broken line takes from a reply what stands behind it alone, and half a block never runs", "good = whole(", "good = str(")
+def _():
+  w, id = start()
+  w.wrote(id, "bash('one')\nfor n in 1, 2:\n  bash('half')\n   bash(n)\n")
+  assert w.all("bash") == ["one"] and "Each statement above this one ran" in w.past(id) and "\n# for n in 1, 2:\n" in w.past(f"program {id}"), w.past()[-900:]
+  w.reply("try: bash('two')\nfinally: x = 1\n】【 Doue\n")
+  assert w.all("bash") == ["one", "two"], w.past()[-900:]
+also("Half a block", ' or "\\n" not in ast.unparse(last)', " or 1")
+
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
   w, id = start(who="@ada")
