@@ -407,4 +407,3 @@ def changes(since=""):
   one("Changes").parks()
   own.since = since or "HEAD"
   show_view("Changes")
-press("changes", tip="click to see what changed")(changes)
