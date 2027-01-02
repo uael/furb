@@ -27,15 +27,15 @@ for (const table of all(".steps")) {
   } })
 }
 
-// The tasks of each agent: who pays less is done sooner. One task under the pointer shows what each agent paid for it
+// The tries of each agent: who pays less is done sooner. One task under the pointer shows what each agent paid for each try of it
 {
-  const box = one(".chart"), rows = all(".row", box).map(row => ({ sum: one("strong", row), boxes: all("i", row), costs: all("i", row).map(it => +it.dataset.cost) })), told = one(".told", box), plain = told.innerHTML, pace = 3.4
+  const box = one(".chart"), rows = all(".row", box).map(row => ({ sum: one("strong", row), boxes: all("i", row), costs: all("i", row).map(it => +it.dataset.cost) })), told = one(".told", box), plain = told.innerHTML, pace = 6.8
   const end = Math.max(...rows.map(row => row.costs.reduce((a, b) => a + b))) / pace
   play(box, { end, rest: 1e9, draw(at) { for (const row of rows) { let left = at === null ? 1e9 : at * pace; row.boxes.forEach((it, n) => { const part = Math.max(0, Math.min(1, left / row.costs[n])); left -= row.costs[n]; it.style.setProperty("--f", part.toFixed(3)) }); } } })
   const show = it => {
     const task = it?.dataset.task, set = it?.closest(".set")
     for (const each of all(".boxes i", box)) each.classList.toggle("look", !!task && each.dataset.task === task && each.closest(".set") === set)
-    told.innerHTML = task ? `<b>${task}</b> ${all(".row", set).map(row => `${one("b", row).textContent} <b>$${one(`[data-task="${task}"]`, row).dataset.cost}</b>`).join(", ")}` : plain
+    told.innerHTML = task ? `<b>${task}</b> ${all(".row", set).map(row => `${one("b", row).textContent} ${all(`[data-task="${task}"]`, row).map(it => `<b>$${it.dataset.cost}</b>`).join(" and ")}`).join(", ")}` : plain
   }
   box.addEventListener("pointerover", it => show(it.target.closest(".boxes i"))); box.addEventListener("pointerleave", () => show()); box.addEventListener("click", it => show(it.target.closest(".boxes i")))
 }
