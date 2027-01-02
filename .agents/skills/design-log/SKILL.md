@@ -8,7 +8,7 @@ One agent is one file, and all that it is comes from that file. The tables, a lo
 
 ## The one truth
 
-One SQLite file for each agent (92; one for a session, with three doors in the core, 75: that still knows several agents). One daemon serves a person, and each session is one agent: one that nobody uses goes with its folder, and a fork is a copy that owes its source nothing. Its log holds each event that the agent heard, and each call that this event caused. The memory of its
+One SQLite file for each agent (92; one for a session, with three doors in the core, 75: that still knows several agents). One daemon serves a person, and each session is one agent: one that nobody uses goes with its folder, and a fork is a copy that owes its source nothing. The memory of its
 sandbox stands in the file `heap` beside it as a cache: it can be thrown away, and the events then make it again. A text of furb, and
 each one of over 1,000 bytes, stands once in the table `text`, by its digest. Everything else derives from the log.
 
@@ -16,7 +16,7 @@ each one of over 1,000 bytes, stands once in the table `text`, by its digest. Ev
 |---|---|---|
 | How a word reaches another agent | As the line of a client, whose name is the agent, with the key of the call, inside the daemon: 88. The call stays open in the log of the sender until the receipt or the answer. A start says it again, and a known key gives the same receipt | `furb ask` through `bash`: 80. It costs a process for each open ask |
 | Where `ask(to=)` and `say(to=)` stand | In the engine, since `to` is an address, as `@people` is: 85 | The kit says both verbs again: 75. Two forms of one verb |
-| How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | A clone by the system call: 80, with `unsafe` and none on Linux |
+| How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, or one in five is not whole, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | A clone by the system call: 80, with `unsafe` and none on Linux |
 | A log of another version | Who changes its form brings the step that lifts each one of a release: 90. One that no step knows, as of a newer furb, is refused by its number and stays as it is | To refuse each older one: 0. Its session would end with an update |
 
 The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45).

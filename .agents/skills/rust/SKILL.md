@@ -136,4 +136,3 @@ Stop at each of these, and say in one sentence why it stands, or take it out:
 - `unwrap_or`, `unwrap_or_default`, `.ok()`, `let Ok(..) = .. else { return Ok(()) }`: which failure does it hide, and who hears of it?
 - `as`, an index, a length from outside, a loop or a wait with no bound;
 - two lines that must stand in this order: does the type or a comment say so?
-- what the change made useless and did not take away: a function, a field, a word in a contract, a test.

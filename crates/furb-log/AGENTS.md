@@ -33,7 +33,6 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 
 ## From outside the daemon
 
-- An agent is copied by `Log::copy`: a clone of `log` and then of `log-wal` is whole while a read is open there, and with none one in five was not.
 - A copy has none of the keys of its source, or it takes a word to itself for one that the source heard. A call that was open in the source ends in the copy, with the word that it runs there alone.
 - An open log takes 3 files and some 170 KB, which neither `pragma shrink_memory` nor a close gives back to macOS. The last link that closes moves the WAL in with a full sync, unless `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE` is set: then the next open reads it as after a kill. So a session at rest lets go of its log with its Python, and the next word to it opens it again (88; for good 40).
 - Inside the daemon open the path of an open log only through SQLite: a `File` that closes takes its locks away.
@@ -47,5 +46,4 @@ Why one agent is one file, what a step keeps and how a call is named stands in t
 - The agent hears it by an event with a key, so once. Its words stand in the file `lost` of its folder until the new log has it (90; a row in the spare 35).
 - That event stands a million rows on (`JUMP`), so no name comes twice (92; to search the jobs 50). What is left of the damaged log lies in `damaged<time>` beside it.
 - A command that the spare holds as open, with no folder, ends as one of which nobody knows whether it ran (85; to run it 10). Each program ends there too (90; to let it go on 10).
-- What a person says is kept by his face until the receipt says that the log holds it, and is said again after a cut.
 - A removed session gets a name that ends with `.gone` in one step, and goes into the trash of the system from there, also after a kill (90). Its words stand in the index too, and in `index-wal` when their row is gone: `secure_delete` and a checkpoint that cuts that file take them away. It is a move below HOME, as `~/.Trash`, which macOS allows also to a program that may not list it, or with a note beside it as freedesktop.org says (88; the crate `trash` 40: it asks the system and not HOME).

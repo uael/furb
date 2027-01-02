@@ -98,7 +98,7 @@ A comment inside a body gives a reason that the code cannot show: why this order
 
 ## What a machine holds, and what it cannot
 
-The lints of `Cargo.toml` hold that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). No lint asks for words over each public item (84; `missing_docs` 40: it brought `/// When.` over `at` back), so look yourself whether a type or a function lacks them, and whether a comment says only what its item says already. `# Errors` at each `Result` (30) would say 87 times that the disk can fail. Words count in the bound on the lines as code does, and still never cut a promise to save a line. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
+The lints of `Cargo.toml` hold that the first sentence is short (`too_long_first_doc_paragraph`), and that nothing is public which nobody can reach or name (`unreachable_pub`, `unnameable_types`). No lint asks for words over each public item (84; `missing_docs` 40: it brought `/// When.` over `at` back), so look yourself whether a type or a function lacks them, and whether a comment says only what its item says already. `# Errors` at each `Result` (30) would say 87 times that the disk can fail. When a comment is too long, one of these is true: two items hide in one, the type should hold the promise, the inside leaks out, or the promise belongs to the head.
 
 Whether the words are true and enough no machine will see. So before you call a contract done:
 1. Read each sentence against the code, and name the line that makes it true.

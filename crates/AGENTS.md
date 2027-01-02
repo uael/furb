@@ -11,10 +11,9 @@ Load the skill `rust` before the first edit of any Rust.
 The `AGENTS.md` of the root says the subject of each. In the order in which to read them: `furb-machine`, `furb-log`, `furb-agent`, `furb-protocol`, `furb-daemon`, `furb-client`, `furb-tui`, `furb`. Each one uses only those above it. A crate with two parts has a public module for each, with a contract of its own.
 
 - Where two crates would need each other, the lower one takes a value: a job gets the program of its supervisor, and the window the place of its daemon (84 to 88).
-- One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed. Where a caller reacts, the case has a
-  type of its own, as `Stopped` of `furb-agent`.
+- One `Fault` of `furb-machine` serves each crate: words for a person, with the name of the crate that failed.
 
-- Others have open edits in the same tree, and a warning in one of their crates ends your build or your clippy. With `CARGO_BUILD_WARNINGS=warn` in front both go on. Then play `cargo clippy --no-deps -p <each of yours>`, with warnings refused.
+- Others have open edits in the same tree, and a warning in one of their crates ends your build or your clippy. With `CARGO_BUILD_WARNINGS=warn` in front both go on.
 - `Cargo.lock` holds some 90 tokens for each crate: before a new one look at `cargo tree -d`. A feature written `x?/y` puts x into the lock though nothing builds it: `async` of `wasmtime` holds 7 crates so, and it stays (70), since it gives the Python a stack of its own.
 - Each commit compiles for Linux too, by `check/builds.py`: a dependency under a `cfg(target_os)`, or whose default features are off, can miss there alone.
 - A `target` copied from another clone, or shared by two, holds that one's program, and cargo calls it fresh: `touch` each `.rs` and `Cargo.toml` before the first build.

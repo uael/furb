@@ -50,5 +50,4 @@ Its `lib.rs` says how a session goes on. The decisions behind it stand in the sk
 - When the files of furb go away under an open session, all goes on with a copy (`Site::root`), and one line says so. A deletion takes a folder entry by entry, so once the program beside them is gone, all that stood before stays (92).
 - `off` acts on what runs: a reply whose kit was turned off is cut, and a kit that an agent loaded goes also when `off` changes no value. The name of the kit that answers stands in the file `kit` beside `ask.json`. So a reply is cut too when another kit that is on has the same model, and that one answers then (88).
 
-- While a change of the settings to which he said yes waits, none of them counts, so a pull of one line takes each setting of the project away until his yes (30). That those go on counting, as the last whole text of that file, has 88.
 - What a yes holds stands in `design-settings`: `trusted` in `src/site.rs` makes its digest and the copy that runs. Before a yes nothing of a kit is read, since a link there can lead to a device that never ends.
