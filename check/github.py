@@ -44,8 +44,8 @@ def reads(yml):
   return yml
 
 def apart(names, steps):
-  """The words that play these twelve times, those that begin a program of tests or checks with --alone: one takes a minute alone, so twelve on one core met their end."""
-  return [["--alone"] * slow + those for slow in (False, True) if (those := [one for one in names if bool(re.search(r"/tests/|check/\w+\.py", steps[one][1])) == slow])]
+  """The words that play these twelve times, with --alone those that begin a program of tests or checks, a dozen agents or a thousand processes: one fills a machine, so twelve beside each other were red by that."""
+  return [["--alone"] * slow + those for slow in (False, True) if (those := [one for one in names if bool(re.search(r"/tests/|check/\w+\.py|\(seq \d{4}\); do|start_agent\(.* in range\(\d\d", steps[one][1])) == slow])]
 
 def new(rev):
   """The stories that these commits brought or changed and that nobody here played twelve times."""
