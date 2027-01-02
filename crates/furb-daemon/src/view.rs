@@ -113,7 +113,6 @@ fn differ(old: &str, new: &str) -> (u64, u64) {
   count.values().fold((0, 0), |(came, went), n| (came + n.max(&0).unsigned_abs(), went + n.min(&0).unsigned_abs()))
 }
 
-/// The row at which the program began of which this row tells.
 fn began(row: &Row) -> Option<i64> {
   let (Did::Call { by: name, .. } | Did::Wrote { name, .. } | Did::Told { name, .. } | Did::Ended { name, .. }) = &row.did else { return None };
   if name.starts_with("reply") || name.starts_with("run") { row_of(name) } else { None }

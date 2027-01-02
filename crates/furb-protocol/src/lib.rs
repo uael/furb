@@ -162,7 +162,11 @@ pub enum What {
     name: String,
   },
   /// Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
-  End,
+  End {
+    /// The programs above the one that says it, the nearest first. The command line alone names them.
+    #[serde(default)]
+    through: String,
+  },
   /// Ends the session and puts its files into the trash of the system. With a `row`, only while nobody said or ran anything there behind it.
   Remove {
     #[serde(default)]
@@ -451,7 +455,6 @@ pub struct Stands {
   #[serde(default)]
   pub began: f64,
   pub born: f64,
-  /// When its last row came.
   pub last: f64,
   /// The first words that somebody said to it, for one with no name of its own: one line of 200 characters at most, as in [`Self::said`].
   #[serde(default)]
@@ -465,7 +468,6 @@ pub struct Stands {
   pub model: String,
   /// How many tokens its last request read.
   pub used: u64,
-  /// How many of them came from the cache of the provider.
   pub cached: u64,
   /// How many of them it wrote into that cache.
   pub written: u64,
@@ -509,7 +511,6 @@ pub struct State {
   /// When its next timer is due.
   pub clock: Option<f64>,
   pub commands: Vec<Command>,
-  /// The last row that this state knows.
   pub row: i64,
   /// The last row that a reply has read. What a person said after it still waits.
   pub read: i64,
@@ -625,7 +626,6 @@ pub struct Row {
   pub at: f64,
   /// The row of the event from which it follows, or its own.
   pub cause: i64,
-  /// The key of the [`Line`] that brought it.
   #[serde(default)]
   pub key: String,
   /// What happened. A text in it over 8 kB is cut, that of an output at its begin and any other at its end.
@@ -882,7 +882,7 @@ impl What {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
       | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
-      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End | Self::Remove { .. } | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
+      Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End { .. } | Self::Remove { .. } | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
       Self::Allow { .. } | Self::Login { .. } | Self::Program { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,
     }
   }

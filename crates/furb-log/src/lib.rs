@@ -319,7 +319,6 @@ impl Log {
   /// Keeps a text of furb by its digest, which it gives, so that a past plays on the text with which it was lived.
   pub fn keep(&self, text: &str) -> Result<String> { Ok(keep(&self.db, text)?) }
 
-  /// A text that [`Self::keep`] kept.
   pub fn text(&self, sha: &str) -> Result<String> {
     if let Some(text) = self.asks("select text from text where sha = ?")?.query_row([sha], |r| r.get(0)).optional()? {
       return Ok(text);

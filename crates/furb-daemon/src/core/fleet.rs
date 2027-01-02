@@ -39,7 +39,6 @@ enum Is {
 enum Goes {
   /// Files go there first, and then its line.
   Files,
-  /// They are on their way.
   Sends,
   Line,
   /// No receipt came yet.
@@ -61,12 +60,10 @@ struct Said {
   holds: Vec<(i64, String)>,
 }
 
-/// What a face has of a machine.
 #[derive(Default)]
 struct Looks {
   /// Its link, or 0 while there is none.
   link: u64,
-  /// The last state of each session that it follows.
   states: BTreeMap<String, Box<State>>,
   /// What it said and what has no answer, and how it opened each that it follows.
   lines: Vec<Line>,
@@ -84,7 +81,6 @@ pub(super) struct Far {
   said: BTreeMap<String, Said>,
   /// Those with a worktree of their own, for files that came from another machine.
   grown: BTreeSet<String>,
-  /// Each face that speaks with a session there.
   faces: BTreeMap<u64, Looks>,
 }
 
@@ -111,7 +107,6 @@ impl Looks {
 }
 
 impl Far {
-  /// Why it does not answer.
   fn lost(&self) -> Option<String> { if let Is::Lost(why, _) = &self.is { Some(why.clone()) } else { None } }
 
   fn halts(&self, stands: &mut Stands) {
@@ -120,10 +115,8 @@ impl Far {
     }
   }
 
-  /// Each session there with this name.
   fn named(&self, name: &str) -> impl Iterator<Item = &str> { self.stands.values().filter(move |one| one.name.rsplit_once('@').is_some_and(|(own, _)| own == name)).map(|one| &*one.id) }
 
-  /// How a session there stands for who looks from here.
   fn shows(&self, id: &str) -> Option<Stands> {
     let mut stands = self.stands.get(id)?.clone();
     self.halts(&mut stands);
@@ -139,7 +132,7 @@ fn cause(at: &str, why: &str) -> String {
 }
 
 /// Whether somebody who said this line waits for what comes of it.
-const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End) }
+const fn speaks(what: &What) -> bool { matches!(what, What::Say { .. } | What::Ask { .. } | What::Run { .. } | What::End { .. }) }
 
 /// Whether it ends with the link over which it was said, so no later one says it again.
 const fn passing(what: &What) -> bool { matches!(what, What::Login { .. } | What::Program { .. } | What::Types { .. }) }
@@ -212,7 +205,6 @@ impl Core {
     self.acts.extend(self.links.extract_if(.., |_, of| which(of)).map(|(link, _)| Act::Unlink(link)));
   }
 
-  /// A face left, and so do its links.
   pub(super) fn left(&mut self, face: u64) {
     self.unlinks(|(_, of)| *of == Some(face));
     for far in self.far.values_mut() {
@@ -402,7 +394,6 @@ impl Core {
     }
   }
 
-  /// What one of the links says.
   pub(super) fn linked(&mut self, link: u64, told: Result<Box<Told>, String>, now: f64) {
     let Some((at, face)) = self.links.get(&link).cloned() else { return };
     let told = match told {
@@ -700,12 +691,6 @@ impl Core {
     if let Some((id, _)) = self.projects.iter().find(|(_, top)| **top == one.top) {
       one.project.clone_from(id);
     }
-  }
-
-  /// Follows the machines whose faces look on, so what a person looks at there is awake.
-  pub(super) fn looks_there(&mut self, face: u64, line: &Line) {
-    let links = self.links.iter().filter(|(_, (_, of))| *of == Some(face)).map(|(link, _)| Act::Pass { link: *link, line: line.clone() });
-    self.acts.extend(links);
   }
 }
 

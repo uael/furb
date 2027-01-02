@@ -50,7 +50,6 @@ pub(crate) fn known(kits: &BTreeMap<String, (PathBuf, Value)>) -> Vec<Setting> {
   all
 }
 
-/// A setting of which no file says anything, so its value is its default.
 fn unset(key: String, [title, kind, about]: [&str; 3], default: Value) -> Setting {
   Setting { key, title: title.to_owned(), value: default.clone(), default, about: about.to_owned(), kind: kind.to_owned(), words: json!({}), fields: Value::Null, file: None }
 }

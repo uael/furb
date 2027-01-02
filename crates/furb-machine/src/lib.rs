@@ -97,6 +97,9 @@ pub fn held(path: &Path) -> io::Result<Option<File>> { base::held(path) }
 /// Each one that takes the lock signs anew, since the file keeps the name of the one before.
 pub fn sign(lock: &File) -> io::Result<()> { job::processes::sign(lock) }
 
+/// The names of the programs that began this one, the nearest first, as far as the system tells them and four at most.
+pub fn above() -> String { job::processes::above() }
+
 /// Takes the lock of the file at `path` from the process that holds it, which ends with no word before, and says whether one was ended.
 ///
 /// This stands in the row for the lock before that one ends. So of many that begin again the moment it is gone, as each window does, none

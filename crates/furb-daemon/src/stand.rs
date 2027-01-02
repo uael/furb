@@ -184,11 +184,7 @@ impl Stand {
         }
         self.speaks(who.to_owned(), event.text(2), event.at);
       }
-      "wrote" => {
-        if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.get_mut(&row)) {
-          open.began = true;
-        }
-      }
+      "wrote" if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.get_mut(&row)) => open.began = true,
       "done" => {
         if let Some(open) = self.named(event.text(1)).and_then(|row| self.open.remove(&row)) {
           match open.kind.as_str() {

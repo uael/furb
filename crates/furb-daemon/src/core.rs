@@ -99,7 +99,6 @@ pub(crate) enum Act {
   /// A person waits by now for a session that has something to do, so what its kits look up goes first too.
   First(String),
   Rest { info: Info, stand: Stand, body: Box<Body> },
-  /// Begins the call of a row, or goes on with it.
   Start { info: Info, name: String, model: String, his: bool },
   /// Stops a call. A reply that names a model for `anew` begins again with that.
   Stop { id: String, name: String, anew: Option<String> },
@@ -1603,16 +1602,21 @@ impl Core {
         }
         self.speaks(&id, (whom, key, full), json!(["set", format!("me.name = {}", json!(name))]), false, false);
       }
-      What::End => {
+      What::End { through } => {
         let id = own()?;
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
+        let how = match line.from {
+          Some(from) if !through.is_empty() && near != one.info.by => format!(": `furb end` in {}, through {through}", from.display()),
+          None if itself && near != one.info.by => ": an agent".to_owned(),
+          _ => String::new(),
+        };
         (one.info.ended, one.info.his) = (true, his || near.is_empty() || one.info.his);
         self.acts.push(Act::Put(one.info.clone(), None));
         let (why, asked) = (format!("{who} ended {} before it answered", one.info.name), one.stand.asked.clone());
         // A birth holds the program below back, and what is asked meanwhile counts. So this ends at its own row what is owed by then.
         one.inbox.push(Came::set(format!("[answer(Refused({}), id) for id in [*asks]]", json!(why))));
         self.over(&id, asked, &why);
-        self.speaks(&id, (whom, key, full), json!(["run", AWAY, "furb", format!("{who} put this session away")]), false, false);
+        self.speaks(&id, (whom, key, full), json!(["run", AWAY, "furb", format!("{who} put this session away{how}")]), false, false);
         if let Some(one) = self.sessions.get_mut(&id) {
           one.ends = true;
         }
@@ -1662,7 +1666,9 @@ impl Core {
       What::Here => {
         if let Whom::Face(id) = whom && let Some(face) = self.faces.get_mut(id) {
           face.here = now;
-          self.looks_there(*id, &Line { key: key.clone(), session: String::new(), by: String::new(), from: None, what: What::Here });
+          // So what he looks at on another machine is awake too.
+          let line = Line { key: key.clone(), session: String::new(), by: String::new(), from: None, what: What::Here };
+          self.acts.extend(self.links.iter().filter(|(_, (_, of))| *of == Some(*id)).map(|(link, _)| Act::Pass { link: *link, line: line.clone() }));
           // What he looks at is awake when his next word comes.
           for id in self.those(|one| one.faces.contains_key(id) && !one.info.ended) {
             match self.sessions.get_mut(&id).map(|one| &mut one.phase) {

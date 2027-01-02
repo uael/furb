@@ -7211,6 +7211,11 @@ see so is back
 $ furb end two
 holds $WITHIN 20 furb run two "await asyncio.sleep(2); print('slept')" | grep slept
 holds/1 furb sessions | grep -w three'''
+put-by = '''core | The log of a session that was put away by a command says who did it, in which folder and through which programs
+begin two
+$ furb end two; furb log two --last 20
+see `furb end` in
+see , through'''
 put-away = '''core | A session that he put away while nobody could read its log stays away when furb begins again
 $PAIR
 $ furb run two "bash('sleep 4363')"

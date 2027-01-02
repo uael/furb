@@ -1,6 +1,6 @@
 use crate::{base::opened, job::folder::{OWN, STILL, halts}};
 use rustix::process::{Pid, Resource, Rlimit, Signal, getpgid, getpid, getrlimit, kill_process, kill_process_group};
-use std::{cell::RefCell, collections::{HashMap, HashSet}, ffi::OsStr, fs::{self, File}, io, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::{Path, PathBuf}, sync::mpsc, thread, time::{Duration, Instant}};
+use std::{cell::RefCell, collections::{HashMap, HashSet}, ffi::OsStr, fs::{self, File}, io, iter, os::unix::{ffi::OsStrExt as _, fs::{FileExt as _, MetadataExt as _}}, path::{Path, PathBuf}, sync::mpsc, thread, time::{Duration, Instant}};
 use system::{all, held, machine, process, ran, words};
 
 /// A process as the system shows it while it lives. Its number goes to another one later, but never with the same birth.
@@ -50,6 +50,11 @@ impl Leader {
     let there = process(self.id).is_some() || cfg!(target_os = "macos") && getpgid(Some(self.id)) == Ok(self.id);
     there && !self.replaced()
   }
+}
+
+pub(crate) fn above() -> String {
+  let all = iter::successors(process(getpid()), |one| process(Pid::from_raw(one.parent)?)).skip(1).take_while(|one| one.id != Pid::INIT);
+  all.take(4).map(|one| one.name).collect::<Vec<_>>().join(", ")
 }
 
 pub(crate) fn sign(lock: &File) -> io::Result<()> {
@@ -492,7 +497,6 @@ mod system {
   /// How many processes and threads of the machine want to run now.
   pub(super) fn wants() -> u64 { load(3).unwrap_or(0) }
 
-  /// Whether somebody halted it.
   pub(super) fn stands(id: Pid) -> bool { fs::read_to_string(format!("/proc/{}/stat", id.as_raw_pid())).is_ok_and(|text| text.rsplit_once(") ").is_some_and(|(_, rest)| rest.starts_with('T'))) }
 
   fn load(place: usize) -> Option<u64> { fs::read_to_string("/proc/loadavg").ok()?.split(['/', ' ']).nth(place)?.parse().ok() }

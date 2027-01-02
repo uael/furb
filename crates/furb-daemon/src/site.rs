@@ -954,7 +954,6 @@ pub(crate) struct Counts {
   broken: BTreeMap<String, String>,
   /// The settings of that session alone.
   own: PathBuf,
-  /// Whose they are.
   pub(crate) info: Info,
 }
 
@@ -1093,7 +1092,6 @@ impl Load {
 /// The text of a file that a stranger can have laid there: a pipe or a device has no end.
 pub(crate) fn reads(path: &Path) -> io::Result<String> { if fs::metadata(path)?.is_file() { fs::read_to_string(path) } else { Err(io::Error::other("it is no file")) } }
 
-/// A path as a person writes it, with `~/` for his home.
 fn his(path: &str) -> PathBuf { path.strip_prefix("~/").and_then(|rest| Some(env::home_dir()?.join(rest))).unwrap_or_else(|| path.into()) }
 
 fn verb(line: &str) -> Option<&str> {

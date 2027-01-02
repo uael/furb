@@ -2,7 +2,7 @@
 #![expect(clippy::print_stdout, reason = "a command tells who gave it what came of it")]
 
 use clap::{Args, Parser, Subcommand};
-use furb_machine::{At as _, Fault, Result, job, waited};
+use furb_machine::{At as _, Fault, Result, above, job, waited};
 use furb_protocol::{Did, Does, Home, Page, Place, Stands, What, at, hangs, join};
 use serde_json::{Value, json};
 mod git;
@@ -267,7 +267,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Run { name, code } => print!("{}", Link::new()?.asks(&name, run(&words(&code)?))?.as_str().unwrap_or_default()),
     Command::Pause(those) => Link::new()?.each(those, &run("pause()"))?,
     Command::Resume(those) => Link::new()?.each(those, &run("if '' in held: resume()"))?,
-    Command::End(those) => Link::new()?.each(those, &What::End)?,
+    Command::End(those) => Link::new()?.each(those, &What::End { through: above() })?,
     Command::Sessions { folder, all, json } => {
       let got = Link::new()?.asks("", What::Sessions { folder: folder.as_deref().map(whole).transpose()?, ended: all })?;
       if json {
@@ -301,7 +301,7 @@ fn does(furb: Furb) -> Result<()> {
       let mut link = Link::new()?;
       let own: Stands = serde_json::from_value(link.asks("", What::Begin { folder: PathBuf::new(), name: "update".to_owned(), model: String::new(), copy: None, origin: None, tree: false })?)?;
       let got = link.asks(&own.id, run(UPDATE));
-      link.asks(&own.id, What::End)?;
+      link.asks(&own.id, What::End { through: String::new() })?;
       // With no Python above it.
       let got = got.map_err(|Fault(why)| Fault(format!("{}\nWhat isn't updated works as before", why.split_once("furb.Refused: ").map_or(&*why, |(_, why)| why).trim_end())))?;
       print!("{}", got.as_str().unwrap_or_default());

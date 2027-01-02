@@ -26,7 +26,6 @@ fn rank(path: &str, word: &str) -> Option<usize> {
   fits.iter().position(|fits| *fits)
 }
 
-/// The names in a folder, each folder with a slash at its end.
 fn inside(folder: &Path) -> Vec<String> {
   tidy::inside(folder).iter().filter_map(|one| Some(one.file_name()?.to_str()?.to_owned() + if one.is_dir() { "/" } else { "" })).collect()
 }

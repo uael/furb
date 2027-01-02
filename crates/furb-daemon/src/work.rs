@@ -62,7 +62,6 @@ pub(crate) struct Body {
   opened: u64,
   /// The time of its last event, which never goes back.
   now: f64,
-  /// The version of the settings and the kits that it has.
   version: u64,
   /// The size from which on it wants a new memory, since that of a module never shrinks. Kept beside the saved
   /// one: taken from its size, it doubled with each rest.
