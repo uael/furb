@@ -1,5 +1,5 @@
 """The pages Start, Functions and Kits of the website, made from start.md, functions.md and kits.md, and its blog, made from blog/ beside them, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
-import json, datetime, html, os, pathlib, re, shutil, sys, urllib.request
+import base64, json, datetime, html, os, pathlib, re, shutil, sys, urllib.request
 import markdown
 from inks import code, field, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
@@ -122,3 +122,7 @@ page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a pag
 for one in sorted(out.glob("*.html")):  # a window and what a program said are looked at, and all else that stands alone is there to take
   for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre|(?:(?!</div>).)*?class="copy")|<blockquote>', one.read_text(), re.S):
     if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")
+
+# The logo is there with the first letters of a page: a tiny picture of it goes along in the text, until the large one has come
+tiny = "data:image/webp;base64," + base64.b64encode((docs / "site/play/fur-40.webp").read_bytes()).decode()
+for one in out.glob("*.html"): one.write_text(one.read_text().replace("url(play/fur-40.webp)", f"url({tiny})"))
