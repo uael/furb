@@ -42,7 +42,7 @@ def begun(s):
     s = up
   return s
 def near(below=""):
-  """The open sessions of this project and those that they began elsewhere, in the order of the list. below: a folder whose projects count too."""
+  """The open sessions of this project and those that they began elsewhere, in the order of the list. below: its projects count too."""
   own = in_view().get("project")
   return [s for those in places().values() for s in those if own in (s["project"], begun(s)["project"]) or below and top_of(s).startswith(f"{below}/")]
 def pinned(): return marks_of("pins")
@@ -110,8 +110,8 @@ def sign(s):
   match "asks" if asks_now(s) else does(s):
     case "asks" | "paused" as how_: return icon(how_)
     case "halted": return icon("stuck")
-    case "works" | "opens" if is_here(s): return f"{spin()} ", "accent turns aside"
-    case "works" | "opens" | "waits": return "· ", "accent aside"
+    case "works" | "opens": return f"{spin() if is_here(s) else '·'} ", "accent turns aside"
+    case "waits": return "· ", "accent aside"
   return icon("unread") if unread(s) else ("  ", "")
 def doing(s):
   how = does(s)
@@ -158,7 +158,7 @@ def session_row(s, wide, names):
   room_ = wide - 8 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
   more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))
   lit_ = how_of(s) == "works" and begun(s) is s
-  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
+  return row(text(*(shine(name[0][0], look_) if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
 def card_of(key_, those, wide, open_, firsts):
   """A folder in two rows, and one of what the kits say."""
   s = those[0]
@@ -333,7 +333,7 @@ class Changes(Page):
   def heard(self, _, why): self.comes, self.why = not why, why or ""
 @menu("changed")
 def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: adds(f"@{inside(path)} ")), copies(path, "its path")] if path else []
-def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read, once nobody could ask for them anew
+def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read
 def ends_(a, until):
   share, old = fullest(a)[1], read_at(a)
   return [(until and f"  {f'as of {clock(old)}' if old else clock(until)}" or "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "")]

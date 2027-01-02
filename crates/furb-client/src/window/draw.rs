@@ -4,7 +4,7 @@ use super::solid::Solid;
 use crate::{List, tree::{DEEP, Tree}};
 use bumpalo::Bump;
 use furb_machine::now;
-use std::{array, collections::HashMap, f64::consts::PI, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
+use std::{array, collections::HashMap, f64::consts::{PI, TAU}, hash::{DefaultHasher, Hash as _, Hasher as _}, iter::{once, repeat, repeat_n}, mem, ops::{Range, RangeInclusive}};
 use unicode_segmentation::UnicodeSegmentation as _;
 use unicode_width::UnicodeWidthStr as _;
 
@@ -20,7 +20,7 @@ const ASIDE: u16 = 128;
 /// The text of a row goes on in the next one: in the same word, or after a space.
 const ON: u16 = 256;
 const SPACED: u16 = 512;
-/// The one light of the page goes over these cells, drawn from the clock with no step of the widgets.
+/// The light of the page plays over these cells, drawn from the clock with no step of the widgets.
 const GLOW: u16 = 1024;
 const TURNS: u16 = 4096;
 /// A cell of the solid, whose glyph is its number there.
@@ -30,12 +30,6 @@ const SOUGHT: u16 = 8192;
 const FIRST: u16 = 1 << 14;
 /// Eight in a second.
 const SPINNER: [char; 8] = ['⣇', '⡏', '⠟', '⠻', '⢹', '⣸', '⣴', '⣦'];
-/// One light goes over the page by the clock alone, aslant, so no word that comes or goes moves it: its columns in a second, and after how many the next one follows.
-const SPEED: f64 = 27.0;
-const APART: f64 = 70.0;
-/// How many columns it takes to rise in front and to fall behind.
-const RISES: f64 = 4.0;
-const FALLS: f64 = 15.0;
 /// The steps of a light between dark and bright. Cells beside each other share one, and most keep theirs in the next picture.
 const SHADES: f64 = 16.0;
 /// For how long what was copied stays lit, in seconds.
@@ -187,10 +181,13 @@ fn soft(far: f64) -> f64 {
   0.5 + 0.5 * (far.clamp(0.0, 1.0) * PI).cos()
 }
 
-/// How bright, from 0 to 1, the light makes the cell of a column and a row.
-fn lit(column: f64, row: f64, time: f64) -> f64 {
-  let past = (time * SPEED - column - 2.0 * row).rem_euclid(APART);
-  soft(past / FALLS).max(soft((APART - past) / RISES))
+/// How much rose, blue and light falls on a cell: one picture over the whole page by the clock alone, so no word that comes or goes moves it.
+fn lit(column: f64, row: f64, time: f64) -> [f64; 3] {
+  let (wave, aslant) = (|turns: f64, sharp| (0.5 + 0.5 * (TAU * turns).sin()).powi(sharp), column + 2.0 * row);
+  let (rose, blue) = (wave(time / 5.3 - aslant / 44.0, 2), wave(time / 7.9 + (column - 3.0 * row) / 36.0, 2));
+  // the quick one hurries and lingers
+  let (quick, slow) = (wave((time * 24.0 + 9.0 * (time * 0.7).sin() - aslant) / 64.0, 6), wave((time * 11.0 + column - 1.5 * row) / 58.0, 6));
+  [rose * 0.85, blue * (0.9 - 0.45 * rose), (quick + slow * 0.5).min(1.0)]
 }
 
 /// A color on its way to another one, `part` of 1 at the nearest step, so a cell keeps it through several pictures.
@@ -609,10 +606,10 @@ impl Painter {
     self.alive.iter().any(|run| run.kind != SOLID || self.solid.as_ref().is_some_and(Solid::moves)) || self.drag.as_ref().is_some_and(|drag| drag.copied.is_some())
   }
 
-  /// Draw what moves by itself as it stands now: one light over all words that glow, since many draw the eye.
+  /// Draw what moves by itself as it stands now: one picture over all words that glow.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
-    let (time, [light, dim]) = (self.time, ["lit", "dim"].map(|name| self.look(name).ink));
+    let (time, [ember, hues @ ..]) = (self.time, ["ember", "keyword", "string", "lit"].map(|name| self.look(name).ink));
     let turned = SPINNER.get((self.time * 8.0) as usize % SPINNER.len()).copied().unwrap_or(' ');
     let solid = self.solid.as_ref().zip(self.alive.iter().find(|run| run.kind == SOLID)).map(|(one, run)| {
       let first = new.get(run.cells.start).map_or(0, |cell| cell.glyph as usize);
@@ -630,10 +627,8 @@ impl Painter {
         if run.kind & TURNS != 0 && SPINNER.iter().any(|one| u32::from(*one) == cell.glyph) {
           cell.glyph = u32::from(turned);
         }
-        if run.kind & GLOW != 0 {
-          let ink = if cell.style.ink == 0 { dim } else { cell.style.ink };
-          cell.style.ink = mix(ink, light, lit(column as f64, run.y as f64, time), SHADES);
-        }
+        let ink = if cell.style.ink == 0 { ember } else { cell.style.ink };
+        cell.style.ink = hues.into_iter().zip(lit(column as f64, run.y as f64, time)).fold(ink, |ink, (hue, part)| mix(ink, hue, part, SHADES));
         column += usize::from(cell.wide);
       }
     }
@@ -1399,7 +1394,7 @@ mod tests {
     assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
     for (y, last) in [(1, 7), (2, 6)] {
       let lit = |at: usize| pictures.iter().position(|now| now[&y][at] > 240).unwrap();
-      assert!(lit(0) < 170 && lit(last) < 170, "no word waits longer for the light than one goes past");
+      assert!(lit(0) < 240 && lit(last) < 240, "no word waits longer for the light than one goes past");
       assert!(pictures.iter().any(|now| now[&y].iter().all(|ink| *ink == 0)), "and it rests between two");
     }
   }

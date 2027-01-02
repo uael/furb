@@ -73,7 +73,7 @@ def mix(one, two, share):
   a, b = ([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (one, two))
   return "#" + "".join(f"{round(x + (y - x) * share):02x}" for x, y in zip(a, b))
 def shine(word, look_="ember"):
-  """A word that says what goes on, under the light of the page, which the window moves with no page."""
+  """A word that says what goes on, under the light of the page."""
   return [(word, look_ + " glow" * setting("motion", True))]
 def looking(word):
   """What a view says before its first answer: that it looks, or why none can come."""
@@ -1054,7 +1054,7 @@ class Sheet(Page):
     if long <= room_ - measured(right):
       if not letters(rest).strip(): return [i]
       below = laid_rows(rest, wide - 4 - lead_)
-    elif long <= room_: right, below = [], laid_rows([*rest, ("  ", ""), *right], wide - 4 - lead_)  # so no name breaks for what stands behind it
+    elif long <= room_: right, below = [], laid_rows([*rest, ("  ", ""), *right], wide - 4 - lead_)  # so no name breaks for it
     else: called_, *below = laid_rows(called_, wide - 6 - lead_, room_ - measured(right)); below = [[("  ", ""), *row_] for row_ in below] + laid_rows(rest, wide - 4 - lead_)
     return [types.SimpleNamespace(**vars(i) | {"left": [*i.left[:at], *called_], "right": right}), *[types.SimpleNamespace(name=i.name, left=[(" " * lead_, ""), *row_], right=[], under=True, group="") for row_ in below]]
   def none_(self, **how): return text(*(looks_for(self.sought) if self.sought and self.seeks() else [(self.nothing(), "dim")]), **how)

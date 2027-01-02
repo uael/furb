@@ -99,7 +99,7 @@ def new_(name=""):
 key("ctrl+n")(lambda: begins_in())
 
 
-def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him, not the agent
+def fresh(): return bool(view.id and view.talk.come and (view.talk.whole or hides()) and not talked([*page(), *unsent()]))  # to him
 def chose(a): return m[2] if (m := re.fullmatch(r"me\.model = (['\"])(.+)\1", getattr(a, "code", "").strip())) else ""  # the model that he took by this, with how much it thinks
 def is_bare(): return fresh() and all(map(chose, view.talk.log)) and knows("by") == me.who  # his, and all that ever happened in it is that he chose a model
 def called_by_him(): return "" if re.fullmatch(r"main\d*", name := view.talk.name.partition("@")[0]) else name
@@ -197,7 +197,7 @@ def works_where():
   if not fresh(): return []
   goes_ = view.id in moving; far_ = moving[view.id].to if goes_ else in_view().get("at", "")
   one_ = lambda name, said, least=1, most=999, look_="": (name, fitting(said, look_, f"view {name}", least=least, most=most, pre="  ", post=(" ▾", "faint", f"view {name}")))
-  machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember" + " glow" * setting("motion", True) if goes_ else "")] * bool(far_ or me.machines)
+  machine_ = lambda most=999: [one_("machines", far_ or own_machine(), 4, most, "ember glow" if goes_ else "")] * bool(far_ or me.machines)
   folder_, kits_ = lambda most=999: one_("projects", project_name(view.talk.state), 6, most), one_("kits", many(sum(bool(k["on"]) for k in me.kits.values()), "kit"), 999)
   session_ = lambda most=999: [one_("sessions", view.talk.name.removesuffix(f"@{far_}"), 12, most)] * (me.width >= 84)
   return [*machine_(4), folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_, *session_(12), *machine_(), folder_(), *session_()]
@@ -353,7 +353,7 @@ def service_of(m): return account_of(m).get("of", m["kit"])
 def maker_of(m): return show("maker", m["name"].split("/")[0] if "/" in m["name"] else service_of(m) or "yours")
 def signs_in(m): return "called" in m and m["why"][:13] == "not signed in" and READY.search(m["why"])
 def facts_of(m, alone=False):
-  """What a list says of a model: what its short name means now and what it holds, or what it needs first. alone: no heading names its maker."""
+  """What a list says of a model: what its short name means now and what it holds, or needs first. alone: no heading names its maker."""
   if m.get("why"): return ["not signed in yet" if signs_in(m) else f"not ready: {m['why']}"]
   by_ = m.get("by") or m["kit"]
   return [*filter(None, (maker_of(m) * bool(alone and (of := service_of(m)) and of not in m["name"] and "/" not in m["name"]), ("named cheap, now " if "called" in m else "the model for small jobs, now ") * (me.width >= 60) + basename(m["version"]) if m["name"] == "cheap" and m.get("version") else m.get("version"), f"account {by_}" * bool(by_ and by_ not in m["name"].split("/") and (sum(a["of"] == by_ for a in me.accounts) > 1 or by_ != service_of(m))), f"{size(m['window'])} context" if m.get("window") else "", "${:g} in, ${:g} out".format(*m["price"]) if any(m.get("price") or ()) else ""))]

@@ -33,7 +33,7 @@ def piece_of(said):
 def fills(said):
   p = piece_of(said); edits_to(p["text"], p["caret"])
   draft.things, draft.asked, hand.shut = p["things"], "", True
-def his_own_draft(): return draft.held if draft.back else {k: draft[k] for k in PIECE} if draft.text else None  # also while he looks at an older line
+def his_own_draft(): return draft.held if draft.back else {k: draft[k] for k in PIECE} if draft.text else None  # also behind an older line
 def as_sent(p): return whole(of=p) if p else ""
 def lays(p, **more):
   """Another draft in the input."""
@@ -78,7 +78,7 @@ def _(told):
   if news[me.notes[here_] is told[here_]]: keeps_state()  # or a kill leaves only what was told
 of_killed = {}  # notes that waited here: furb can hear an older one behind, over the link of the killed window
 def whole_draft(of):
-  """The draft of a note, whole. What the note leaves out he never touched. One that an older furb wrote there joins it, as written apart."""
+  """The draft of a note, whole. What the note leaves out he never touched. One of an older furb joins it, as written apart."""
   first_ = as_kept(firsts["drafts"])
   if old := of.pop("draft", None):
     was = {k: old.get(k, v) for k, v in first_.items()}
@@ -341,7 +341,7 @@ def found(whole_=False):
 def apart(low, name):
   rest_ = iter(name)
   return all(each in rest_ for each in low)
-def taking(name, about): return f"take {name}" + f" {about}" * bool(SORTS.get(about.partition(" ")[0]))  # a file and an agent can have one name
+def taking(name, about): return f"take {name}" + f" {about}" * bool(SORTS.get(about.partition(" ")[0]))  # both can have one name
 def takes(to=None):
   got, at = found(), word()
   if not got: return
@@ -401,7 +401,7 @@ SORTS = {"file": "file", "folder": "folder", "session": "agent"}
 def listed(below):
   """The names that fit, over the input, and below them what the chosen row cuts."""
   got, fit, (sign, low, _) = found(), rows_(), word() or ("", "", 0)
-  at_, air_ = got and (view.id, sign, low), {"pad": 1, "under": not is_first() or sight.below > fit + 2}  # in a low window it ends with its last row
+  at_, air_ = got and (view.id, sign, low), {"pad": 1, "under": not is_first() or sight.below > fit + 2}  # a low window ends with its last row
   if named_so.word != at_ or named_so.open: vars(named_so).update(word=at_, seen=[], since=me.now, wide=named_so.wide * bool(low))
   if (seeks_ := at_ and at_[1:] == ("@", "") and unsure(1e9)): again(0.3)
   named_so.open = seeks_ and hand.pick < 0  # files that come late still go before all others
@@ -481,7 +481,7 @@ def stands_again():
 def aimed():
   """The question on the card, what enter does and for whom. It is noted whether his enter is for that question."""
   if choice.next and not show("speaks"): key_, choice.next = choice.next, ""; turns_to(key_); again(0)
-  if choice.back and not asked_here() and not (draft.text and draft.aside) and not on_way("answer"):  # one refused comes back into an empty input
+  if choice.back and not asked_here() and not (draft.text and draft.aside) and not on_way("answer"):  # one refused needs an empty input
     stands_again(); again(0)
     hand.ran = draft.text, me.now  # a second enter was for the answer
   q, (does_, to) = asked_here(), aims()
@@ -895,7 +895,7 @@ def standing(below):
   if me.parts and not place.key: return []  # the talk itself says it, right above
   if how == "waits":
     if dry_in(view.talk): return [("Waiting", "warn"), ago(at)]
-    runs_ = b.kind == "bash" if (b := awaited(view.talk)) else why[:6] not in ("until ", "waits ")  # the end of a command comes before the state
+    runs_ = b.kind == "bash" if (b := awaited(view.talk)) else why[:6] not in ("until ", "waits ")  # its end comes before the state
     return [("Running" if runs_ else "Waiting", "dim"), ago(at), (f"  {'for ' * (not runs_ and why[:6] != 'until ')}{why.removeprefix('waits for ')}" if why and (me.width >= 80 or not place.key) else "", "dim")]
   word_ = ("Thinking" if all(a.kind == "reply" and a.wrote is None and not a.code for a in goes_) else "Working") if goes_ else "Preparing"
   return [*shine(word_), ago(at), (" " * (len("Preparing") - len(word_)), "")]  # one follows the other within a moment, and no key moves

@@ -87,7 +87,7 @@ def parts_read():
   now_ = view.id, past_, s.get("used"), s.get("read"), cut_.row if cut_ else 0
   got = given("context", 3000 if now_ == known.at else 0, **up_to(past_)) or ()
   if me.linked: known.at = now_
-  how_ = re.match(r"(#.*\n)+|.*\n?", text_at(0, got[0]["size"], got[0].get("head", "")) or "")[0] if got else ""  # the instructions and the engine
+  how_ = re.match(r"(#.*\n)+|.*\n?", text_at(0, got[0]["size"], got[0].get("head", "")) or "")[0] if got else ""  # the instructions
   of = *now_, len(view.talk.log), len(how_)
   if known.got is got and known.of == of: return known.parts
   made_, met = [], collections.Counter()
@@ -275,7 +275,7 @@ class Context(Page):
     head = [text(("Comes with the next reply", "bold")), ""] * late + [self.head_of(p), ""] if not k else []
     if said is None:
       asks_ = max(at for n_ in p.nums if isinstance(at := texts[view.id, past_of(), *n_], (int, float)))
-      return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # a word for a moment blinks
+      return column(*head, text(*([""] if before(asks_ + 0.4) else shine("loading", "dim")), lead="  "), "")  # or it blinks
     return once((p.at, k, late, alone_), lambda: self.written(p, k, head))
   def written(self, p, k, head):
     """The same once its text is there, with the number of each line."""

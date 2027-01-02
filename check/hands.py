@@ -1967,7 +1967,7 @@ def how_far(hand):
 def says_what_is_new(hand):
   """The side leaves out an empty past and the only account, the foot a program with no row. The head of the cards counts all that works, and the top of a small window what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "away()", "@ada")).sees("What should we", no=["Done", "Context", "Accounts"])
-  h.stands("b", does="works").knows(1).sees("Sessions  1 working", "room  1 working").clicks("project /home/ada/room"); h.begin(); h.sees("Sessions  2 working", "room  2 working").stands("kid", does="waits", on="b").knows(1).sees("2 working", no=["3 working"]); assert ("b", "near b", "ink glow") in [p for row in drawn(h.tree) for p in row]
+  h.stands("b", does="works").knows(1).sees("Sessions  1 working", "room  1 working").clicks("project /home/ada/room"); h.begin(); h.sees("Sessions  2 working", "room  2 working").stands("kid", does="waits", on="b").knows(1).sees("2 working", no=["3 working"]); assert ("b", "near b", " glow") in [p for row in drawn(h.tree) for p in row]
   hand(used=0).says("Go").rest().sees("Context", "0 of 200k  0%", "fills with the next reply")  # its card stands before the first reply ends, and moves none above it
   h = hand(wide=70).stands("b", does="works").knows(1); h.begin(); h.sees("1 working", no=["2 working"])
   for goes in ("sends", "says"): h = hand(used=0, notes={}); getattr(h, goes)("Go"); assert h.me.width < h.me.wide

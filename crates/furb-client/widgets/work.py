@@ -635,7 +635,7 @@ def texts_of(code_):
     people = None if open_ or not ends_ else not any(AGENT.match(code_, n, ends_) for n in commas)
     made_.append((m.start(), at, re.sub(r"\S+\Z", "", said) if open_ else said, people if call or not short_ else False, "" if call and (call.re is OPENS or call["top"] is not None) else "if" if call else "yet", ends_ or len(code_)))
   return made_
-def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words are said and from this line
+def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split("\n")[line - 1:])  # before these words and from this line
 def is_late(a, t):
   """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
   return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:a.code.rfind("\n", t[1], bare(a.code).rfind("say(", t[1], t[5])) + 1 or t[0]])[0])
@@ -767,7 +767,7 @@ def gave_him(a):
   """What a program of a person printed, below what it asked him and what still runs."""
   said, more_ = beyond(re.sub(r"(\A|\n)stopped at line .*\Z" * stopped(a), "", plain(a.printed).strip()), a.key)
   return [*[row_of(a, b, within() - 12) for b in going_in(a)], *["", box(column(markdown(said) if a.end is not None else text(said, role="code"), more_), **BARE)] * bool(said)]
-def going_in(a): return [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]  # his answer stays there
+def going_in(a): return [b for b in a.shown if (b.end is None and a.lasted >= 0.3 or b.kind == "ask" and is_name(helper(b)))]
 
 @draws("command")
 def _(below, a):

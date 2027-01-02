@@ -1,6 +1,6 @@
 def filed(): return (given("settings", 20) or {}).get("keys") or me.settings * me.filed
 def settings_(on=False):
-  """Each setting as it is now, with what he pressed until the daemon answered. The folder of a kit stands here only where a file names it."""
+  """Each setting as it is now, with what he pressed until the daemon answered. The folder of a kit stands here if a file names it."""
   pressed = {line["name"]: line["value"] for line in on_way("set") if holds_here(line.get("in"), line["place"])}
   those = [{**k, "value": k["default"] if (now_ := pressed.get(k["key"], k["value"])) is None else now_} for k in filed() if (k["key"][-3:] == ".on") == on and (k["key"][-5:] != ".from" or k.get("file")) and (k["key"] not in ("sidebar", "edge") or not me.parts)]  # an app has the side of its system
   return [sided(k) if k["key"] == "sidebar" else k for k in those]
