@@ -84,7 +84,7 @@ async def repeats(test, others):
 ```
 
 All in code is too strict, and all in a model is chance. Take the strong model for the one ask that decides, and a small one for the many that sort.
-Such a def is code like any other: one job, a plain name, changed in place, gone when nothing calls it. One that will serve another session goes into a kit or a skill.
+Such a def is code like any other: one job, a plain name, changed in place, gone when nothing calls it. One that will serve another session you keep by `await keep_function("repeats", "Use when ..")`.
 A form, such as the body of a pull request, is filled by code: `ask({"problem": str, "change": str, "gaps": list[str]}, ...)`, and your program puts the parts in their place. A model that writes the whole form forgets one.
 
 ## 6. Let the program end by a proof

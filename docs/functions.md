@@ -88,6 +88,8 @@ Call `await upgrade()` and report what was held back, and why.
 
 Next time, ask it to update your dependencies and it should call the function. If you want to be sure, type `/upgrade`.
 
+furb does this by itself too. When it has called a function of its own in four replies or more and the work rests, it decides whether a later session could use it. What it keeps becomes a skill of the project, or a kit when it helps in all your projects. You see a line for each one with `undo` below it, and one that isn't called for 30 days goes away again, unless you committed it. `kits.skills.rest` sets how long it waits, and 0 turns it off.
+
 Commit the folder and your team gets the skill as well. The first time they use it, furb asks if the code may run. To have a skill in all your projects, put it into `~/.agents/skills` instead.
 
 ## Run it on a schedule

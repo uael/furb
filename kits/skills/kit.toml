@@ -1,3 +1,10 @@
 title = "Skills"
-about = "Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it."
+about = "Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it, and keeps the functions that it wrote and used again."
 shown = true
+
+[settings.rest]
+title = "Keep useful functions after a rest of"
+type = "number"
+default = 240
+words = { "0" = "never", "*" = "* seconds" }
+about = "When the work rests, the agent looks once at each function that it wrote and called again: it becomes a skill of the project or a kit of yours, or stays in the session. You see each and can undo it"

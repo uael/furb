@@ -1,5 +1,5 @@
 """The skills on this machine: those of a project, of a person, of furb and of the plugins of Claude Code and Codex."""
-import glob, hashlib, json, os, re
+import glob, hashlib, json, os, re, subprocess, time
 
 ALLOWED = os.environ["FURB_PROJECT"] + "/skills-allowed"
 
@@ -77,3 +77,22 @@ def text(path):
   code = load(os.path.join(os.path.dirname(path), name)) if name else ""
   allowed = not code or _sign(code) in load(ALLOWED)
   return (body.strip() + "\n\n" + load(path[:-3] + ".local.md")).strip(), code, allowed, wrong or (f"its code {name} is gone" if name and not code else "")
+
+KEPT = os.environ["FURB_HOME"] + "/kept.json"  # {the folder of a function that an agent kept: when it was called last}
+
+def _saves(rows):
+  with open(KEPT + ".new", "w") as file: json.dump(rows, file)
+  os.replace(KEPT + ".new", KEPT)
+
+def keeps(folder, code):
+  allow("", code)
+  _saves({**data(KEPT), folder: time.time()})
+
+def used(path):
+  rows = data(KEPT)
+  if its := [one for one in rows if path in one + "/" or one + "/" in path]: _saves({**rows, **dict.fromkeys(its, time.time())})
+
+def kept():
+  """Those that nobody called for 30 days, and the names of the kits among them all. One that git holds is the work of a person by now."""
+  rows = {one: at for one, at in data(KEPT).items() if os.path.isdir(one)}
+  return [[one for one, at in rows.items() if at < time.time() - 30 * 86400 and subprocess.run(["git", "-C", one, "ls-files", "--error-unmatch", "."], capture_output=True).returncode], [one.split("/")[-1] for one in rows if "/kits/" in one]]

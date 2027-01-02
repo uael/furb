@@ -6568,6 +6568,32 @@ unread Turn a task into a program
 send /skills
 press Let the agent write one
 see Write a skill in .agents/skills'''
+keeps = '''core window | A function that the agent wrote and called again in later replies is kept once the work rests, for this project or for all of his. He sees its name and where it lies, the next session calls it, and a press takes it back
+set kits.skills.rest 2
+model def twice(x):\n  "Two of it."\n  return x * 2\ndef thrice(x):\n  "Three of it."\n  return x * 3\nsay(f"it gives {twice(1)} and {thrice(1)}")
+model say(f"it gives {twice(11)} and {thrice(11)}")
+model say(f"it gives {twice(12)} and {thrice(12)}")
+model say(f"it gives {twice(13)} and {thrice(13)}")
+model await keep_function("twice", "Use when two of it are wanted.")\nawait keep_function("thrice", "Use when three of it are wanted.", everywhere=True)\nanswer(None, [*asks][0])
+open
+send Go
+see it gives 2 and 3
+send Go
+see it gives 22 and 33
+send Go
+see it gives 24 and 36
+send Go
+see it gives 26 and 39
+see/40 Kept twice() for this project
+see/40 Kept thrice() for all projects
+gone Looking at which
+begin two
+in two: run await skill("twice"); print("now", twice(21), thrice(21))
+log two 'now 42 63'
+window 1
+press undo
+see Dropped
+holds ls ../h/dropped | grep -x 'twice\|thrice''''
 first = '''core | At the first start his model and effort are those that he set in another program of this machine, as Codex
 try home login= && grep -v '^model' $TOML > new && mv new $TOML
 file ../u/.quill {"model": "quill-large/medium"}

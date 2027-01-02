@@ -70,7 +70,7 @@ It takes a few minutes and you get a kit, which is what furb calls an extension:
 
 What only one model should know goes into a file with its name next to your `AGENTS.md`, such as `AGENTS.opus.md` or `AGENTS.gpt.md`.
 
-If there's something you do every week, you can [turn it into a function](functions.md).
+If there's something you do every week, you can [turn it into a function](functions.md). When furb writes a function for itself and keeps calling it, it saves it for your next session, and you can undo that with a click.
 
 Ctrl+Y turns the input into a Python prompt in the same session, and back. Try `print(await bash("ls"))`.
 

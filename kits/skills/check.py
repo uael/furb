@@ -1,4 +1,5 @@
 """The laws of the kit skills, each with its planted fault"""
+import json
 from kit import prove
 
 def skill(name, about, text, more=""): return f"---\nname: {name}\ndescription: >\n  {about}\n  and more\n{more}---\n{text}\n"
@@ -115,7 +116,59 @@ def bound(w):
   past = w.past("first-here")
   assert ", far149," in past and "plug:* (2)" in past and len(past) < 12500 and "far149: Far Far" in w.go("print(await skills('far149'))")
 
+OWN = "LOW = 3\nasync def rows_of(path):\n  'The rows of a file, each with its number.'\n  return [*enumerate((await read(path)).lines, LOW)]\ndef once():\n  'One.'\n  return 1\ndef stays(): return 'here'\nprint(once())\nsay('a')"
+def uses(w):
+  w.put("a.txt", "one\n")
+  w.go(OWN)
+  for n in range(4): w.go(f"print({n}, await rows_of('a.txt'), stays())\nsay('{n}')")
+
+def keeps(w):
+  """A function that more than three replies called is asked about once, after a rest or at a cut, and not one that served once. Kept for the project it is a skill, which the next session finds and calls, with what it needs"""
+  uses(w)
+  assert "You built these" not in w.past()
+  got = w.go("+241")
+  assert "- rows_of(), 4: The rows of a file" in got and "- stays(), 4: no docstring" in got and "once()" not in got, got
+  w.go("await keep_function('rows_of', 'Use when rows are wanted with their numbers.')\nanswer(None, [*asks][0])")
+  w.step("done", w.last("ask"), None, None)  # as the daemon ends an ask that is answered
+  w.go("say('b')")
+  assert "You built these" not in w.go("+600") and "Kept rows_of() for this project" in w.past()
+  w.log.clear()
+  w.born()
+  w.go("@Go on")
+  assert "rows-of: Use when rows are wanted" in w.past("first") and "once" not in w.past("first")
+  w.go("await skill('rows-of')\nprint('now', await rows_of('a.txt'))")
+  assert "now [(3, 'one')]" in w.past() and not w.asked
+
+def spreads(w):
+  """One for all projects is a kit, which an agent reads from its start. What cannot stand alone is refused with the reason"""
+  uses(w)
+  for code, why in ("held_ = open\ndef rows_of(path):\n  'x'\n  return calls_\ncalls_ = [*map(str, range(900))]", "give it as an argument"), ("def rows_of(path): return 1", "has no docstring"): assert why in w.go(code + "\nawait keep_function('rows_of', 'Use when x.', everywhere=True)")
+  w.go(OWN + "\nawait keep_function('rows_of', 'Use when rows are wanted.', everywhere=True)")
+  w.go("+30")
+  kit = w.folder / "home/kits/rows-of"
+  assert "shown = true" in (kit / "kit.toml").read_text() and "LOW = 3" in (kit / "agent.py").read_text()
+
+def leaves(w):
+  """One that nobody called for 30 days leaves by itself and lies in dropped, unless git holds it. Each use counts anew"""
+  w.go(OWN + "\nawait keep_function('rows_of', 'Use when rows are wanted.')")
+  ledger, folder = w.folder / "home/kept.json", w.folder / ".agents/skills/rows-of"
+  old = lambda: ledger.write_text(json.dumps({str(folder): 1}))
+  def anew():
+    w.log.clear()
+    w.born()
+    return w.go("@Go on") + w.go("say('x')")
+  old()
+  w.go("await skill('rows-of')")
+  anew()
+  assert folder.exists()
+  old()
+  anew()
+  assert not folder.exists() and (w.folder / "home/dropped/rows-of/SKILL.md").exists() and "nobody called for 30 days" in w.past()
+
 prove("kits/skills", {
+  keeps: [("if n > 3 and", "if n > 0 and"), ("  me.placed += [name for name, *_ in got]\n", ""), ("      todo += {", "      {")],
+  spreads: [("if not (doc :=", "if 0 and not (doc :="), ("shown = true", "shown = false"), ("and len(repr(it)) < 2000", "")],
+  leaves: [("{**rows, **dict.fromkeys(its, time.time())}", "rows"), ("- 30 * 86400", "- 9e99")],
   finds: [("reverse=True", "reverse=False"), ('raise Refused(f"No skill', 'return (f"No skill')],
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],
   bound: [("if (room := room - len(row)) > 0", "if 1")],
