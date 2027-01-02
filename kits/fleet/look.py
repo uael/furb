@@ -1,6 +1,6 @@
 """fleet: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types
-from way import OFF, Door, Shut, asks, label, status, tailscale
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types, way
+from way import OFF, Door, Shut, label, status, tailscale
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")  # by its older name, which each way to a machine, each job and each container knows
 LABEL, HIS = "furb" + re.sub(r"\W+", ".", str(KEPT)), f"gui/{os.getuid()}"
@@ -163,7 +163,7 @@ def stands():
 WAYS = KEPT.parent / "ways"
 def fleet():
   """Each other computer of his, with its sessions and what it has free, or with why it says nothing."""
-  now = status() if kept("on") else {}
+  now = status() if kept("on") else {}; way.status = lambda: now  # each computer would ask Tailscale again
   if now.get("BackendState") != "Running":
     why = "Tailscale is not connected on this computer" if kept("on") else "out of reach while Fleet is off on this computer"
     return [{"machine": at.name, "id": one["id"], "known": True, "removed": False, "sessions": [], "why": why} for at in sorted((KEPT / "machines").glob("[!.]*")) if (one := kept(f"machines/{at.name}")).get("id") and (WAYS / at.name).exists()]
@@ -177,7 +177,7 @@ def tells(one):
   if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
   for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
     to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0], "id": one["ID"]}
-    door = Door(**to, patient=5)
+    door = Door(**to, patient=4)
     try: got = json.loads(door.asks(f"/now?port={kept('on')['port']}").read())
     except Shut as x:
       said["why"] = str(x)
