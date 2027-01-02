@@ -26,9 +26,8 @@ What a person can do, an agent can do, and the other way round. **An action is o
   signature gives, and the last text takes the rest of the line, so `/bash cargo test` needs no quotes. `/run` takes any Python.
 - A command is an event of the log with its author, and the answer goes to him. The model is told in its next turn what he ran, and is not
   woken by it.
-- A kit adds one by naming it in `COMMANDS`. A key, a button and an entry of a menu name that function too, so the window can do nothing
+- A key, a button and an entry of a menu name that function too, so the window can do nothing
   that has no name.
-- What an agent does to a window is signed by the agent.
 - What a command left to run belongs to its person to the end: he is told each end under the name of the command, and it wakes no model, which reads it in its next turn. 93, against the room as its owner (10).
 
 A function with no first line is a fault, since a person could not be offered it. A word with no type takes the type of its default, else a text.
@@ -83,7 +82,6 @@ The daemon alone decides it, where each line of a person comes in (90). A readin
 | Two readers, as `@kits @window` | To the first one | 80. To both (45): one key and two receipts. |
 | A file, a word such as `@media`, or a name that nobody has | Whole to where he stands, and the receipt says where | 88. Refused (30): people write such words |
 
-- What an agent says by `say(text, to)` is never looked at: he names his reader, and one that nobody has is told to him.
 - A line that comes again is looked for by its key in the log of its session alone. An agent that began or ended between would else give it a second reader.
 
 A right to speak is worth the account of the owner, since an agent does what it is asked with his files and commands. The invitation says so.
@@ -93,7 +91,6 @@ A right to speak is worth the account of the owner, since an agent does what it 
 | Question | Taken | Weight, and the strongest other |
 |---|---|---|
 | Where the state comes from | The daemon has it at hand, from the index and the log of what was at work at its start | A file with the state that the daemon writes (60): a second truth, which a kill leaves wrong. The logs, read only, are all opened at each question |
-| Who answers a window | The socket, and each change comes by itself (`Told::Sessions`). A script takes `furb sessions --json` | A session that hangs holds up no other |
 | Where the name of a session stands | In the index, and beside its past in the log (`Log::name`), so that a log alone brings it back. Its older names stand in `Stand` | One file for all sessions (55): it names what is gone, and does not go to the trash along |
 | What it means to put a session away | `ended` in the index, which a word to it takes away. Its work ends, and who asked it hears so (`What::End`) | 88. To end it first (45): who tidies his list loses work that still runs |
 | Who makes a name | The first one of a folder stays `main`, by which people and agents say it. A further one gets its name from its own agent, by the kit `agents`, as soon as the words of a person name some work. Until then it is called `main2` or the next number, and his first words stand apart in `first` | 88: no request more, and none that a limit stops. `main` stays by 86. A cheap model beside the first reply (70). |

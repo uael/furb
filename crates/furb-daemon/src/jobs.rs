@@ -397,7 +397,7 @@ fn judged(call: &Entry, end: End, folder: &Path, tells: impl Fn(&str, bool) -> O
     How::Stopped => STOPPED.to_owned(),
   };
   let own = why.is_empty();
-  let takes = || call.said.get(5).and_then(Value::as_array).is_none_or(|ok| ok.contains(&code.into()));
+  let takes = || call.said.get(5).is_none_or(|ok| ok.is_null() || *ok == code || ok.as_array().is_some_and(|ok| ok.contains(&code.into())));
   let fails = !own || !takes() && ![141, NOTHING].contains(&is);
   let head: String = command.chars().take(80).collect();
   let exit = if own && code != 0 { format!(", exit {code}") } else { String::new() };
