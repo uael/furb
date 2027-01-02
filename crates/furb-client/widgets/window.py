@@ -435,11 +435,11 @@ def arrives(shot, data="", sha="", why=""):
     head = base64.b64decode(data[:32])
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
     shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
-def forgets():
+def forgets(after=60):
   """Let go of what no page showed for a minute, in the terminal and here."""
   for n, at in [*painted.items()]:
     if not at: painted[n] = me.now
-    elif me.now - at > 60: del painted[n]; me.seq += 1; do("act", {"image": [n, 0, 0, "", ""]})
+    elif me.now - at > after: del painted[n]; me.seq += 1; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text colored as one, since a line within a long string says nothing of that
   made = [[]]

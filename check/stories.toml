@@ -4566,7 +4566,7 @@ terminal = '''client year | After months of rows what furb draws makes his termi
 $ echo iVBORw0KGgoAAAANSUhEUgAAAFAAAAA8CAAAAADUTGJQAAAAG0lEQVR42u3BAQ0AAADCoPdPbQ8HFAAAAAB8GhL8AAFOICKkAAAAAElFTkSuQmCC | base64 -d > shot.png
 model say("""![the door](shot.png)""")\nfor n in range(100): say(f"row {n}")
 kit soon/kit.toml default = true\n
-kit soon/window.py held_for.images = 2\n
+kit soon/window.py forgets.__defaults__ = 2,\n
 go 100x30 kitty(0.41.1)
 see the door
 raw a=T
