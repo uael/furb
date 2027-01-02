@@ -2702,7 +2702,7 @@ see is damaged where it holds
 hung = '''core | A project, a worktree or a kit on a disk that answers no more holds up nobody else, as furb runs or begins, and is named
 said Hello
 $ git init -q && $GIT.c commit -q --allow-empty -m a && mkdir -p ../h2/shop/.furb && git worktree add -q ../h2/tree; cd ../h2; for n in mine link its late; do mkdir $n; echo 'default = true' > $n/kit.toml; echo "def $n(): return 'it is on'" > $n/agent.py; touch -t 202601010000 $n; done; mv late ..; echo 'name = "other"' >> link/kit.toml; mkdir -p ../q/.furb; cd shop; furb begin shop; furb begin tree --in ../tree; furb begin q --in ../../q
-$ printf '[kits.mine]\nfrom = "../h2/mine"\n' >> ../h/furb.toml; ln -s $(realpath ../h2/link) ../h/kits/link; printf '[kits.its]\nfrom = "../h2/its"\n' > ../q/.furb/furb.toml; furb run q@q '$DOES $YES "project"})'
+$ ln -s $(realpath ..) ../h/up; printf '[kits.mine]\nfrom = "up/h2/mine"\n' >> ../h/furb.toml; ln -s $(realpath ../h2/link) ../h/kits/link; printf '[kits.its]\nfrom = "../h2/its"\n' > ../q/.furb/furb.toml; furb run q@q '$DOES $YES "project"})'
 $BOTH_ON
 $ for one in shop@shop tree; do (furb run $one "await bash('sleep 600')" $MUTE &); done; (cd ../h2/link; until [ -e $P/../back ]; $WAITS; echo "def link(): return 'it is back'" > agent.py) $MUTE & sleep 2; sleep 900 $MUTE & test $(uname) = Darwin || sudo -n sh -c 'exec 3<>/dev/fuse; mount -i -t fuse -o fd=3,rootmode=40000,user_id=0,group_id=0,allow_other none ../h2; while kill -0 $1 && ! [ -e ../free ]; $WAITS; exec 3>&-; umount -l ../h2' sh $! > ../hang 2>&1 &
 holds test $(uname) = Darwin || grep h2 /proc/mounts
@@ -2710,7 +2710,7 @@ $ for n in $(seq 9); do $WITHIN 60 furb run shop@shop "print($n)" $MUTE & done; 
 log/60 main 'heard: One'
 $ mv ../late ../h/kits
 holds furb run main 'print(late(), mine(), link())' | grep on.*on.*on
-holds (echo '{"key": "k", "do": "settings", "in": "main"}'; sleep 2) | furb link > ../said; test $(uname) = Darwin || (grep 'h2/tree does not answer' ../said && grep h2/mine:1 ../said)
+holds (echo '{"key": "k", "do": "settings", "in": "main"}'; sleep 2) | furb link > ../said; test $(uname) = Darwin || (grep 'h2/tree does not answer' ../said && grep up/h2/mine:1 ../said)
 kill daemon
 $ $WITHIN 9 furb say main Two
 log main 'heard: Two'

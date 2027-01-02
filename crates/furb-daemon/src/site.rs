@@ -651,7 +651,10 @@ impl Site {
   pub(crate) fn ends(&self) -> Result<()> { self.index().note(ASKED, "", &true.into()) }
 
   /// Which sessions were at work and wait for a person now, since nobody asked for the last end and he set it so.
-  pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)]) -> Result<BTreeSet<String>> {
+  pub(crate) fn still(&self, sessions: &[(Info, Stand, u32)], projects: &BTreeMap<String, PathBuf>) -> Result<BTreeSet<String>> {
+    // All at once, since each that is away costs its first question two seconds. Of a kit a start knows only what `far` chose.
+    let kits: Vec<_> = held(&self.marks).keys().cloned().collect();
+    drop(self.away(projects.values().chain(&kits).chain(sessions.iter().filter(|one| !one.0.ended).flat_map(|one| [&one.0.folder, &one.0.tree]))));
     let asked = !self.index().notes(ASKED)?.is_empty();
     self.index().note(ASKED, "", &Value::Null)?;
     let waits = !asked && self.counts(&Info::default()).joined.get("goes_on") == false;
@@ -836,11 +839,12 @@ impl Site {
     self.near(own.iter().flat_map(|(_, at)| inside(at)).filter_map(called).collect(), waits)
   }
 
-  /// Whether a kit lies where a disk can go away. Nobody asks for one in the home, in furb or in a copy, but `../it` leads out of these.
-  fn far(&self, at: &Path) -> bool { at.iter().any(|one| one == "..") || ![&self.home.0, &self.own, &self.used].iter().any(|one| at.starts_with(one)) || at.ancestors().take(2).any(Path::is_symlink) }
-
-  /// Each known kit that can go away.
-  pub(crate) fn afar(&self) -> Vec<PathBuf> { held(&self.marks).keys().filter(|one| self.far(one)).cloned().collect() }
+  /// Whether a kit lies where a disk can go away. Nobody asks for one in the home, in furb or in a copy, but `../it` or a link leads out of
+  /// these. It goes down from there, since a look at what lies below a link already waits for its disk.
+  fn far(&self, at: &Path) -> bool {
+    let near = [&self.home.0, &self.own, &self.used].into_iter().find_map(|one| Some((one.clone(), at.strip_prefix(one).ok()?)));
+    near.is_none_or(|(mut from, rest)| rest.iter().any(|one| { from.push(one); one == ".." || from.is_symlink() }))
+  }
 
   /// Where each kit is read: in its folder or, while that does not answer, in the copy that furb keeps of it.
   pub(crate) fn near(&self, all: Vec<(String, PathBuf)>, waits: &mut Waits) -> Vec<(String, PathBuf)> {
