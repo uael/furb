@@ -1,5 +1,5 @@
 title = "Skills"
-about = "Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it, and keeps the functions that it wrote and used again."
+about = "Finds the skills of your project, home folder and plugins. The agent turns one on when a task needs it, keeps the functions that it wrote and used again, and mends those that fell short."
 shown = true
 
 [settings.rest]

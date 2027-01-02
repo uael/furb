@@ -107,19 +107,36 @@ def keeps(slug, files, code, everywhere):
   _saves({**data(KEPT), folder: time.time()})
   return folder
 
-def drops(folder):
-  """Out of use. Nothing is lost: it lies in dropped."""
+def mends(folder, name, was, code, old, new):
+  """Where the form before lies, or none when somebody changed the file since the agent read it."""
+  _own(folder)
+  path, before, head_ = f"{folder}/{os.path.basename(name)}", _dropped(folder), folder + "/SKILL.md"
+  if load(path) != was: return ""
+  shutil.copytree(folder, before)
+  if os.path.exists(head_): _puts(head_, load(head_).replace(old, new))
+  _puts(path, code)
+  allow("", code)
+  shutil.copytree(folder, before + ".new")
+  _saves({**data(KEPT), folder: time.time()})
+  return os.path.basename(before)
+
+def drops(folder, before=""):
+  """Out of use, or as it was before a change, but for what somebody changed since. Nothing is lost: what goes lies in dropped."""
   _own(folder)
   gone = _dropped(folder)
-  shutil.move(folder, gone)
-  _saves({one: at for one, at in data(KEPT).items() if one != folder})
+  if before:
+    was = os.path.dirname(gone) + "/" + os.path.basename(before)
+    its = [one for one in os.listdir(was) if os.path.isfile(f"{was}/{one}") and load(f"{was}/{one}") != load(f"{was}.new/{one}")]
+    if any(load(f"{folder}/{one}") != load(f"{was}.new/{one}") for one in its): return ""
+    for one in its: _puts(f"{folder}/{one}", load(f"{was}/{one}"))
+  else: shutil.move(folder, gone); _saves({one: at for one, at in data(KEPT).items() if one != folder})
   return gone
 
 def used(path):
   rows = data(KEPT)
   if its := [one for one in rows if path in one + "/" or one + "/" in path]: _saves({**rows, **dict.fromkeys(its, time.time())})
 
-def kept():
-  """Those that nobody called for 30 days, and the names of the kits among them all. One that git holds is the work of a person by now."""
+def kept(cwd):
+  """Those that nobody called for 30 days, and the folder of each that this project can call. One that git holds is the work of a person by now."""
   rows = {one: at for one, at in data(KEPT).items() if os.path.isdir(one)}
-  return [[one for one, at in rows.items() if at < time.time() - 30 * 86400 and subprocess.run(["git", "-C", one, "ls-files", "--error-unmatch", "."], capture_output=True).returncode], [one.split("/")[-1] for one in rows if "/kits/" in one]]
+  return [[one for one, at in rows.items() if at < time.time() - 30 * 86400 and subprocess.run(["git", "-C", one, "ls-files", "--error-unmatch", "."], capture_output=True).returncode], [one for one in rows if one.split("/")[-2] == "kits" or (os.path.realpath(cwd) + "/").startswith(os.path.realpath(one.partition("/.agents/")[0]) + "/")]]

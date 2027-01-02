@@ -6769,6 +6769,29 @@ window 1
 press undo
 see Dropped
 holds ls ../h/dropped | grep '^\(twice\|thrice\)[.]''''
+betters = '''engine window | A function that furb kept and that failed in a later session is mended there once the work rests, with nobody asking, and only when a case shows it. The next session calls the better one. He sees what is better in a row, and a press takes that change back
+set kits.skills.rest 2
+begin later
+open 120x24
+begin two
+model def first_of(rows):\n  "The first of them."\n  return rows[0]\nawait keep_function("first_of", "Use when the first is enough.")\nsay("It gives one")
+in two: say Go
+log two 'began say.*It gives one'
+model await skill("first-of")\nprint(first_of([5]), first_of([]))
+model say("It broke on none")
+model def first_of(rows):\n  "The first of them, or None."\n  return rows[0] if rows else None\nawait mend_function("first_of", "It takes an empty list too", case="first_of([])")\nanswer(None, [*asks][0])
+window 1
+send Go
+see It broke on none
+see/40 Mended first_of(): It takes an empty list too
+begin three
+in three: run await skill("first-of"); print("now", first_of([]), first_of([7]))
+log three 'now None 7'
+window 1
+gone skills failed
+press undo
+see Took back first-of
+holds ! grep -r 'or None' .agents/skills/first-of'''
 first = '''core | At the first start his model and effort are those that he set in another program of this machine, as Codex
 try home login= && grep -v '^model' $TOML > new && mv new $TOML
 file ../u/.quill {"model": "quill-large/medium"}

@@ -165,9 +165,72 @@ def leaves(w):
   anew()
   assert not folder.exists() and [*(w.folder / "home/dropped").glob("rows-of.*/SKILL.md")] and "nobody called for 30 days" in w.past()
 
+def betters(w):
+  """A kept function that failed or was written anew in a later session is looked at once the work rests. The better one takes its place only when a case fails with the old one and runs with the new one, and the next session has it. What a person wrote beside it stays, and he can take the change back"""
+  def anew():
+    while w.replies(): w.go("say('b')")
+    w.log.clear()
+    w.born()
+    w.go("@Go on")
+    brings()
+  def brings():  # as the daemon does once a kit stands there
+    if wide: w.step("set", f"load('first-of', {(w.folder / file).read_text()!r}, settings={{'shown': True}})")
+  def loads(id, name): return brings(), ("on", None)
+  w.do_kit = lambda id, name: loads(id, name)[1]
+  BAD, GOOD = "def first_of(rows, at=0):\n  'The first of them.'\n  return rows[at]", "def first_of(rows, at=0, other=OTHER):\n  'The first of them, or other.'\n  return rows[at] if rows else other"
+  GOOD = "OTHER = 'none'\n" + GOOD
+  for wide, file in (False, ".agents/skills/first-of/first_of.py"), (True, "home/kits/first-of/agent.py"):
+    w.go(f"{BAD}\nawait keep_function('first_of', 'Use when one is enough.', everywhere={wide})")
+    brings()
+    w.go(f"await write((await read({str(w.folder / file)!r})).append('def his(): return 7'))")
+    ledger = w.folder / "home/kept.json"
+    rows = ledger.read_text()
+    if not wide: ledger.write_text("{}")  # another session keeps it while this one is at work
+    anew()
+    w.go("say('on')")
+    ledger.write_text(rows)
+    if not wide: w.go("await skill('first-of')")
+    assert "You kept these" not in w.go("print(first_of([5]))\nsay('x')") + w.go("+241")
+    w.go("first_of([])")
+    got = w.go("say('y')") + w.go("+241")
+    assert "- first_of(), failed in reply" in got, got
+    w.go("answer(None, [*asks][0])")
+    w.step("done", w.last("ask"), None, None)
+    assert "You kept these" not in w.go("say('left')") + w.go("+600") and "- first_of(), called by " in w.heap.furb.kits["skills"]["BEFORE"]()
+    w.go("first_of([])")
+    assert "- first_of(), failed in reply" in w.go("say('y')") + w.go("+241")
+    mend = "await mend_function('first_of', 'It takes none too', case=%r)"
+    for code, why in (mend % "first_of([])", "Bind first_of anew"), (BAD + "\n" + mend % "first_of([])", "fails in this case"), (GOOD + "\n" + mend % "first_of([5])", "runs this case too"), *[(GOOD.replace("(rows, at=0, ", form) + "\n" + mend % "first_of([], 0)", "could not call") for form in ("(at=0, rows=(), ", "(rows, at, ", "(rows, *, at=0, ", "(rows, at=0, *, more, ")]: assert why in w.go(code), why
+    kept_ = (w.folder / file).read_text()
+    (w.folder / file).write_text(kept_ + "# his\n")
+    assert "another one by now" in w.go(f"{GOOD}\n{mend % 'first_of([])'}")
+    (w.folder / file).write_text(kept_)
+    w.go(f"{GOOD}\n{mend % "assert first_of([]) == 'none'"}\nanswer(None, [*asks][0])")
+    brings()
+    w.step("done", w.last("ask"), None, None)
+    assert "Mended first_of(): It takes none too" in w.past() and "You kept these" not in w.go("say('z')") + w.go("+600")
+    text = (w.folder / file).read_text()
+    assert "def his()" in text and text.count("def first_of") == 1 and "OTHER = 'none'" in text, text
+    anew()
+    if not wide: assert "first_of(rows, at=0, other='none')`: The first of them, or other." in w.go("await skill('first-of')")
+    assert "now none 5" in w.go("print('now', first_of([]), first_of([5]))")
+    before = max(one.name for one in (w.folder / "home/dropped").glob("first-of.*") if one.suffix != ".new")
+    now_, back = (w.folder / file).read_text(), f"await unmend_function({str((w.folder / file).parent)!r}, {before!r})"
+    (w.folder / file).write_text(now_ + "# late\n")
+    assert "was changed again" in w.go(back) and (w.folder / file).read_text()[-5:] == "late\n"
+    (w.folder / file).write_text(now_)
+    (w.folder / file).with_name("more.txt").write_text("his")
+    w.go(back)
+    assert (w.folder / file).with_name("more.txt").read_text() == "his" and "Took back first-of" in w.past()
+    brings()
+    assert "IndexError" in w.go("first_of([])") and "def his()" in (w.folder / file).read_text()
+    w.go(f"await drop_function({str((w.folder / file).parent)!r})")
+    w.go("+30")
+
 prove("kits/skills", {
-  keeps: [("if n > 3 and", "if n > 0 and"), ("  me.placed += [name for name, *_ in got]\n", ""), ("      todo += {", "      {")],
+  keeps: [("if n > 3 and", "if n > 0 and"), ("me.placed += [name for name, *_ in got] + ", "me.placed += "), ("      todo += its", "      its")],
   spreads: [("if not (doc :=", "if 0 and not (doc :="), ("shown = true", "shown = false"), ("and len(repr(it)) < 2000", "")],
+  betters: [("if new or cut and n", "if new"), ("if new or cut", "if cut"), ("if not good and not why", "if 0"), ("if good and why", "if 0"), ("if load(path) != was: return", "if 0: return"), ("any(must and not was_", "any(0 and not was_"), ("for name in its(one)}", "for name in its(one) * 0}"), ("anew or _saw != {*kits}", "anew or _saw is None"), ("for one in its): return", "for one in []): return"), ("[one[:2] for one in has]", "0 * has"), (" + [key for new, _ in lacks.values() for key in new]", ""), ("  me.placed += _signs(folder)\n", ""), ("if one and one[1] in parts: rows", "if 0: rows"), ("for one in its: _puts", "for one in []: _puts"), ("load(head_).replace(old, new)", "load(head_)")],
   leaves: [("{**rows, **dict.fromkeys(its, time.time())}", "rows"), ("- 30 * 86400", "- 9e99")],
   finds: [("reverse=True", "reverse=False"), ('raise Refused(f"No skill', 'return (f"No skill')],
   notes: [(' + load(path[:-3] + ".local.md")', ""), ('if path.endswith(".local.md"): continue', "pass")],

@@ -1235,7 +1235,7 @@ class Act:
   @property
   def place(self): return max(self.fault["row"] if self.fault else self.spoke or self.last, self.row, *[b.last for b in self.acts if b.kind != "furb"])
 class Said:
-  sort, about, to, ask, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet, late, lost = "talk", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False, False, False  # why: what cut it. late: its program says it behind work. writes: its agent still writes it. quiet: and says it to nobody yet
+  sort, about, to, ask, of, by, sign, more, on, why, left, cause, names, plain, own, writes, quiet, late, lost = "talk", "", "", "", "", "", "notice", "", "", "", 0, 0, (), False, False, False, False, False, False  # of: the ask that it is or answers. why: what cut it. late: its program says it behind work. writes: its agent still writes it. quiet: and says it to nobody yet
   def __init__(self, talk, row, at, who, text, **more):
     self.talk, self.key, self.row, self.at, self.who, self.text = talk, str(row), row, at, who, text
     vars(self).update(more)
@@ -1270,7 +1270,7 @@ class Talk:
     if s := sent.get(r.get("key")): s.row = row
     if did == "said":
       if is_name(r["who"]): self.half = None
-      if not self.inside(r["who"]): self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r["about"], to=r.get("to") or self.itself(r["who"]), ask=r["ask"], left=r["left"])
+      if not self.inside(r["who"]): self.adds(row, at, self.name if self.itself(r["who"]) else r["who"], said_in(r), about=r["about"], to=r.get("to") or self.itself(r["who"]), ask=r["ask"], of=r["who"], left=r["left"])
       if s and s.line["do"] == "say": answered(r["key"], None)
     elif did == "call": self.calls(r)
     elif did == "cut": self.adds(row, at, "", "Started fresh with /clear" if r["clear"] else "Compacted the context", sort="cut", sign="anew" if r["clear"] else "next", more=r["text"], left=r["left"])
@@ -1303,7 +1303,7 @@ class Talk:
     if kind in ("say", "answer"):
       if self.inside(w[0]): return
       to, about = (w[0], str(w[1]).rstrip("/")) if kind == "say" else (self.itself(w[0]) or w[0].rpartition(".")[0].removeprefix("@") and w[0].rpartition(".")[0], "")
-      return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, by=by, left=r["left"]))
+      return self.says(Said(self, row, at, self.name, said_in(r), own=True, to=to, about=about, of=w[0], by=by, left=r["left"]))
     if kind in ("pause", "resume") and w: self.holds.setdefault(w[0], {})[row] = at, kind == "pause"
     if kind in CONTROLS:  # one act of his is one row, whatever it ends
       had = self.latest(kind, lambda s: s.cause == r["cause"])

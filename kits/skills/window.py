@@ -31,16 +31,16 @@ def skills(words_=""):
 @draws("talk")
 def _(below, s):
   """The question which functions it keeps shows while the agent looks, and then what it kept stands alone."""
-  if s.to != "itself": return below()
-  rows_ = sorted((one for one in s.talk.log if getattr(one, "sort", "") == "talk" and one.to == "itself"), key=lambda one: one.row)
-  asked_ = next((one for one in rows_[::-1] if not one.own and one.row <= s.row), s)
-  if asked_.text[:30] != "You built these for yourself, ": return below()
-  return None if any(one.own and one.row > asked_.row for one in rows_) else column("", text(*shine("Looking at which of its functions to keep"), left=2, inset=2, cut=True))
+  a = s.to == "itself" and s.talk.acts.get(s.of)
+  if not a or not a.words[2].startswith(("You built these for yourself, ", "You kept these functions ")): return below()
+  return None if s.own or a.end else column("", text(*shine("Looking at which of its functions to keep or to mend"), left=2, inset=2, cut=True))
 @draws("told")
 def _(below, s):
   """What an agent kept by itself, with the way back until it is dropped."""
   if s.who != "skills": return below()
-  s.sign, folder = "done", s.text.partition(": ")[2]
-  gone = s.text[:5] != "Kept " or any(getattr(one, "sort", "") == "told" and one.text.startswith(f"Dropped {folder.split('/')[-1]}") for one in s.talk.log)
-  return show("note", s) if gone else column(show("note", s), text((" undo ", "accent", f"unkeep {folder}"), left=4))
+  if s.text[:5] in ("Mende", "Took ") and not s.of: s.text, _, s.of = s.text.rpartition("\n")  # where its form before lies
+  s.sign, kept, folder = "done", s.text[:5] == "Kept ", re.split(": |\n", s.text)[-1]
+  gone = not (kept or s.of) or any(getattr(one, "sort", "") == "told" and one.row > s.row and (one.text.startswith(f"Dropped {folder.split('/')[-1]}") or not kept and one.text[:5] == "Took " and one.of == s.of) for one in s.talk.log)
+  return show("note", s) if gone else column(show("note", s), text((" undo ", "accent", f"unkeep {folder}" if kept else f"unmend {folder} < {s.of}"), left=4))
 press("unkeep", tip="it goes out of use, and lies in the folder dropped of furb", acts=True)(lambda folder: run("await drop_function({folder})", folder=folder, says="Drop that function"))
+press("unmend", tip="it is again as it was before this change", acts=True)(lambda both: run("await unmend_function({folder}, {before})", folder=(at := both.split(" < "))[0], before=at[1], says="Take that change back"))
