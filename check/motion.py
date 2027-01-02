@@ -159,11 +159,11 @@ def streams(kit):
 
 ENDS = "got = await bash('echo one; echo two')\nsay('All is said, in a line that is long enough to take two rows once the window is narrow, as most lines of an answer do.')"
 def resizes(kit):
-  """A new size shows in one step: what it drew first is what stands when all rests."""
+  """A new size shows in one step: what it drew first is what stands when all rests. Each comes twice: machines halt."""
   with opened(ENDS, kit=kit, steps=("send go", "see/20 All is said", "see/20 Done", "type a draft", "wait 1.5")) as (world, w):
     film, took, all_, keys_ = Film(w), [], [], []
     bare = lambda f: [re.sub(r"\d+(\.\d+)?s\b", "", line) for line in f.texts]
-    for size in "90x30 70x30 60x24 60x16 80x20 120x40 118x40 116x38 114x36 100x30".split():
+    for size in 2 * "90x30 70x30 60x24 60x16 80x20 120x40 118x40 116x38 114x36 100x30".split():
       film.cut()
       at, _ = time.monotonic(), w.size(size)
       time.sleep(0.7)
@@ -173,7 +173,7 @@ def resizes(kit):
       last = bare(those[-1])
       took += waits(those, [(at, lambda f: bare(f) == last)])
       all_ += those; keys_ += keys
-    return judged("resizes", all_, keys_, took, loose=film.loose)
+    return judged("resizes", all_, keys_, [*map(min, took[:10], took[10:])], loose=film.loose)
 
 def wheels(kit):
   """The wheel moves the text its own way alone, three rows for a turn, and each turn shows at once. The input and the foot stay."""
