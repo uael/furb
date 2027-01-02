@@ -1,9 +1,9 @@
 ---
 name: role-product
-description: what furb should do, who does what next, the list that holds it, how large furb may get, and the texts that people and agents read
+description: what furb should do, who does what next, the list that holds it, how large furb may get, and the texts that agents read
 disable-model-invocation: true
 metadata:
-  owns: AGENTS.md README.md CONTRIBUTING.md LICENSE KITS-EXCEPTION .claude/ .agents/ docs/ check/bounds.py check/given.toml check/hooks/
+  owns: AGENTS.md CONTRIBUTING.md LICENSE KITS-EXCEPTION .claude/ .agents/ docs/ check/bounds.py check/given.toml check/hooks/
   skills: stories
 ---
 # product
@@ -12,7 +12,6 @@ metadata:
 
 | Before | Load |
 |---|---|
-| what furb says of itself | `positioning-furb` |
 | a text that a model reads | `model-text` |
 | you name why something is red, or repair it | `testing`, `repair` |
 | you tell a person how the work stands | `where-it-stands` |
@@ -24,9 +23,9 @@ metadata:
 
 - The list of `tasks()` as a whole, with its weights and the code behind it. `open_tasks` says what is yours to do. What earns too little leaves it by `drop_task()`, with its reason.
 - The heads of `check/stories.toml` as a whole: each wish is a story in the area of one owner, no two say the same, and none is missing.
-- What people and agents read about furb, and how a lesson finds its place. Somebody who knows nothing gets it done from the texts alone, and no page names what is not there: `python3 -B docs/check.py`.
+- What agents read about furb, and how a lesson finds its place. Somebody who knows nothing gets it done from the texts alone, and no page names what is not there: `python3 -B docs/check.py`.
 - How large furb may get: `check/bounds.py` counts it, and `check/given.toml` says what each part was given.
-- When a release is worth it for people. You write `docs/release.md` and ask the person for his yes, and `dx` makes it.
+- When a release is worth it for people. `designer` writes `docs/release.md`, you ask the person for his yes, and `dx` makes it.
 
 ## Not yours
 

@@ -10,6 +10,8 @@ The words of each page are its writer's. What comes first, and what may be claim
 
 **It answers with a program.** The model has no tools for reading, editing or running commands: it writes Python, which runs while it is still being written. Right under it stands why that helps: a step that must happen is a line that runs, and you keep it as a function that the agent calls.
 
+One of the main arguments beside it: furb makes its own tools, keeps the useful ones and improves them.
+
 `README.md` and the first page say what it is, "a coding agent" and never one for the terminal, which is only its first face before the apps, and that the Claude or ChatGPT subscription which one has works, with its disclaimer where one connects it. What one gains leads the first page: a way of working that he asked for once holds for his next job too, shown by one real session, and never by a second run of the same job.
 
 Before an idea leads any page, read what each rival can do in its own documentation of that day.
@@ -27,7 +29,7 @@ Before an idea leads any page, read what each rival can do in its own documentat
 - That Claude Code cannot change itself, needs a restart for it, or has no procedures in code: it has mods and dynamic workflows.
 - "First", "only", "fewest", "unique". Say a fact that the reader can check.
 - A saving beside a rival without the one at the same limit.
-- That a skill as a function is followed more often, until a run shows it. That you need not trust the model: it can leave a check out, and only a function that it calls holds one.
+- Until a real run shows it: that a skill as a function is followed more often, that a kept one saved work or is improved unasked. That you need not trust the model: it can leave a check out, and only a function that it calls holds one.
 - A day for an app.
 - That several plans of ChatGPT or Claude in a row get round a limit: the terms for apps that sign in to ChatGPT forbid to encourage "rotating accounts, or otherwise bypassing usage limits" ([source](https://openai.com/policies/sign-in-with-chatgpt-terms), 3.1). Say: when your plan is at its limit, a key or another provider goes on with the same request.
 

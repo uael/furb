@@ -5,7 +5,7 @@ description: Use when a person says what a product should do or how it feels, be
 
 # What people can do, from start to end
 
-**Five things are yours**: the product as a person meets it, the stories, the pages about it, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
+**Four things are yours**: the product as a person meets it, the stories, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
 
 ## Take in what he says, at once
 
