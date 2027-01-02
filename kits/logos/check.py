@@ -1,12 +1,8 @@
-"""What the kit logos holds, with its planted fault. By PYTHONPATH=check uv run --with pyte."""
+"""What the kit logos holds with no window: its play is first-minutes.logo."""
 import pathlib, struct, tempfile, zlib
-import look, play
+import look
 
 HERE = pathlib.Path(__file__).resolve().parent
-CIRCLE = "import struct, sys, zlib; c = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)); " \
-  "rows = b''.join(bytes(1) + b''.join(bytes((230, 80, 60, 255)) if (x - 32) ** 2 + (y - 32) ** 2 < 900 else bytes(4) for x in range(64)) for y in range(64)); " \
-  "open(sys.argv[1], 'wb').write(bytes((137, 80, 78, 71, 13, 10, 26, 10)) + c(b'IHDR', struct.pack('>IIBBBBB', 64, 64, 8, 6, 0, 0, 0)) + c(b'IDAT', zlib.compress(rows)) + c(b'IEND', b''))"
-
 def papers():
   """A logo of one dark ink takes a light one on dark paper, and stands as it is on light paper."""
   with tempfile.TemporaryDirectory() as at:
@@ -25,17 +21,6 @@ def services():
     assert made, name
   assert look.logo("codex", [10, 20]) == look.logo("openai", [10, 20]) and look.logo("local", [10, 20]) is None
 
-WINDOW = {
-  "logo": (f"""logos window 9 | A project with a logo shows it before its name in a terminal that draws images, and any other has a mark in a color of its own
-file ../circle {CIRCLE}
-$ mkdir -p ../shop && python3 -c "$(cat ../circle)" ../shop/logo.png && cd ../shop && furb begin prices
-open 150x40 kitty(0.41.1)
-see What should we work on
-key ctrl+b
-see shop
-raw a=T""", ("if not made: return below()", "return below()"))}
-
 if __name__ == "__main__":
   papers()
   services()
-  play.prove(str(HERE), WINDOW)

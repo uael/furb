@@ -4172,13 +4172,13 @@ see a draft
 # The folder goes before the kits, and both have room to the last column
 size 58x40
 see model.py beside ▾
-gone 12 kits ▾
+gone 13 kits ▾
 key ctrl+u
 press beside?
 see Start in
 key esc
 size 59x40
-see model.py beside ▾ 12 kits ▾'''
+see model.py beside ▾ 13 kits ▾'''
 machine = '''client window | Once he has a second machine he picks it before his first words, as the folder and the model. His draft and his model go along, the folders offered are those of that machine, and his words begin the session there. With one machine nothing of it stands
 $ $LINKED; mkdir -p ../away/app ../away/other ../u/app
 open 70x30
@@ -4221,6 +4221,14 @@ $ chmod +x ../u/bin/mine; for at in v k crates/furb-daemon; do mkdir -p ../$at/b
 see so []
 run print(await bash("mine"))
 see my own tool'''
+logo = '''logos window 9 | A project with a logo shows it before its name in a terminal that draws images, and any other has a mark in a color of its own
+file ../circle import struct, sys, zlib; c = lambda k, d: struct.pack('>I', len(d)) + k + d + struct.pack('>I', zlib.crc32(k + d)); rows = b''.join(bytes(1) + b''.join(bytes((230, 80, 60, 255)) if (x - 32) ** 2 + (y - 32) ** 2 < 900 else bytes(4) for x in range(64)) for y in range(64)); open(sys.argv[1], 'wb').write(bytes((137, 80, 78, 71, 13, 10, 26, 10)) + c(b'IHDR', struct.pack('>IIBBBBB', 64, 64, 8, 6, 0, 0, 0)) + c(b'IDAT', zlib.compress(rows)) + c(b'IEND', b''))
+$ mkdir -p ../shop && python3 -c "$(cat ../circle)" ../shop/logo.png && cd ../shop && furb begin prices
+open 150x40 kitty(0.41.1)
+see What should we work on
+key ctrl+b
+see shop
+raw a=T'''
 
 [more-than-words]
 images = '''kits window 2 | With nothing installed he pastes, drops or names an image: it shows above his words, also once they are sent, a press opens it, and the model sees it behind them
