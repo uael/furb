@@ -26,7 +26,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since. Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text, and is committed with the effects of its step, so no statement runs twice after a restart.
 
-The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92): 54 of 188 replies of GPT-6.2 Sol ended in a stray line, and lost the last statement. What is left stands there as a comment, since people saw it, as behind a stop or a cut. Once a reply is whole, its turn never changes: its provider holds it in the cache.
+The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92). What is left stands there as a comment, since people saw it, as behind a stop or a cut. Once a reply is whole, its turn never changes: its provider holds it in the cache.
 
 ## How an agent begins
 
@@ -40,7 +40,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 **One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit.
 
-`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88): a quarter of all cuts come so, and the old one beside the new (60) was 14,000 tokens in one session. What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. To write it all into the cache again cost $14 in an hour. The kit decides when, and asks the model what to keep.
+`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88): a quarter of all cuts come so, and the old one beside the new (60) was 14,000 tokens in one session. What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
 
 ## Other ways that were weighed
 
@@ -54,4 +54,3 @@ A session keeps the engine that wrote its log until its next compact.
 ## What proved false
 
 - **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has none either asks further up (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there.
-- **A turn with nothing new is a reply for nothing.** But 328 of 527 did work on what another turn had brought.

@@ -238,7 +238,9 @@ def pack():
   head, *parts = (base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK
 
-def part(k): return base64.b64decode(_furb.library(f" part {k}"))  # lent for this step: a memory never shrinks
+LEFT = {}  # by an older furb, which lends none
+
+def part(k): return base64.b64decode(LEFT.get(k) or _furb.library(f" part {k}"))  # lent for this step: a memory never shrinks
 
 def unpack(state, rows):
   share()
@@ -249,8 +251,9 @@ def unpack(state, rows):
   assert magic == importlib.util.MAGIC_NUMBER, "its defs are of another Python"
   for k, v in zip(PLACES[-4:], crossed): vars(furb)[k].update(v)
   less = {"calls": one for one in LOST}
-  for k in [*rows][1:]:
+  for k, row in [*rows.items()][1:]:
     LOST.clear()
+    if isinstance(row[1], str): LEFT[k], row[1] = row[1], len(row[1])
     f.__init__(part(k))
     (vars(furb.me) if k[:3] == "me." else names)[k.removeprefix("me.")] = all.load()
     if LOST: less[k] = LOST[0]
