@@ -178,7 +178,10 @@ class Disk(Year):
       if kind == "reply": self.heap.furb.transcript[words[1]:] = words[2]
     for id in [id for id in self.open if re.search(r"\d+", id)[0] not in stand["open"]]: del self.open[id]
     for id, (kind, *words) in [*self.open.items()]:
-      if kind == "look" and id in self.open: self.step("done", id, getattr(self.looks[words[0]], words[1])(*words[2]), None)
+      if kind != "look" or id not in self.open: continue
+      try: said = getattr(self.looks[words[0]], words[1])(*words[2]), None
+      except OSError as why: said = None, f"{type(why).__name__}: {why}"  # no daemon is at its socket here, and a real one says a fault so too
+      self.step("done", id, *said)
   def lives(self, days):
     self.step("say", "@ada", "Hello")
     super().lives(days)
