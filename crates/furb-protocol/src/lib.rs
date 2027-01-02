@@ -163,7 +163,7 @@ pub enum What {
   },
   /// Ends the session: what runs in it stops, and it leaves the list of those that are open. A word to it opens it again.
   End {
-    /// The programs above the one that says it, the nearest first. The command line alone names them.
+    /// The command line that says it, with its folder and the programs above it, the nearest first.
     #[serde(default)]
     through: String,
   },

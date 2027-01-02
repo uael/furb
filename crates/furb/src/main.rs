@@ -267,7 +267,7 @@ fn does(furb: Furb) -> Result<()> {
     Command::Run { name, code } => print!("{}", Link::new()?.asks(&name, run(&words(&code)?))?.as_str().unwrap_or_default()),
     Command::Pause(those) => Link::new()?.each(those, &run("pause()"))?,
     Command::Resume(those) => Link::new()?.each(those, &run("if '' in held: resume()"))?,
-    Command::End(those) => Link::new()?.each(those, &What::End { through: above() })?,
+    Command::End(those) => Link::new()?.each(those, &What::End { through: format!("`furb end` in {}, through {}", env::current_dir().unwrap_or_default().display(), above()) })?,
     Command::Sessions { folder, all, json } => {
       let got = Link::new()?.asks("", What::Sessions { folder: folder.as_deref().map(whole).transpose()?, ended: all })?;
       if json {

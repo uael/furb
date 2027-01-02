@@ -1605,10 +1605,10 @@ impl Core {
       What::End { through } => {
         let id = own()?;
         let Some(one) = self.sessions.get_mut(&id) else { return Ok(()) };
-        let how = match line.from {
-          Some(from) if !through.is_empty() && near != one.info.by => format!(": `furb end` in {}, through {through}", from.display()),
-          None if itself && near != one.info.by => ": an agent".to_owned(),
-          _ => String::new(),
+        let how = match &*through {
+          _ if near == one.info.by || through.is_empty() && !itself => String::new(),
+          "" => ": an agent".to_owned(),
+          through => format!(": {through}"),
         };
         (one.info.ended, one.info.his) = (true, his || near.is_empty() || one.info.his);
         self.acts.push(Act::Put(one.info.clone(), None));
