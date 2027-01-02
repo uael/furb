@@ -20,14 +20,12 @@ The log holds a key with the name of the person, since two people can use the sa
 
 ## One action, two doors
 
-What a person can do, an agent can do, and the other way round. **An action is one Python function, and a command is another way to call it** (92): `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help.
+**An action is one Python function, and a command is another way to call it** (92): `update()` and `/update` are the same code. Its signature gives the arguments, and `COMMANDS` of its kit the name and the help.
 
 - `/stop reply12` calls `stop("reply12")`, and `/fork reader model=opus` calls `fork("reader", model="opus")`. A word takes the type that the
   signature gives, and the last text takes the rest of the line, so `/bash cargo test` needs no quotes. `/run` takes any Python.
 - A command is an event of the log with its author, and the answer goes to him. The model is told in its next turn what he ran, and is not
   woken by it.
-- A key, a button and an entry of a menu name that function too, so the window can do nothing
-  that has no name.
 - What a command left to run belongs to its person to the end: he is told each end under the name of the command, and it wakes no model, which reads it in its next turn. 93, against the room as its owner (10).
 
 A function with no first line is a fault, since a person could not be offered it. A word with no type takes the type of its default, else a text.

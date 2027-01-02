@@ -115,7 +115,6 @@ A class is made with nothing in it and filled then, so no `__init_subclass__` an
 
 The place of its row in the log of its agent (90). So two calls of one agent can never share a name. Outside its log a
 call is named with its agent, as the key of a word to another agent is.
-Refused: a counter in the sandbox (70).
 
 A call that makes an agent stays open until the creation of that agent stands in its log, and the creation is the first event that the agent hears.
 A kill between the two says the call again at the next start, and its key finds the file that was made. So one call makes one agent.
