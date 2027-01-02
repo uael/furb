@@ -254,9 +254,9 @@ pre.w.reeled { --cell: calc(100cqw / var(--columns)); font-family: Mono, Dots, m
 .halt[aria-pressed=true]::before { width: 0; height: 0; border-color: transparent; border-width: 8px 0 8px 13px; border-left-color: var(--ink); margin-left: 3px }
 .film figcaption { margin-top: 16px; color: var(--dim) } .film figcaption a { color: var(--ink) }
 @media (max-width: 700px) { /* each step shows the columns in which it happens, at a size that one can read */
-  .film { margin-top: 28px } .film .window { padding: 10px }
-  pre.w.reeled { --cell: calc(100cqw / var(--of)); height: 400px }
-  @media (scripting: none) { pre.w.reeled { height: auto } }
+  .film { margin-top: 28px; max-width: 460px } .film .window { padding: 10px }
+  pre.w.reeled { --cell: calc(100cqw / var(--of)); --high: calc(32 * round(100cqw / 50 / .6 * 1.32, 1px)); height: calc(var(--high) + 8px); clip-path: inset(0 0 calc(4px + mod(var(--high), round(1.32em, 1px))) 0) }  /* the 32 rows of 50 columns that each run has there, and a nearer step ends with a whole row */
+  @media (scripting: none) { pre.w.reeled { height: auto; clip-path: none } }
   .reeled > div { transform: translateX(calc(var(--from) * var(--cell) * -1)); width: max-content }
   .reel { position: relative; min-height: 70px; align-items: start } .step { min-width: 0; height: 30px; font-size: 17px } .step span { display: none }
   .step[aria-current] { flex: 2.5 } .step[aria-current] span { display: block; position: absolute; left: 0; top: 16px; width: calc(100% - 64px) }
