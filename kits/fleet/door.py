@@ -8,7 +8,7 @@ import notices, shares
 from look import AGENT, KEPT, handed, kept, may, needs, opens, place, points, puts
 from way import Shut, asks, status, tailscale
 
-ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
+ON, MOST, windows, links, lock, starting = kept("on"), 1 << 18, {}, {}, threading.Lock(), threading.RLock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
 PARTS = [at.name for at in HERE.glob("*.py") if at.stem in {*sys.modules, "door"}]
 site = types.SimpleNamespace(id="", owner="", login="", url="", why="", near=0, over=False, apart={})
@@ -68,6 +68,10 @@ class Near(http.server.BaseHTTPRequestHandler):
       one.adds(json.dumps({"opens": body.decode()}).encode() + b"\n" if one.page else b"\x1b]7791;%s\7" % body)
     self.send_response(204 if one else 410)
     self.end_headers()
+
+def begins(*a, of=subprocess.Popen.__init__, **k):
+  with starting: of(*a, **k)
+subprocess.Popen.__init__ = begins
 
 class Server(http.server.ThreadingHTTPServer):
   server_bind = socketserver.TCPServer.server_bind  # no DNS, since 20 s of silence end a door
@@ -298,7 +302,8 @@ if __name__ == "__main__" and ON:
   for one in [*windows.values()]: one.ends()
   (KEPT / "open").unlink(missing_ok=True)
   notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
-  for one in [*filter(lambda one: isinstance(one, subprocess.Popen), gc.get_objects())]: one.kill(); one.wait()  # or the next door keeps them dead
+  starting.acquire()  # for good, or the next door keeps dead what a thread begins now
+  for one in [*filter(lambda one: isinstance(one, subprocess.Popen) and hasattr(one, "pid"), gc.get_objects())]: one.kill(); one.wait()
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points())

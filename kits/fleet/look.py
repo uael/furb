@@ -1,5 +1,5 @@
 """fleet: turns the way in on and off, and says who comes by it. door.py is that way."""
-import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types, way
+import collections, concurrent.futures, http.client, itertools, json, os, pathlib, plistlib, re, shlex, ssl, subprocess, sys, tempfile, threading, time, types
 from way import OFF, Door, Shut, label, status, tailscale
 
 KEPT = pathlib.Path(os.environ["FURB_HOME"], "remote")  # by its older name, which each way to a machine, each job and each container knows
@@ -163,13 +163,13 @@ def stands():
 WAYS = KEPT.parent / "ways"
 def fleet():
   """Each other computer of his, with its sessions and what it has free, or with why it says nothing."""
-  now = status() if kept("on") else {}; way.status = lambda: now  # each computer would ask Tailscale again
+  now = status() if kept("on") else {}
   if now.get("BackendState") != "Running":
     why = "Tailscale is not connected on this computer" if kept("on") else "out of reach while Fleet is off on this computer"
     return [{"machine": at.name, "id": one["id"], "known": True, "removed": False, "sessions": [], "why": why} for at in sorted((KEPT / "machines").glob("[!.]*")) if (one := kept(f"machines/{at.name}")).get("id") and (WAYS / at.name).exists()]
   those = [one for one in (now.get("Peer") or {}).values() if one["UserID"] == now["Self"]["UserID"] and one["OS"] in ("macOS", "linux") and not one.get("Tags")]
-  with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those), key=lambda one: one["machine"])
-def tells(one):
+  with concurrent.futures.ThreadPoolExecutor(16) as many: return sorted(many.map(tells, those, itertools.repeat(now)), key=lambda one: one["machine"])
+def tells(one, now):
   name, url, file = label(one), "https://" + one["DNSName"].rstrip("."), f"machines/{label(one)}"
   had = kept(file)
   said = {"machine": name, "id": one["ID"], "known": bool(had), "removed": bool(kept(f"devices/{one['ID']}").get("removed")), "sessions": [], "why": ""}
@@ -177,7 +177,7 @@ def tells(one):
   if not one["Online"]: return {**said, "why": "asleep", **({"seen": (KEPT / file).stat().st_mtime} if had else {})}
   for port in dict.fromkeys((int(had.get("url", "").rpartition(":")[2] or kept("on")["port"]), kept("on")["port"], 7791)):
     to = {"url": f"{url}:{port}", "at": one["TailscaleIPs"][0], "id": one["ID"]}
-    door = Door(**to, patient=4)
+    door = Door(**to, patient=4, now=now)
     try: got = json.loads(door.asks(f"/now?port={kept('on')['port']}").read())
     except Shut as x:
       said["why"] = str(x)

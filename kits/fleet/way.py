@@ -14,25 +14,22 @@ def asks(it, *of): return json.loads(subprocess.run([tailscale(), it, "--json", 
 def status():
   try: return asks("status")
   except (OSError, ValueError, subprocess.SubprocessError): return {}
-def line(at, port, patient):
-  """Where Tailscale has no network card, as in a container, its own program alone reaches another machine."""
-  if status().get("TUN", True):
-    own = socket.create_connection((at, port), patient)
-    own.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-  else:
-    own, its = socket.socketpair()
-    own.settimeout(patient)
-    with its: subprocess.Popen([tailscale(), "nc", at, str(port)], stdin=its, stdout=its, stderr=-3)
-  return own
 def label(one): return one["DNSName"].partition(".")[0]
 
 class Door:
   """By its number in the network, so it is found also where no name is, and sure by the certificate of its name."""
-  def __init__(self, url, at="", patient=15, **_):
+  def __init__(self, url, at="", patient=15, now=None, **_):
     to, own = urllib.parse.urlsplit(url), "/etc/ssl/cert.pem"  # a Python of its own maker finds no list of the system by itself
     def opens():
       way = http.client.HTTPSConnection(to.netloc)
-      way.auto_open, way.sock = 0, ssl.create_default_context(cafile=own if os.path.exists(own) else None).wrap_socket(line(at or to.hostname, to.port, patient), server_hostname=to.hostname)
+      if (now or status()).get("TUN", True):
+        sock = socket.create_connection((at or to.hostname, to.port), patient)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+      else:
+        sock, its = socket.socketpair()
+        sock.settimeout(patient)
+        with its: subprocess.Popen([tailscale(), "nc", at or to.hostname, str(to.port)], stdin=its, stdout=its, stderr=-3)
+      way.auto_open, way.sock = 0, ssl.create_default_context(cafile=own if os.path.exists(own) else None).wrap_socket(sock, server_hostname=to.hostname)
       return way
     self.opens, self.line = opens, None
   def asks(self, path, body=None):

@@ -875,7 +875,7 @@ def settings(w):
 @law("every=every, to=lives_here())", "every=every)", "window.py")
 @law("  over.set()", "  os._exit(0)", "way.py")
 @law("Shut(OFF) if", "x if", "way.py")
-@law('status().get("TUN", True)', "1", "way.py")
+@law('(now or status()).get("TUN", True)', "1", "way.py")
 @law('if got.get("TUN", True) else "127.0.0.1"', 'if 1 else ""', "door.py")
 @law("may(one.device) or one.terminate()", "0", "door.py")
 @law("self.says(502)", "self.says(404)", "door.py")
@@ -925,6 +925,7 @@ def fleet(w):
     if "nshy" in (got := runs("look.lets('nshy', 'shy', False); print(look.stands()['devices'])")).stdout or got.returncode: raise Red(f"a computer that he removed stands among his phones: {got}")
     if "too much to do" not in (got := runs("""look.Door = lambda **_: type('', (), {'line': 1, 'asks': lambda *_: (_ for _ in ()).throw(TimeoutError())})(); print(look.fleet())""")).stdout: raise Red(f"a firewall is blamed for a machine at work: {got}")
     door.send_signal(signal.SIGSTOP)
+    on = (home / "remote/on").read_text()
     w.steps("send /fleet", "see/20 Your computers", "type mini", "see/60 does not answer")
     network("false")
     w.step("see/60 asleep since")
@@ -933,6 +934,8 @@ def fleet(w):
     if b"Fleet is off there" not in (got := asks()).stdout: raise Red(got)
   network()
   w.step("see/60 Fleet is off there")
+  door.wait(30)  # its end takes `on` away
+  (home / "remote/on").write_text(on)
   (own := w.at / "tailscale.new").write_text("#!/bin/sh\necho '{\"BackendState\": \"Stopped\"}'\n"); own.chmod(0o755); own.replace(w.at / "tailscale")
   w.until(lambda: "Tailscale is not connected" in sees().get("why", ""), 60, sees)  # and no word of ssh
 

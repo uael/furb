@@ -125,7 +125,7 @@ def own(url):
   said = re.search(rb"<meta[^>]*charset=[\"']?([\w-]+)", body[:4096])
   try: text = body.decode(charset or (said[1].decode() if said else "utf-8"), "replace")
   except LookupError: text = body.decode("utf-8", "replace")
-  if kind == "text/markdown": text = re.sub(r"((`+)[^`]*\2)|(?<=\]\()[^)\s]+", lambda m: m[1] or urllib.parse.urljoin(url, m[0]), text)
+  if kind == "text/markdown": text = re.sub(r"(?s)((`+|~~~+).*?\2)|(?:(?<=\]\()|(?<=\]\(<))[^)\s<>]+", lambda m: m[1] or urllib.parse.urljoin(url, m[0]), text)
   if "html" not in kind and (kind or not text.lstrip().startswith("<")): return url, text, ""
   made = Markdown(url)
   made.feed(text)
