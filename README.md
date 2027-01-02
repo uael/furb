@@ -6,9 +6,7 @@
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-furb is a coding agent, and you can use it like the one you have now: open it in a project, describe a bug, look at the diff. The difference shows when you like the way it did something and want it done that way every time. You tell it so, and furb writes a Python function for it, in which the loop, the test run and the point where it gives up are actual code. When the next bug comes along, it calls that function.
-
-It can do that because the model doesn't have a list of tools to choose from. Whatever it does, whether that's reading a file or starting the tests, is a short Python program that furb runs, and inside such a program asking a model is just another function call. So a program can run your tests, have the model look at the output, and carry on with whatever comes back. furb's own window is written in Python as well. If you'd like to see your open pull requests next to the chat, ask for them, and furb adds them while the window is open.
+Use it like the coding agent you have now. When you like how it fixed a bug, ask for a function, and it fixes the next one the same way.
 
 <picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="A person asks furb for Snake above the message box and plays it while furb works. Five agents fix five bugs at the same time, and they go on while the terminal is closed. In a second session furb writes the function tdd for fixing bugs, and after /clear calls it on the next bug without being told. Then the context is opened and read, and a pull request whose check failed is repaired and merged."></picture>
 
@@ -42,7 +40,30 @@ You can also leave the installation to the agent that you use now:
 Install furb: https://uael.github.io/furb/setup.md
 ```
 
+## Models and accounts
+
+| You have | Connect it with |
+|---|---|
+| Claude Pro or Max | `/login claude`, after reading [this](#claude) |
+| ChatGPT | `/login codex` |
+| An API key | `/login anthropic`, `/login openai` or [another service](docs/start.md#connect-a-model) |
+| OpenRouter | `/login openrouter` |
+| Ollama, LM Studio, llama.cpp | No sign-in needed. F2 lists their models, including those on your other machines. Little tested so far |
+
+You can connect several of these and choose a model for each session.
+
+### Claude
+
+Your Claude subscription works through a kit called [furb-claude-cli](https://github.com/uael/furb-claude-cli), which runs the official `claude` program on your computer, unmodified and signed in as you.
+
+> [!IMPORTANT]
+> Anthropic hasn't approved furb, and it isn't clear whether [its terms](https://code.claude.com/docs/en/legal-and-compliance) allow this, so it could restrict your account. If you'd rather not risk that, use an API key with `/login anthropic`.
+
+Anthropic says that third-party apps [draw from the limits of your plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). To see exactly what the kit starts and sends, read [its own page](https://github.com/uael/furb-claude-cli).
+
 ## How a bug fix turns into a function
+
+In furb the model doesn't pick from a list of tools. It answers with a short Python program, whether it reads a file or runs your tests, and inside such a program asking a model is just another function call. That's why a way of working can become a function here.
 
 [humanize](https://github.com/python-humanize/humanize) is a Python library that turns numbers and dates into text, and it had a rounding bug:
 
@@ -180,27 +201,6 @@ Install furb in there with the command from above, then run `. ~/.profile` and `
 Outside of a container you can install [Guard](https://github.com/uael/furb-guard) with `/install guard`, so that furb asks you before commands like `git push` or `sudo`. Esc twice stops everything, but files that have been changed by then stay changed until you take them back with git or `/rewind`.
 
 There's no telemetry. Your model provider does see everything that a program prints, though, and when a long session gets shortened it can also receive the values of variables that are still in memory, as long as they're under 300 characters. So don't leave secrets where furb can read them.
-
-## Models and accounts
-
-| You have | Connect it with |
-|---|---|
-| Claude Pro or Max | `/login claude`, after reading [this](#claude) |
-| ChatGPT | `/login codex` |
-| An API key | `/login anthropic`, `/login openai` or [another service](docs/start.md#connect-a-model) |
-| OpenRouter | `/login openrouter` |
-| Ollama, LM Studio, llama.cpp | No sign-in needed. F2 lists their models, including those on your other machines. Little tested so far |
-
-You can connect several of these and choose a model for each session.
-
-### Claude
-
-Your Claude subscription works through a kit called [furb-claude-cli](https://github.com/uael/furb-claude-cli), which runs the official `claude` program on your computer, unmodified and signed in as you.
-
-> [!IMPORTANT]
-> Anthropic hasn't approved furb, and it isn't clear whether [its terms](https://code.claude.com/docs/en/legal-and-compliance) allow this, so it could restrict your account. If you'd rather not risk that, use an API key with `/login anthropic`.
-
-Anthropic says that third-party apps [draw from the limits of your plan](https://support.claude.com/en/articles/15036540-use-the-claude-agent-sdk-with-your-claude-plan). To see exactly what the kit starts and sends, read [its own page](https://github.com/uael/furb-claude-cli).
 
 ## Coming from another agent
 
