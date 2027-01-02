@@ -180,7 +180,7 @@ class Disk(Year):
     for id, (kind, *words) in [*self.open.items()]:
       if kind != "look" or id not in self.open: continue
       try: said = getattr(self.looks[words[0]], words[1])(*words[2]), None
-      except OSError as why: said = None, f"{type(why).__name__}: {why}"  # no daemon is at its socket here, and a real one says a fault so too
+      except (OSError, SystemExit) as why: said = None, f"{type(why).__name__}: {why}"  # no daemon is at its socket here, a look may refuse, and a real daemon says a fault so too
       self.step("done", id, *said)
   def lives(self, days):
     self.step("say", "@ada", "Hello")
