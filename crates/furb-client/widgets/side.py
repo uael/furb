@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", under=0, late=set(), goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it was turned last. late: the cards that still have to fold, and goes: when. turned: when he pressed a card.
+aside = types.SimpleNamespace(first=0, seen="", late=set(), goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it was turned last. late: the cards that still have to fold, and goes: when. turned: when he pressed a card.
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
@@ -143,40 +143,41 @@ def counted(those, wide=999):
   him = f"ask{'s' * (asks_ == 1)}"
   return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
     ("late", told_(late_, "waiting", "dim")), ("held", told_(held_, "paused", "warn")), ("asks", told_(asks_, f"{him} you", "warn"))).values(), [])  # each count before the word that says whom
-draws("session", "fleet", "model")(lambda below, *x: [])  # kits put theirs into these lists
+draws("session", "fleet", "model", "card")(lambda below, *x: [])  # kits put theirs into these lists, and what they know of a folder into a row of its card. first: no card above it is of its project
 
 
 draws("logo")(lambda below, top: None)  # a kit gives the logo of a folder or a service here, in two columns
 def mark_of(top): return [show("logo", top) or ("▪ ", "faint"), " "]
 def says_of(s):
   return doing(s) or (short(unmarked(s["said"]["text"])) if unread(s) and not busy(s) else "")
-draws("card")(lambda below, s, open_, first: [])  # kits put what they know of a folder into a row of its card. first: no card above it is of its project
+def by_kits(room, those, *first):
+  """What has room in a row, with what kits say last, whose long names lose their end."""
+  return sum(in_room(room, *first, *[(n, fitting(*p, least=8, by=cut_off)) for n, p in enumerate(pieces(those))]).values(), [])
 def session_row(s, wide, names):
   """How it stands, its name, what it does and how long. Under the pointer its last sign opens what he can do with it."""
   here, id, ago_ = is_here(s), s["id"], aged(s)
   pin, says = [(" ", ""), icon("rises", "faint")] if id in pinned() else [], "" if here else says_of(s)  # the talk says that
   name, look_ = told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   room_ = wide - 8 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
-  more_ = in_room(room_ - first, ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)), *[(n, fitting(*p, least=8, by=cut_off)) for n, p in enumerate(pieces(show("session", s)))])  # a rest of three letters says nothing, and a narrow list has the whole hour
+  more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))  # a narrow list has the whole hour
   lit_ = busy(s) and begun(s) is s
-  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*[p for part in more_.values() for p in part], right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
+  return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
 def card_of(key_, those, wide):
   """A folder in two rows: who needs him there, else how many work, then its branch, its place, its machine and what changed since the last commit."""
   s = those[0]
-  own, git = key_ == spot_of(s), s.get("git") or {}
+  own, git = key_ == spot_of(s), s.get("git") or any(map(is_here, those)) and changed_here() or {}
   title, at = project_name(s) if own else key_, s.get("at", "") if own else ""
   him, place_ = next(filter(needs, those), None), stands_in(s) if git.get("branch") else homed(where(s))
   on_, room_ = him and ("warn", f"goes {him['id']}"), wide - 8 - min(12, measured(title))
   says = fitting(called(him).removesuffix(f"@{at}"), *on_, least=5, most=max(5, room_ - 1), pre="  ", post=(f" {'asks' if asks_now(him) else 'stuck'}", *on_)) if him else counted(those, room_) or [("  ", ""), (aged(max(those, key=lambda s: s.get("last", 0))), "faint")]
   top_ = in_room(wide - 6, ("says", says), ("title", fitting(title, "bold" if any(map(is_here, those)) else "")))
   sees, card = f"sees changes {s['id']}", f"project {key_}"
-  lines_ = [(f"  +{git['added']}" * bool(git["added"]), "good", sees), (f"  −{git['gone']}" * bool(git["gone"]), "bad", sees)] if git.get("added") or git.get("gone") else [(f"  {many(files_, 'file')}", "dim", sees)] if (files_ := git.get("files") or len(not git and any(map(is_here, those)) and show("altered") or ())) else []
+  lines_ = [(*p, sees) for p in changed_counts(git) or ([(f"  {many(git['files'], 'file')}", "dim")] if git.get("files") else [])]
   foot = in_room(wide - 3, ("lines", lines_), ("branch", fitting(git.get("branch", ""), "dim", sees, pre=[(icon("branch")[0], "dim", sees)], post="  ")), ("at", fitting(at, "number", f"machine {at}", post="  ")), ("place", fitting("" if place_ == title else place_, "faint", least=8, by=tailed))) if own else {"place": [(many(len(those), "agent"), "faint")]}
-  first = next(had[0] for k, had in places().items() if k == spot_of(had[0]) and had[0]["project"] == s["project"]) is s if own else False
+  first = own and s is next(had[0] for k, had in places().items() if k == spot_of(had[0]) and had[0]["project"] == s["project"])
   kits_, name_ = show("card", s, key_ in are_open(), first) if own else [], next((sign(s) for of in (needs, unread, busy) for s in those if of(s)), ("  ", ""))
-  kits_ = [p for p, end in zip(kits_, itertools.accumulate(measured(p[0]) for p in kits_)) if end - measured(p[0]) + measured(p[0].rstrip()) <= wide - 3]  # half a word says nothing
   return [text(*top_["title"], lead=[own and show("logo", where(s)) or name_, " "], right=[*top_["says"], ("  ", ""), (icon("open" if key_ in are_open() else "folded")[0].strip(), "dim")], cut=True, on=card),
-    text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*kits_, lead="   ", cut=True, on=card)] * bool(kits_)]
+    text(*[p for part in ("branch", "at", "place") for p in foot.get(part, ())], lead="   ", right=foot.get("lines"), cut=True, on=card), *[text(*by_kits(wide - 3, kits_), lead="   ", cut=True, on=card)] * bool(kits_)]
 def are_open():
   """The card that he opened, and those above it that this closed: they fold once his pointer left the side, so what he pressed stays below it."""
   if aside.late and aside.goes and not before(aside.goes): aside.late = set()
@@ -190,7 +191,7 @@ def turns_card(key_):
   """Open the card of a folder, which closes the one that was open, or close it, in each window of his."""
   if me.now - aside.turned < STOOD: return  # the second press of a double click
   was, order_, late = me.notes.get("card", ""), [*places()], key_ in aside.late
-  above = {*order_[:nth(order_, key_)]}
+  above = {*order_[:nth(order_, key_)]} if not me.parts else set()  # an app tells no pointer
   aside.late, aside.goes, aside.shows, aside.turned = {was, *aside.late} & above, 0, key_, me.now
   if late: return
   note("card", key_ * (key_ != was)); one("Beside").at = f"project {key_}"
@@ -202,28 +203,24 @@ def few(those):
   if any(map(late, those)): again(1)
   works_ = [s for s in those if busy(s) or late(s)][:most]
   return [s for s in those if needs(s) or s in works_ or is_here(s)]
-def rest_row(those, of, open_):
-  """One row for all others, which opens them below it, so that it stays under the pointer."""
-  limits = ["limit" in s.get("why", "") for s in those if busy(s)]
-  full, works_ = limits.count(True), limits.count(False)
-  return text((f"{len(those)} more", "dim"), *[(", ", "faint"), (f"{full} at a limit", "warn")] * bool(full), (f", {works_} working" * bool(works_), "faint"), icon(" open" if open_ else " folded"), lead="   ", cut=True, on=f"agents {of}")
 def list_at(): return f"near {view.id}" if breadth() else one("Beside").at  # where he is in the list
 def list_rows(wide):
   """The rows of the list as (row, its session, or those that a closed card holds at its head), those of each folder on a card of its own. Half a row of it stands above and below."""
-  opened, made, at, out = marks_of("opened"), [], list_at(), int(not breadth())  # over the page the sheet has the margin
+  made, at, out = [], list_at(), int(not breadth())  # over the page the sheet has the margin
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
-    is_open, card = key_ in are_open(), f"project {key_}"
+    open_, card = key_ in are_open(), f"project {key_}"
     ground = "fill" if any(map(is_here, those)) else "quiet"
     of = lambda on: "mark" if on.removeprefix("tell ") == at else ground
     cell = lambda x, s=None: (box(x, edge="none" if out else "level", pad=2, fill=of(on := x[1].get("on", "")), on=on), s)
-    half = lambda top: (rim(top, wide + 2 + 2 * out, of(on := card * (top or not is_open)), left=1 - out, on=on), None)
-    rows = [cell(x, None if n else () if is_open else (*those,)) for n, x in enumerate(card_of(key_, those, wide))]
-    if is_open:
+    half = lambda top: (rim(top, wide + 2 + 2 * out, of(on := card * (top or not open_)), left=1 - out, on=on), None)
+    rows = [cell(x, None if n else () if open_ else (*those,)) for n, x in enumerate(card_of(key_, those, wide))]
+    if open_:
       kept_ = few(helps := [s for s in those if begun(s) is not s])
       left = [s for s in helps if s not in kept_]
-      rows += [cell(text("")), *(cell(session_row(s, wide, names), s) for s in those if s not in left)]
-      if left: rows += [cell(rest_row(left, key_, key_ in opened)), *(cell(session_row(s, wide, names), s) for s in left if key_ in opened)]
+      row_ = lambda s: cell(session_row(s, wide, names), s)
+      rows += [cell(text("")), *(row_(s) for s in those if s not in left)]
+      if left: rows += [cell(text((f"{len(left)} more", "dim"), *counted(left, wide - 14), icon(" open" if is_open(name := f"agents {key_}") else " folded"), lead="   ", cut=True, on=f"drawer {name}")), *map(row_, left * is_open(name))]
       if key_ == spot_of(those[0]): rows.append(cell(text(("+  ", "accent aside"), ("New agent", "dim"), cut=True, on=f"begins {key_}")))
     made.append([half(True), *rows, half(False)])
   return made
@@ -234,23 +231,18 @@ def _(below, wide, high=0):
   parts, at_ = list_rows(wide), list_at()
   head = text(("Sessions", "bold"), *counted(alive(), wide - 18), right=[("  ", ""), ("+ New", "accent", "orders /new")], cut=True, on="view sessions")
   rows = [x for part in parts for x in part]
-  if len(rows) <= high: aside.first = aside.under = 0; aside.seen = at_; return column(head, *[node for node, _ in rows])
+  if len(rows) <= high: aside.first = 0; aside.seen = at_; return column(head, *[node for node, _ in rows])
   high -= 1
   if aside.seen != at_ and (own := [n for n, (x, _) in enumerate(rows) if x[1].get("on", "").removeprefix("tell ") == at_]): aside.seen, aside.first = at_, max(own[-1] - high + 2, min(aside.first, max(0, own[0] - 1)))
   if aside.shows in (all_ := [*places()]):  # what it opens is in sight with its head
     at = nth([x and x[1].get("on") for x, _ in rows], f"project {aside.shows}", 0)
     aside.first, aside.shows = max(aside.first, min(at, at + len(parts[all_.index(aside.shows)]) - high)), ""
   aside.first = max(0, min(aside.first, len(rows) - high))
-  seen_, out_ = rows[aside.first:aside.first + high], [s for _, of in [*rows[:aside.first], *rows[aside.first + high:]] if of for s in ([of] if isinstance(of, dict) else of) if asks_now(s)]
-  aside.under, more_ = len(rows) - aside.first - high, lambda some: sum(s is not None for _, s in some) or ""  # a card cut in two has its name in sight
-  end = text(icon("more" if aside.under else "less"), (f"{more_(rows[aside.first + high:] or rows[:aside.first])} more".strip(), "faint"), *([(f"  {len(out_)} ask{'s' * (len(out_) == 1)} you", "warn", f"near {out_[0]['id']}")] if out_ else []), left=2, on="tell side")
-  return column(head, *[node for node, _ in seen_], end)
+  over_, under = rows[:aside.first], rows[aside.first + high:]
+  out_ = [s for _, of in over_ + under if of for s in ([of] if isinstance(of, dict) else of) if asks_now(s)]
+  end = text(icon("more" if under else "less"), (f"{sum(s is not None for _, s in under or over_) or ''} more".strip(), "faint"), *([(f"  {len(out_)} ask{'s' * (len(out_) == 1)} you", "warn", f"near {out_[0]['id']}")] if out_ else []), left=2, on="tell side")  # a card cut in two has its name in sight
+  return column(head, *[node for node, _ in rows[aside.first:aside.first + high]], end)
 press("project", tip=lambda key_: f"{homed(key_)}   click to {'close' if key_ in are_open() else 'open'} it")(turns_card)
-@press("agents", tip=lambda id: "click to show fewer" if id in marks_of("opened") else "click to show each agent")
-def turns(id):
-  had = marks_of("opened")
-  note("opened", [each for each in had if each != id] + [id] * (id not in had))
-  opens(f"side {id}", (lambda: turns(id)) if id not in had else None)
 @press("sees", tip=lambda rest: f"click to see the {rest.split()[0]} there")
 def _(rest):
   """A page, as `sees tasks ID`, of the agent in view, or of the newest one on the card of that session."""
@@ -290,17 +282,23 @@ def wrote_here():
     more, less = files_.get(file_of(a), (0, 0))
     files_[file_of(a)] = more + (a.lines or 0), less + (a.gone or 0)
   return files_
+def changed_here():
+  """What the session in view changed, in the form of the git of a folder, for one that has none."""
+  files_ = show("altered") or {}
+  return files_ and {"files": len(files_), "added": sum(more for more, _ in files_.values()), "gone": sum(less for _, less in files_.values())}
+def changed_counts(of): return [(f"  {sign_}{of[way]}", look_) for way, sign_, look_ in (("added", "+", "good"), ("gone", "−", "bad")) if of.get(way)]
+def changed_rows(wide):
+  for path, (more, less) in (show("altered") or {}).items():
+    all_ = changed_counts({"added": more, "gone": less})
+    yield text(*named(tailed(untemp(inside(path)), wide - 4 - measured(all_))), right=[(said_, "dim") for said_, _ in all_], cut=True, on=f"changed {path}")
 @draws("work")
 def _(below, wide):
   """What changed as one row in an app, which leads to all of it. Its arrow shows each file. A kit says by `change` what stands in place of its title, what behind its arrow and what above the files."""
   if not me.parts: return None  # a card says it
-  files_ = show("altered") or {}
-  counts = lambda more, less: [("  ", ""), (f"+{more}" if more else "", "good"), (f" −{less}" if less else "", "bad")]
-  all_ = counts(*map(sum, zip(*files_.values()))) if files_ else []
+  sums = changed_here(); all_ = changed_counts(sums)
   title, told, rows = show("change", wide - measured(all_)) or ("Changed", [], [])
-  if not files_ and not told: return None
-  rows = rows + [text(*named(tailed(untemp(inside(path)), wide - 4 - measured(counts(*lines_)))), right=[(said_, "dim") for said_, _ in counts(*lines_)], cut=True, on=f"changed {path}") for path, lines_ in files_.items()]
-  return drawer("work", title, rows, *told or [(f"  {many(len(files_), 'file')}", "dim")], all_, on="changes", down=True)
+  if not sums and not told: return None
+  return drawer("work", title, [*rows, *changed_rows(wide)], *told or [(f"  {many(sums['files'], 'file')}", "dim")], all_, on="changes", down=True)
 def opens_changed(path):
   """Open a file at the first line that its newest write changed. A long text comes whole for that."""
   b = next((a for a in reversed(written_()) if file_of(a) == path), None)
@@ -320,10 +318,10 @@ def changes(file=""):
   show_view("Changes")
 press("changes", tip="click to see what changed")(changes)
 class Changes(Page):
-  """What stands there until a kit shows what changed: which one does, and the press that brings it."""
+  """What stands there until a kit shows what changed: which one does, the press that brings it, and each file that the work wrote."""
   beside, tools, comes, why = True, ("enter",), False, ""
   def offer(self): return show("brings", "changes") or ["No kit shows here what changed. ", "/kits"]
-  def body(self): return [column(text(self.offer()[0]), "", text(*shine("Installing it") if self.comes else [(self.why, "warn")]), left=2)]
+  def body(self): return [column(text(self.offer()[0]), "", text(*shine("Installing it") if self.comes else [(self.why, "warn")]), *["", *changed_rows(within())][:bool(show("altered")) * 999], left=2)]
   def keys(self): return [("enter", "try again" if self.why else "install it" if self.offer()[1][:9] == "/install " else f"go to {self.offer()[1]}", self.gets)] * (not self.comes) + super().keys()
   def gets(self):
     line = self.offer()[1]

@@ -939,7 +939,7 @@ gone no reply
 log two -F 'say("a''''
 
 [work-in-sight]
-changed = '''client window | The card of a folder says how many files changed there and leads to what changed, and the row of that work shows each of many
+changed = '''client window | The card of a folder says how many lines changed there and leads to what changed, and the row of that work shows each of many
 model for n in range(8): await write(f"part-{n}.md", "one" + chr(10) + "two" + chr(10))\nsay("all are written")
 go 150x40
 see all are written
@@ -9091,7 +9091,8 @@ see to scout
 type half a word
 do {"do": "remove", "in": "scout"}
 window 1
-see Removed it takes no more messages
+see it takes no more messages
+gone Loading the session
 see half a word
 key enter
 see scout was removed enter again sends this to a new session

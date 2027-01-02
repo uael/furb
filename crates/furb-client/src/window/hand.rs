@@ -166,8 +166,8 @@ impl Hand {
     if new {
       (self.redraw, self.later) = (true, None);
     }
-    if now() < self.moves && self.later.is_none() && self.rests != over && !name.is_empty() && self.at.is_some() {
-      self.later = Some((json!(["rest", name]), now() + REST));
+    if now() < self.moves && self.later.is_none() && self.rests != over && !name.is_empty() && let Some((x, y)) = self.at {
+      self.later = Some((json!(["rest", name, x, y]), now() + REST));
     }
     if self.rests != 0 && self.rests != over {
       self.rests = 0;

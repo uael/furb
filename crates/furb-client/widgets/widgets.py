@@ -156,12 +156,10 @@ def opening(over_, told_, floats):
     list_ = show("list")  # over what stands below the input, with its keys still on the screen
     at = max(0, min(at, room_(list_)))
     begun_ = at <= high  # no letter of his ends the greeting, only what has no other place
-    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", before_clear() or text(("Work continues after you close this window.", "faint"), *[(" /fleet", "dim", "orders /fleet"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "fleet") in doors), lead="  ")])
+    page_ = column(*[] if begun_ else said_, *over_, typed_, list_, *airy * (not list_ or room_(list_) > at), *foot_, *[] if begun_ or over_ or list_ else [show("offers"), "", text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint")) if hides() else text(("Work continues after you close this window.", "faint"), *[(" /fleet", "dim", "orders /fleet"), (" opens it on your phone", "faint")] * (me.width > 70 and ("command", "fleet") in doors), lead="  ")])
     side = (wide - me.width) // 2
   finally: me.width = wide
   return column(topped(), column(*[""] * (at if begun_ else at - high)), box(page_, edge="none", left=side, inset=side), column(grow=True, yields=True), *floats)
-def before_clear():
-  if hides(): return text(("See what was here before", "dim", "back"), *[("   go back with ", "faint"), ("/rewind", "dim", "orders /rewind")] * (("command", "rewind") in doors), lead=icon("back", "faint"))
 @draws("welcome")
 def welcome(below):
   name, each, at = model_now()[0], known_now(), homed(rooted())
@@ -179,7 +177,7 @@ def top(below):
   off = homed(stands_off()).removeprefix(f"{folder}/{last}/")
   first, name = is_first(), name_here()
   why = show("newer") or []
-  if is_gone() or view.id and not view.talk.come and not halts(): why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
+  if is_gone() or view.id and not (view.talk.come or halts() or is_removed()): why = [*shine("loading the session" if me.linked else "gone" if me.why else "starting", "warn"), (f" {seconds(me.now - (me.since or me.began))}", "dim")]
   alone_ = not breadth() and (not why or me.width >= 80)  # with no side beside the talk
   those, filled_ = near(rooted()) if alone_ else [], alone_ and not first and show("filled") or []
   back = [(*icon("back"), "back")] * bool(view.was or hides()) + [(*icon("next"), "ahead")] * bool(view.ahead)
@@ -265,7 +263,8 @@ def room(below):
   (rows, keys), t = rows_now(), view.talk
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
-  if not rows and halts() or fresh() and not (rows and (me.parts or halts() or questions())): return middle() if halts() else column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2), inset=side_), middle(), grow=True)
+  if not rows and (halts() or is_removed()): return middle()
+  if fresh() and not (rows and (me.parts or halts() or questions())): return column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2), inset=side_), middle(), grow=True)
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
   still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame

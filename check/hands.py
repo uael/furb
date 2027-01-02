@@ -379,7 +379,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1).show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'needs(s) or '), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, 'aside.late = set()\n', 'pass\n'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'))
+@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'needs(s) or '), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, ' if not me.parts else set()', ''), (Side, 'aside.late = set()\n', 'pass\n'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'), (Side, '(*p, least=8', '(*p, least=99'))
 def each_place(hand):
   """Each folder and each worktree is a card, closed it says who asks there. One is open at a time, and what closes above it waits until his pointer left the side. What opens low comes whole into sight. The second press of a double click does nothing."""
   h = hand(); room, side = "project /home/ada/room", "project /home/ada/side"; h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -392,7 +392,9 @@ def each_place(hand):
   inside(side).clicks(side).rest(); assert open_() == [] and not h.notes["card"]; h.clicks(room).rest().clicks(side).rest().clicks(room).rest(); assert open_() == ["wing"]  # one that waits to fold folds by a press
   h.stands("far", name="far@mini", at="mini", folder=(long_ := "/home/ada/" + "long" * 30)).knows(1).clicks(f"project mini{long_}").rest(); assert h.page.count("mini") == 1 and re.search(r"\n +mini  ….*\n.*\n +far  ", h.page), h.page
   h.stands("lonely", name="lonely@mini", at="mini", does="halted", why="No model", folder=long_).knows(1).sees("lonely stuck"); assert not re.search("lonely@mini(?! can)", h.page)
-  h = hand(high=30); [h.stands(f"p{n}", folder=f"/p/f{n}", project=f"p{n}", born=n) for n in range(20)]; h.knows(1).wheels("down", "tell side", 99).sees("f5  ", "↑ 15 more").clicks("project /p/f0").rest().sees("f0  now  ▾", "p0  ", "New agent", "↑ 16 more", no=["f5  "]).rest().clicks("project /p/f1").key("esc"); assert h.notes["card"] != "/p/f1"  # also at once behind the press
+  h = hand(**APP); h.stands("wing", tree="/home/ada/side").knows(1).clicks(room).rest().clicks(side).rest(2); assert [one["shut"] for one in h.parts()["side"]].count(False) == 1  # an app tells no pointer
+  h = hand(wide=130).brings(git='@draws("card")\ndef _(below, *x): return [("✕ Builds for macOS on each push.", "bad")]').rest().sees("✕ Builds for macOS")
+  h = hand(high=30); [h.stands(f"p{n}", folder=f"/p/f{n}", project=f"p{n}", born=n) for n in range(20)]; h.knows(1).wheels("down", "tell side", 99).sees("f5  ", "↑ 15 more").clicks("project /p/f0").rest().sees("f0  now  ▾", "p0  ", "New agent", "↑ 16 more", no=["f5  "]).rest().clicks("project /p/f1").key("esc"); assert h.notes["card"] != "/p/f1"
 
 @law((Side, '.get("on", "").removeprefix("tell ")))]', '.get("on", "")))]'), (Side, 'next((f"project {key_}" for key_, in_it in places().items() if any(map(is_here, in_it))), those[0])', 'those[0]'), (Side, 'aside.goes, aside.turned = me.now, 0  #', 'aside.goes = me.now  #'), (Side, '("enter", "open", lambda: strikes_at(self.at))', '("enter", "open", lambda: None)'))
 def list_by_keys(hand):
@@ -422,7 +424,7 @@ def in_a_row(hand):
   h = hand(); h.asks("Which one?", "Postgres", "SQLite"); h.show_view("Context"); h.rest().press("Which one?").shows("SQLite")
   h = hand().stands("kid"); h.asks("Go?", to="kid"); h.knows(1).show_view("Config"); h.rest(); assert re.search('"lift": true.* asks you ', json.dumps(h.tree))
 
-@law((Window, '(s.get("does") in ("halted", "away"))', '0'), (Window, ".why * ", ".why * 0 * "), (Parts, 'middle() if halts() else '))
+@law((Window, '(s.get("does") in ("halted", "away"))', '0'), (Window, ".why * ", ".why * 0 * "), (Parts, 'if not rows and (halts() or ', 'if not rows and ('))
 def says_why(hand):
   """A session that does not open and a daemon that refuses his home say why, with what he can do last, and nothing claims to load."""
   h = hand(); why = "Another furb made this, with the version 99, and this one knows 101 alone. Nothing was changed. To begin anew move `index` out of ~/h"
@@ -517,7 +519,7 @@ def rewritten_stays_his(hand):
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).step(*anew[5:]).rest(3).enter().rest(); assert [one["text"] for one in h.of("say")] == ["There"] and not h.of("answer")
   h = hand().types("their"); h.asks("Which name?"); h.rest(3).step(*anew[:5]).rest(3).step(*anew[5:]).rest(3).enter().rest(); assert [one["value"] for one in h.of("answer")] == ["There"] and not h.of("say")
 
-@law((Views, " and (takes or not own_)", ""), (Views, 'moves else ""', 'moves else False'), (Views, "not moves", "0"), (Views, '{at: {"own": me.now} for at in in_places(draft)}', "draft.marks"), (Views, "; stamps(left, d)"), (Views, 'del moving[from_]; '))
+@law((Views, 'moves else ""', 'moves else False'), (Views, "not moves", "0"), (Views, '{at: {"own": me.now} for at in in_places(draft)}', "draft.marks"), (Views, "; stamps(left, d)"), (Views, 'del moving[from_]; '))
 def begins_beside(hand):
   """A session that he named stays when he begins the next one, with no word in it too. What he types before that one is there goes to it, and to the old one goes none of it, in another window of his too. When none begins both are his again."""
   for name, goes in ("main", 1), ("reviewer", 0):
@@ -561,7 +563,7 @@ def moves_whole(hand):
   h, late, comes = to_box(hand, lambda h: h.sends("/effort high")); assert late[0]["model"] == "opus/high", late
   h.refused(late[0], "nobody here answers for the model 'opus/high'"); assert late[1]["model"] == ""; h.shows("box has no account for"); comes(); assert h.draft == "red door"
 
-@law((Input, ' * (draft.python or not fresh())'), (Views, 'folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_', 'kits_, folder_(6)'), (Views, 'if moving.get(from_) is not new: got and send("remove", got["id"]); return True', "pass"), (Views, "moving.get(from_) is not new:", "from_ not in moving or moving[from_].to != new.to:"), (Views, 'got and send("remove", got["id"]); '), (Views, 'moving[view.id].to if view.id in moving else '), (Views, "; now_ = whole()"), (Views, 'moves else ""', 'moves else 0'), (Views, "or takes and fresh()"), (Views, ' and (takes or not own_)'), (Views, "if takes: name = own_ + name", "pass"), (Views, "later.sends or later.own or ", ""), (Views, " or draft.other or draft.aside", ""), (Window, 'hands_on(False, ', 'run('), (Window, 'later.sends,', '[each for each in later.sends if each[1] != said],'), (Views, 'if here_: takes_state()', 'pass'), (Views, 'if here_: keeps_state()', 'pass'), (Window, "run(said)", "order(said)"), (Window, '[1])): break', '[1])): later.sends = [*later.sends[1:], later.sends[0]]; return'),
+@law((Input, ' * (draft.python or not fresh())'), (Views, 'folder_(6), ("quiet", quiet(False)), *machine_(16), ("quiet", quiet()), kits_', 'kits_, folder_(6)'), (Views, 'if moving.get(from_) is not new: got and send("remove", got["id"]); return True', "pass"), (Views, "moving.get(from_) is not new:", "from_ not in moving or moving[from_].to != new.to:"), (Views, 'got and send("remove", got["id"]); '), (Views, 'moving[view.id].to if view.id in moving else '), (Views, "; now_ = whole()"), (Views, 'moves else ""', 'moves else 0'), (Views, "or takes and fresh()"), (Views, ' and (takes or not own_)'), (Views, "if takes: name = own_ + name", "pass"), (Input, "later.sends or later.own or ", ""), (Input, " or draft.other or draft.aside", ""), (Window, 'hands_on(False, ', 'run('), (Window, 'later.sends,', '[each for each in later.sends if each[1] != said],'), (Views, 'if here_: takes_state()', 'pass'), (Views, 'if here_: keeps_state()', 'pass'), (Window, "run(said)", "order(said)"), (Window, '[1])): break', '[1])): later.sends = [*later.sends[1:], later.sends[0]]; return'),
   (Views, 'True, own=None', 'moves, own=None'), (Views, 'gives_back() if later.waits and view.id not in moving else '), (Views, 'waited.get("sends")', '0'), (Views, ' if k not in ("later", "keys")'), (Views, ' or in_view().get("folder") or me.folder'), (Views, "machine_(16), "), (Views, '[*chosen, ', '['), (Views, "**d,", '**d, "python": False,'), (Views, 'as_sent(his_own_draft())\n', 'whole()\n'), (Views, "now_: switch()", 'now_: pass'), (Input, "if step > 0 and later.sends and not draft.text and not draft.back: return gives_back(-1)", "pass"), (Views, '("quiet", quiet()), '), (Window, ' or line["name"][:7] == "window." and "later" in (line["value"] or {})'))
 def sent_meanwhile(hand):
   """What he sends while a new session on another machine is on its way goes out there once and in its order: messages, commands and Python. A machine that never answers, a closed window or another session loses and doubles none of it."""
@@ -772,7 +774,7 @@ def nothing_jumps(hand):
   for behind in "", "w9()\n":  # an answer that is still written as the past is cut, and is said behind it
     h, was = hand(), []; one = h.begin(); h.grows(one, f"{behind}say('S9')\n").makes("cut", text="", clear=False); h.tells(); holds(); h.writes(one, f"{behind}say('S9')\n"); says("S9", one, 1 + bool(behind)); h.done(one); holds()
 
-@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "itertools.count(1)", "(1, 2, 2)"), (Work, ' if bare_(n) <= room'), (Work, "bare_(1)", "0"), (Work, "sorted(parts)", "parts"), (Work, "[:-1] ", " "), (Work, " if rank != 1 or lines_ <= room - bare_(n)"), (Work, " + 2 * (n < len(those))"), (Work, '(n < len(those)))', '0)'), (Work, ' if path[n] == "/"'), (Work, " - 5 - measured(spelled(words_[:1], 0))"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'closer(drawn(a)', 'drawn(a'), (Work, '*over("below")'), (Work, "said[:1].lower()", "said[:1]"), (Work, "said[m.end(1):m.start(2)].rstrip() + "), (Work, "(failed", "(0"), (Work, 'within() - 18', '99'))
+@law((Work, 'took >= 1 and '), (Work, 'f"open {name}|', '"'), (Work, ':[a-z]+(', ':9('), (Work, "itertools.count(1)", "(1, 2, 2)"), (Work, ' if bare_(n) <= room'), (Work, "bare_(1)", "0"), (Work, "sorted(parts)", "parts"), (Work, "[:-1] ", " "), (Work, " if rank != 1 or lines_ <= room - bare_(n)"), (Work, " + 2 * (n < len(those))"), (Work, '(n < len(those)))', '0)'), (Work, ' if path[n] == "/"'), (Work, " - 5 - measured(spelled(words_[:1], 0))"), (Work, '" " in m[2].strip()', "1"), (Work, '.strip() or not m', ' or not m'), (Work, 'node[2][1:]', 'node[2]'), (Work, '*over("below")'), (Work, "said[:1].lower()", "said[:1]"), (Work, "said[m.end(1):m.start(2)].rstrip() + "), (Work, "(failed", "(0"), (Work, 'within() - 18', '99'))
 def one_row(hand):
   """All work between two answers is one row: its purpose or first words, what ran and what came last. A failed one leads on."""
   h = hand()
@@ -935,7 +937,7 @@ def offers_what_fits(hand):
   h.types("/effort ").sees("Thinks a while, takes longer")
   h = hand(model="tiny").types("/effort ").sees("This model has no levels").sends("high"); assert not h.of("run")
 
-@law((Input, 'draft.python or not', 'not'), (Window, " and measured(made) <= left"), (Input, 'me.width - 4 if isinstance(v, Sheet) else '), (Window, " if one != name"), (Window, 'fitting(letters(pieces(left)), "bold", least=4, pre="  ", post="  "), '), (Input, "*[says_(n, 999) for n in ends], "), (Input, "*[says_(n, 4, 4) for n in enter_], "), (Input, ' or k[0] == "esc esc"'), (Input, "*who_(12) * bool(to)"), (Input, ' or "no model" * view.talk.come', ""), (Settings, "min(len(those), room)", "len(those)"), (Input, "n < many_ or n in enter_ + ends", "1"), (Input, "k[0] == \"enter\"", '0'), (Input, '[*parted[:n], "   "]', 'parted[:n]'), (Input, ', by_(base, least=4, most=16)'), (Input, 'aside")] * long', 'aside")]'), (Views, "*machine_(4), "), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, "=4,", "=1,"), (Choose, "n, 0", "n, 14"), (Choose, "(free", "(999"), kits=["questions"])
+@law((Input, 'draft.python or not', 'not'), (Window, " and measured(made) <= left"), (Input, 'me.width - 4 if isinstance(v, Sheet) else '), (Window, " if one != name"), (Window, 'fitting(letters(pieces(left)), "bold", least=4, pre="  ", post="  "), '), (Input, "*[says_(n, 999) for n in ends], "), (Input, "*[says_(n, 4, 4) for n in enter_], "), (Input, ' or k[0] == "esc esc"'), (Input, "*who_(12) * bool(to)"), (Input, ' or "no model" * view.talk.come', ""), (Settings, "min(len(those_), room_)", "len(those)"), (Input, "n < many_ or n in enter_ + ends", "1"), (Input, "k[0] == \"enter\"", '0'), (Input, '[*parted[:n], "   "]', 'parted[:n]'), (Input, ', by_(base, least=4, most=16)'), (Input, 'aside")] * long', 'aside")]'), (Views, "*machine_(4), "), (Window, ' - measured(said)'), (Window, '(caret >= len(said))', '1'), (Window, " - (caret >= len(said))"), (Window, "=4,", "=1,"), (Choose, "n, 0", "n, 14"), (Choose, "(free", "(999"), kits=["questions"])
 def rows_have_room(hand):
   """In a window of each width from 30 to 160 columns the head of a list, that of a question, the row of the input and the foot hold no more than their room, and what matters most stands there first, with names in Japanese too."""
   long, japan = "acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge", "日本語の長い名前のエージェント"
@@ -1790,12 +1792,12 @@ def esc_closes(h):
     h.key(name); assert stood() != start
     h.key("esc"); assert stood() == start
   h.key("ctrl+b"); closed = stood(); h.key("ctrl+b"); assert stood() == start; h.key("esc"); assert stood() == closed
-  h.key("ctrl+b").key(*["backspace"] * 4).sends("/context").sees("6 files").press("room  now").press("Changed 7 files")
+  h.key("ctrl+b").key(*["backspace"] * 4).sends("/context").sees("+6").press("room  now").press("Changed 7 files")
   opened = lambda: (h.is_open("context"), "near main'" in str(h.tree), any(h.folds.values()))
   one = h.begin(); h.key("esc"); assert opened() == (True, False, True)
   h.ends(one).key("esc", "esc"); assert opened() == (False, False, False)
 
-@law((Side, "() if is_open else (*those,)", "()"), (Side, " if is_open else (*those,)", ""), wide=120, high=34)
+@law((Side, " if open_ else (*those,)"), wide=120, high=34)
 def asks_below(h):
   """A closed card that has no room in the list still says at its end that somebody there asks him, one press away."""
   for n in range(12): h.stands(f"s{n}", folder=f"/home/ada/f{n}", last=h.now + n)
@@ -1879,7 +1881,7 @@ def opens_what_an_agent_names(hand):
   assert h.opened("$TMPDIR/a.png") == f"/kept/sessions/{h.view.id}/tmp/a.png"; one = h.begin("write", "a.py", "x", "~/b"); assert h.file_of(h.view.talk.acts[one]) == "/home/ada/b/a.py"
 @law((Side, "TEMPS.match(path)", "0"), (Side, "n > 40 ", "1 "), (Side, 'f":{line}" * (line > 1)', '""'), (Side, "b and b.cut", "0"), (Side, 'show("change of", path) or '), (Side, '_)) or', '_)) and'), (Window, '[(*arrow, f"drawer {name}")]', "[arrow]"), (Window, '* bool(rows) '), (Side, 'on="changes", '), (Side, 'goes_to(max(those', 'print(max(those'), (Side, '  if not me.parts: return None  # a card says it\n'))
 def what_changed(hand):
-  """An app names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line. In a terminal the card of the folder counts them, and leads to what changed there."""
+  """An app names each file of the project, no scratch, that a write changed and that still stands. A press opens the changed line. In a terminal the card of the folder counts their lines, and leads to them."""
   h = hand(**APP).brings(reader='@press("file")\ndef _(where): notice(f"at {where}")'); rows = lambda: drawn(h.own["show"]("work", 60)); page = lambda: "\n".join("".join(p[0] for p in row) for row in rows())
   def sees(*words, no=()): assert all(w in page() for w in words) and not any(w in page() for w in no), page()
   def press(said): h.clicks(next(p[1] for row in rows() for p in row if said in p[0])).rest()
@@ -1892,7 +1894,7 @@ def what_changed(hand):
   press("▾"); sees("⎇ main ▸  #12", no=["Adds two", "far.py"]); press("main"); assert "No kit shows here what changed" in str(h.parts()); h.key("esc")
   h.gives["paths"] += [f"/home/ada/room/{n}.py" for n in range(30)]; [writes(f"{n}.py") for n in range(30)]; press("▸"); sees("29.py", "≡ 0.py")
   h.brings(git='@draws("altered")\ndef _(below): return {}\n@draws("change")\ndef _(below, room): return [("main", "")], [("  2 open here", "dim")], []').rest(); sees("main  2 open here", no=["▾  2", "▸  2"])
-  h = hand(); h.gives["paths"] = ["/home/ada/room/a.py"]; one = h.replies("x"); h.ends(h.begin("write", "a.py", "1", "", "", by=one), lines=1).done(one); h.sees("1 file", no=["Changed ▸"])
+  h = hand(); h.gives["paths"] = ["/home/ada/room/a.py"]; one = h.replies("x"); h.ends(h.begin("write", "a.py", "1", "", "", by=one), lines=1).done(one); h.brings(reader='@press("file")\ndef _(where): notice(f"at {where}")').sees("+1", no=["Changed ▸"]).clicks("sees changes main").rest().sees("No kit shows here what changed").press("≡ a.py").sees("at ~/room/a.py").key("esc")
   h.stands("far", folder="/home/ada/far", git={"branch": "main", "added": 3, "gone": 1}).knows(1).press("+3").rest().sees("No kit shows here what changed"); assert h.view.id == "far"
 
 @law((f"{Widgets}/widgets.py", " * bool(turned and raw)", " * 0"), (Window, '] + had["took"'), (Window, "not known and "), (Window, "min(10 - every, 0)", "0"), (Window, ', f"look {why}"'), (Window, 'own and to != view.id', '0'), (Window, "own and to !", "to !"), (Window, ' and had["every"] < 3600'), (Window, " and not (own and unreached(in_view()))"))
@@ -2119,9 +2121,9 @@ def app_beside(h):
   h.step(["holds", "Input"]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"], ["beside", "1"]).step(["leaves", "Aside"]); assert "view Aside" not in h.parts() and h.me.wide > h.me.width
 
-@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, ', next', ', 0 and next'), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'))
+@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, ', next', ', 0 and next'), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'), (Views, '@press("renames")', '@press("names")'))
 def app_rows(hand):
-  """A row of a list in an app bears what he changes there, a switch, a menu or a button, and below its name what it does."""
+  """A row of a list in an app bears what he changes there, a switch, a menu or a button, and below its name what it does. The widgets take each press that an app names."""
   h = settled(hand, setting("motion", "Motion", "yes or no", True, about="Lights move. Or none"), setting("bars", "Bars", "wide or thin", "wide"), setting("many", "Many", "number", 7), **APP)
   rows = lambda: {one[0]: one[4] for key, those in h.parts().items() if key[:5] == "rows " for one in those}
   assert rows()["motion"] == {"about": "Lights move", "on": True}
@@ -2130,6 +2132,7 @@ def app_rows(hand):
   h.gives["models"].append({**h.gives["models"][2], "name": "lone", "why": "No key. /login acme"}); h.sends("/model")
   assert rows()["swift"]["picked"] == "high effort" and "200k" in rows()["swift"]["about"] and (one := rows()["lone"])["ways"] == [["/login acme", "", "sheet lone"]] and one["about"] == "No key"
   h.types("lon"); assert " found" in str(h.parts()["rows Model"])
+  assert {("press", name) for at in (ROOT / "apps").rglob("*.swift") for name in re.findall(r'(?:presses\(|says\("click", )"(\w+)', at.read_text())} <= {*h.own["doors"]}
 
 @law((Window, "not is_slim()", '1'), (Window, "behind_ -", 'at + 1 -'), (Window, "all_ and ", "0 and "), (Settings, "(name_(k), me.width - 8) if is_slim() else "), (Views, '("now", (now_, "accent"))] * (not slim)', '] * (not slim), ("now", (now_, "accent"))'), (Parts, ' * (not name)'), (Context, " * (me.width >= 42)"))
 def slim_rows(hand):
@@ -2149,7 +2152,7 @@ def slim_names(hand):
   assert "".join(p[0] for left, _ in row([("合計を直す " * 6, "text")]) for p in left).replace(" ", "") == "合計を直す" * 6
   assert row([("a-name-of-thirty-letters-in-all", "text")], ("behind it by a day", "dim")) == [[[("a-name-of-thirty-letters-in-all", "text")], []], [[("behind it by a day", "dim")], []]]
 
-@law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "measured(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, "(room - 1", "(999"), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
+@law((Settings, 'THINKS', "()"), (Views, '=ended_(', '=short('), (Settings, "measured(last) >= most", "0"), (Settings, ' and " " not in last'), (Settings, "(room_ - 1", "(999"), (Settings, '12 ', '8 '), (Parts, '" " in s.about', '0'))
 def cut_values(hand):
   """A value longer than its row keeps what tells it: an address its site, a model its end, a list how many more it has."""
   lite, far = "openrouter/google/gemini-3.5-flash-lite", " of each folder that he works in"; high = lambda name: setting("model", name, "model", lite + "/high")

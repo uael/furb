@@ -19,7 +19,6 @@ def in_words(k, value):
   else: said = lasts(value) if k["type"] == "seconds" else size(value) if type(value) is int and value >= 10_000 and not value % 1000 else str(value)
   words_ = {} if value is None else k.get("words", {})
   return re.sub(r"^1 (\w+)s\b", r"1 \1", words_.get(str(value).lower(), words_.get("*", "*")).replace("*", said))
-def whole_in(those, room): return letters(in_room(room - 1, ("names", *(some_of(those, n) for n in range(min(len(those), room), 0, -1))))["names"]) or some_of(those, 1) * bool(those)  # none cut
 def ended_(said, most):
   """An address by its site, a path or a model by its last part."""
   if "/" not in said or ", " in said or "://" in said: return short(said, most)
@@ -89,7 +88,6 @@ def flips_to(k, sort, value):
   return ("turn off", "turn on")[got] if type(got) is bool else "change" if got is None else f"{'change ' * (len(to) < 14)}to {to}"
 class Values(Sheet):
   lines = 99
-  def room_of(self, names): return min(max(map(measured, names), default=0) + 3, (me.width - 4) * 5 // 8)  # all values have one column
   def found(self):
     parts, words_ = [], self.sought.lower().split()
     for i in self.rows():
@@ -120,7 +118,7 @@ class Config(Values):
       name, room_ = (name_(k), me.width - 8) if is_slim() else (short(name_(k), me.width - 20), me.width - 12 - measured(name_(k)))
       value, waits_ = drafted(k), k["key"] in form.drafts
       those_ = [parts_in(k, v)[0] if isinstance(v, dict) else told(v) for v in value] if isinstance(value, list) else []
-      said = "not saved" if waits_ else whole_in(those_, room_) or in_words(k, value)
+      said = "not saved" if waits_ else letters(in_room(room_ - 1, ("names", *(some_of(those_, n) for n in range(min(len(those_), room_), 0, -1))))["names"]) or some_of(those_, 1) * bool(those_) or in_words(k, value)
       ways_ = values_of(k) and k["type"].split(" or ") or [k["type"]]
       app_ = {} if not me.parts else {"on": bool(value)} if ways_[0] == "yes" else {"picks": [[in_words(k, each), "", f"sets {k['key']} {each}"] for each in ways_], "picked": in_words(k, value)} if ways_[1:] else {"ways": [[ended_(said, room_), "", f"sheet {k['key']}"]]}
       says_ = f"{k['about']}\n{facts_in(k)}" if self.deep else k["about"].partition(". ")[0]
@@ -184,7 +182,7 @@ class Form(Values):
     part_, fields, made = self.part(), self.fields(), []
     those = {**dict.fromkeys(fields), **part_} if isinstance(part_, dict) else dict(enumerate(part_))
     called_ = [*map(placed, those)]
-    wide = self.room_of(called_)
+    wide = min(max(map(measured, called_), default=0) + 3, (me.width - 4) * 5 // 8)  # all values have one column
     for name, (n, value) in zip(called_, those.items()):
       sort = fields.get(n, {}).get("type") or (one_of(self.k()) if isinstance(part_, list) and not form.path else {bool: "yes or no", int: "number", float: "number", list: "list", dict: "table"}.get(type(value), "text"))
       first, *rest = parts_in(self.k(), value) if isinstance(value, dict) and not form.path else [in_words({"type": sort}, value)]

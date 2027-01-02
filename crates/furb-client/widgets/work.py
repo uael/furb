@@ -422,8 +422,7 @@ def ran(below, those):
   right = [*([] if open_ or bad else [("  ", ""), *outcome(calls_), *(for_him(*calls_) if len(calls_) == 1 else [])]), *[(f"  {halted_by(b)}", "dim") for b in calls_[-1:] if stopped(b)], *((leads_on(bad) or [("  " + short((fault_in(bad) or ("", "failed"))[1], within() // 3), red(bad))]) if bad else []), (f"  {seconds(took)}" if took >= 1 else "", "faint"), *[icon(" open")] * bool(open_)]
   sign = "  " if open_ else icon("failed", red(bad)) if bad else icon("folded")
   head = text(*purposed(words_, acts_, within() - 6 - measured(right)), lead=sign, right=right, cut=True, on=f"open {key_}")
-  return column("", box(column(head, *altered_below(key_, calls_), *([] if open_ else shows_too(calls_, key_))), edge="none", pad=2), *[box(closer(drawn(a)), edge="none", left=2) for a in those] if open_ else [])
-def closer(node): return column(*node[2][1:]) if node and node[2][:1] == [text("")] else node  # rows of one list need no air between them
+  return column("", box(column(head, *altered_below(key_, calls_), *([] if open_ else shows_too(calls_, key_))), edge="none", pad=2), *[box(column(*node[2][1:]) if node and node[2][:1] == [text("")] else node, edge="none", left=2) for node in map(drawn, those)] if open_ else [])
 def in_work(name): own, _, in_ = name.removeprefix("run ").partition("|"); return own, view.talk.acts.get(own), in_
 @press("open", tip=lambda name: of_work(name))
 def opens_it(name):
