@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", late=set(), kits={}, goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it was turned last. late: the cards that still have to fold, and goes: when. kits: which cards keep a row of kits while his pointer is there. turned: when he pressed a card.
+aside = types.SimpleNamespace(first=0, seen="", late=set(), kits={}, goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it turned last. late: the cards that still fold, and goes: when. kits: which cards keep their row. turned: when he pressed a card.
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
@@ -100,7 +100,10 @@ def waits_on(s):
   end = place and "/" + place.lstrip("/")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and (where(each).endswith(end) or top_of(each).endswith(end))]
   return name_of(min(those, key=lambda each: [not where(each).endswith(end), *(each.get(of) != s.get(of) for of in ("project", "tree"))])["id"]) if those else s.get("on", "")
-def only_waits(s): return s.get("does") == "waits" and (s.get("on") or s.get("until"))
+def how_of(s):
+  """What its row, a count and an app say of it: it waits for somebody or an hour, while what its own command does is work."""
+  how = does(s)
+  return "asks" if asks_now(s) else "works" if how == "opens" or how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how
 def busy(s): return not unreached(s) and does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""
@@ -129,19 +132,14 @@ def aged(s):
   if how != "rests" or past < 3600: again(1 - me.now % 1 if past < 60 and how != "rests" else 60 - past % 60)
   return "now" if how == "rests" and past < 60 else "" if past < 1 else seconds(past).split(" ")[0] if past < 86400 else f"{past // 86400}d"
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
-def others(those): return [s for s in those if not is_here(s)]  # with no card in sight: what the one in view does stands at the foot
 def counted(those, wide=999):
   """How many ask him, work and are held, as much as fits."""
-  asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
-  new = sum(map(unread, those))
-  some = lambda *of: sum(does(s) in of for s in those)
-  stuck_ = some("halted")
-  idle = [s for s in those if only_waits(s) or held_back(s) or unreached(s)]
-  late_, work_ = len(idle) - stuck_, sum(busy(s) for s in those if s not in idle)
+  hows = collections.Counter(map(how_of, those))
+  asks_, work_, new = hows["asks"], hows["works"], sum(unread(s) for s in those if not asks_now(s))
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   him = f"ask{'s' * (asks_ == 1)}"
-  return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
-    ("late", told_(late_, "waiting", "dim")), ("held", told_(some("paused"), "paused", "warn")), ("asks", told_(asks_, f"{him} you", "warn"))).values(), [])  # each count before the word that says whom
+  return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(hows["halted"], "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
+    ("late", told_(hows["waits"], "waiting", "dim")), ("held", told_(hows["paused"], "paused", "warn")), ("asks", told_(asks_, f"{him} you", "warn"))).values(), [])  # each count before the word that says whom
 draws("session", "fleet", "model", "card")(lambda below, *x: [])  # see kits/README.md
 
 
@@ -159,7 +157,7 @@ def session_row(s, wide, names):
   name, look_ = told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   room_ = wide - 8 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
   more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))
-  lit_ = busy(s) and begun(s) is s
+  lit_ = how_of(s) == "works" and begun(s) is s
   return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
 def card_of(key_, those, wide, open_, firsts):
   """A folder in two rows, and one of what the kits say."""
@@ -433,10 +431,10 @@ def _(below):
     head, *rows = show("sessions", inner, left_())[2]
     made["sessions"] = column(near_(cornered(head) if heads_ else head), box(column(*rows), edge="none", inset=out))  # a card reaches one column beyond the words of the others
   made[""] = column(grow=True, yields=True)
-  return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name in ("fleet", "work") else x for name in frame["beside"] if (x := made.get(name))], w=breadth(), on="tell side") if breadth() else None
-class Beside(Sheet):  # the same column over the page
+  return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name in ("fleet", "work") else x for name in frame["beside"] if (x := made.get(name))], w=breadth(), on="tell side")
+class Beside(Sheet):
   about = "Sessions"
-  def here(self): return [*dict.fromkeys(on for part in list_rows(me.width) for x, _ in part if (on := x[1].get("on", "").removeprefix("tell ")))] if self.about == "Sessions" else []  # a card has a row more than one
+  def here(self): return [*dict.fromkeys(on for part in list_rows(me.width) for x, _ in part if (on := x[1].get("on", "").removeprefix("tell ")))] if self.about == "Sessions" else []
   def head(self):
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
     return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(alive(), me.width - 32) * (self.about == "Sessions")), "  "], cut=True)
@@ -446,11 +444,10 @@ class Beside(Sheet):  # the same column over the page
   def lies(self):
     inner, most, those = me.width - 8, me.height - 2 - me.around, self.here()
     if those and self.at not in those: self.at = own if (own := f"near {view.id}") in those else next((f"project {key_}" for key_, in_it in places().items() if any(map(is_here, in_it))), those[0])
-    if not those:  # with more than has room it scrolls as a whole
+    if not those:
       made = column(*filter(None, [show("accounts", inner), show("filling", inner, True), (x := show("fleet", inner)) and column("", x)]))
       return column(self.head(), "", box(made, most=max(3, most - 2), named="usage", **BARE | {"from": self.past}), "", show("foot"))
-    made = show("sessions", inner, most + 1)[2][1:]
-    return column(self.head(), *made, "", show("foot"))
+    return column(self.head(), *show("sessions", inner, most + 1)[2][1:], "", show("foot"))
   def moves(self, by):
     if those := self.here(): self.at = those[max(0, min(nth(those, self.at) + by, len(those) - 1))]
     else: self.past = read_on("usage", self.past, by)

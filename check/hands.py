@@ -1293,7 +1293,7 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, " or unreached(s)]", "]"), (Side, "not unreached(s) and "), (Side, 'unreached(s).replace(" is", ",", 1)', "s.get('at')"), (Window, 'is_past(was["why"]', '(was["why"]'), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), (Views, " or unreached(s) for s in those"), (Views, 's if s["id"] in stands else ', ""), wide=100)
+@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, "not unreached(s) and "), (Side, 'unreached(s).replace(" is", ",", 1)', "s.get('at')"), (Window, 'is_past(was["why"]', '(was["why"]'), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), (Views, " or unreached(s) for s in those"), (Views, 's if s["id"] in stands else ', ""), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
   lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"
@@ -1977,7 +1977,7 @@ def how_far(hand):
   h.me.accounts[0]["limits"] = [["5h", 0.2, h.now + 3 * 3600], ["week", 0.5, h.now + 156 * 3600]]; h.me.accounts = [{**h.me.accounts[0], "of": "codex", "limits": [["week", 0.5, h.now + 60]]}, h.me.accounts[0]]; h.show_view("Accounts"); h.key("down").rest()
   for name, says in ("5h", "hour 3 of 5"), ("week", "day 1 of 7"): mark = f"pace claude ada\t{name}\tsheet claude ada {name}"; assert any(mark in piece for t in nodes(h.tree) for piece in t[2]) and says in h.step(["rest", mark, 1, 1]).foot, h.foot
 
-@law((Side, 'if lit_', "if 0"), (Views, ', *unsent()])', '])'), (Side, "any(m or s for _, m, s in those)", "1"), (Side, " if not is_here(s)"), (Side, "only_waits(s) or "), (Side, "*counted(alive(), wide", "*counted(others(alive()), wide"), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
+@law((Side, 'if lit_', "if 0"), (Views, ', *unsent()])', '])'), (Side, "any(m or s for _, m, s in those)", "1"), (Side, ' and not (s.get("on") or s.get("until"))'), (Side, "*counted(alive(), wide", "*counted([s for s in alive() if not is_here(s)], wide"), (Parts, " if not is_here(s)"), (Context, "  if not used and not open_: return None\n"), (Input, " fresh() or"))
 def says_what_is_new(hand):
   """The side leaves out an empty past and the only account, the foot a program with no row. The head of the cards counts all that works, and the top of a small window what else works."""
   h = hand(used=0).accounts(); h.done(h.begin("run", "away()", "@ada")).sees("What should we", no=["Done", "Context", "Accounts"])
@@ -2066,7 +2066,7 @@ def stays_first(hand):
     h.makes("told", name=one, text="All is on", **{"fault": fault} if fault else {}); h.tells()
     h.ends(one); first("Add the kit dew", *["All is on"] * (not fault)); h.one("Answer").passes(); h.types("a").key("backspace"); first(*["No network"] * bool(fault), no=["All is on", *["Add the kit", "Add Dew?"] * (not fault)])
 
-@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "_room(wide,", "_room(999,"), (Side, "wide - 18)", "wide - 9)"), (Side, ", him,", ', f"{him} you",'), (Side, 'f"goes {him[', 'f"near {him['), (Parts, "), left", ")"))
+@law((Side, '(s.get("last") or me.now)', 's["last"]'), (Side, "_room(wide,", "_room(999,"), (Side, "wide - 18)", "wide - 9)"), (Side, ", him,", ', f"{him} you",'), (Side, 'f"goes {him[', 'f"near {him['), (Parts, "], left", "]"))
 def counts_whole(hand):
   """The head of the sessions names each count whole or not at all, beside the sign that shuts the side. Each count comes before the word that says whom one asks, or a session with news stays unseen."""
   for wide, row, says in ((120, "Sessions", "1 asks you"), (140, "Sessions", "1 asks  1 unread"), (180, "Sessions", "1 asks you  1 unread"), (54, "room  1", "1 asks  1 unread  1 working")):
@@ -2208,7 +2208,7 @@ def keeps_a_picture(h):
   h.gives |= PICTURE; h.says("![b.png](/b.png) Hi", "@bob"); one = h.replies("1"); h.says("Ok"); h.done(one).state(does="rests"); h.rest(9); h.hears = lambda line: []
   for _ in range(99): h.step(far=1); assert h.painted
 
-@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (App, ' and not only_waits(s)'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
+@law((Window, "me.focused or not me.parts", "True"), (App, ') or q.form.get("final"'), (App, " questions()", " questions()[:1]"), (App, " and rested.at"), (Side, ' and not (s.get("on") or s.get("until"))'), (Rests, 's.get("id")', "view.id"), (Rests, 's["said"]["at"]', "0"), **APP)
 def app_calls(h):
   """What calls for him stands in an app until it is answered or more begins, under its session, with no answer where nobody can undo it."""
   h.goes("two").looks(); calls = lambda: {one["says"][:12]: one.get("answers") for one in h.parts()["calls"]}
@@ -2355,11 +2355,13 @@ def default_was_chosen(h):
   mark = hashlib.sha256(json.dumps([h.own["inks"](None, dark) for dark in (True, False)]).encode()).hexdigest()[:8]
   assert f"- `{mark}`: " in (ROOT / "docs/site/DESIGN.md").read_text(), f"docs/site/DESIGN.md has no verdict on the colors {mark}: lay them beside that theme first"
 
-@law((Work, '[^\\n]+", lambda', '[^\\n]", lambda'), (Work, "@functools.lru_cache(20)\ndef spoken", "def spoken"), (Work, " if len(code_) < 200_000 else None"))
+@law((Work, '[^\\n]+", lambda', '[^\\n]", lambda'), (Work, "@functools.lru_cache(20)\ndef spoken", "def spoken"), (Work, " if len(code_) < 200_000 else None"), (Input, 'said.startswith(s["name"], 1) and '))
 def long_program(hand):
-  """One program of a million letters, which a model wrote as it repeated itself, ended each window that opened on it: each frame read it letter by letter, a hundred times."""
+  """A program of a million letters, which a model wrote as it repeated itself, ended each window that opened on it: each frame read it letter by letter, a hundred times. So did an @name among 1,300 sessions."""
   for code in 'say("""' + "**\u200b" * 40_000, "x = 1; " * 40_000, 'print(await bash("a"))\n' * 40 + ("# " + "*" * 300 + "\n") * 900:
-    h = hand(); one = h.begin(); calls = 0
+    h = hand(); calls = 0
+    for n in range(1300): h.stands(f"s{n}", name=f"back{n}", does="ended")
+    one = h.knows(1).types("@back7 ").begin()
     def counts(f, kind, _): nonlocal calls; calls += kind == "call" and 1 + sum(len(x) for x in f.f_locals.values() if isinstance(x, str)) // 500  # a pattern reads letters with no call
     for act in lambda: h.writes(one, code), lambda: h.types("a"), lambda: h.done(one), lambda: h.key("ctrl+o"):
       calls = 0; sys.setprofile(counts)

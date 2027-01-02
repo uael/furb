@@ -181,19 +181,21 @@ def keeps(said):
   if said.strip(): past_.said = [*(p for p in past_.said[-60:] if p != said), said]
 def sent_():
   """What he wrote in this project, the newest last: Python or words, as now, and after a slash both."""
-  those = [*[p["text"] for p in reversed(given("sent", 60, most=500) or [])], *past_.said]
-  those = [*dict.fromkeys(reversed(those))][::-1]
-  return [p[5 * draft.python:] for p in those if draft.python == p.startswith("/run ") or draft.text[:1] == "/" and not draft.python]
+  those = dict.fromkeys([*reversed(past_.said), *[p["text"] for p in given("sent", 60, most=500) or []]])
+  return [p[5 * draft.python:] for p in reversed(those) if draft.python == p.startswith("/run ") or draft.text[:1] == "/" and not draft.python]
 def rest():
   """What followed the last time that he began so."""
   if not draft.text or draft.caret < len(draft.text) or draft.back or sight.seek is not None or found(): return ""
   those = [p for p in reversed(sent_()) if len(p) > len(draft.text) and p.lower().startswith(draft.text.lower())]
-  return next((p for p in those[:6] if not failed_(p)), "".join(those[:1]))[len(draft.text):]
+  for p in those[:6]:
+    if not (bad := failed_(p)): return "" if bad is None else p[len(draft.text):]
+  return "".join(those[:1])[len(draft.text):]
 def failed_(said):
-  """Whether a line of his raised when he gave it last, or names a file that is gone."""
+  """Whether a line of his raised when he gave it last, or names a file that is gone. None: not known yet."""
   if next((fault_in(a) for a in reversed(view.talk.log) if is_a("run", a) and typed_as(a.code, a.did).strip() == said.removeprefix("/run ")), None): return True
   those = ["./" * ("/" not in path) + path for m in NAMED.finditer(said) if m[0][0] == "@" and "." in (path := m[0][1:].strip('"').rstrip("/")).rpartition("/")[2] and path.strip("./")]
-  return any(lacks_it(got, path) for path in those for got in [given("paths", 60, word=path, folders=False)])
+  got = [given("paths", 60, word=path, folders=False) for path in those]
+  return None if None in got else any(map(lacks_it, got, those))
 def waits_still():
   """The last message of his that no reply has read, when nothing came after it."""
   t = view.talk
@@ -279,7 +281,7 @@ def named_first(said):
   if (t := thing_at(said[:1] or " ")) and t[0] == "session": return re.match(r".[\s,:;]*", said).end(), t[2]
   if is_name(said) and re.split(r"[\s,:;]", said)[0] not in [p["name"] for p in me.people]:
     ends_ = r" +(?=[^\s#]|$)" if draft.python else r"[\s,:;]+"  # alone in its row it is a decorator
-    return max(((m.end(), s["id"]) for s in sessions_named() if (m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said))), key=lambda one: one[0], default=None)
+    return max(((m.end(), s["id"]) for s in sessions_named() if said.startswith(s["name"], 1) and (m := re.match(rf"@{re.escape(s['name'])}(?:@{re.escape(stands_in(s))})?(?:{ends_}|$)", said))), key=lambda one: one[0], default=None)
 def callable_():
   """Each session behind @, as [name, what it is, id], with its worktree or project where two have one name."""
   those = sessions_named()
