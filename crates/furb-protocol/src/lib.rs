@@ -204,8 +204,12 @@ pub enum What {
     value: Value,
     place: Scope,
   },
-  /// Gives the models that the providers have, as a list of [`Model`].
-  Models,
+  /// Gives the models that the providers have, as a list of [`Model`]. With a name only the names behind which that one leads to its model,
+  /// itself first.
+  Models {
+    #[serde(default)]
+    name: String,
+  },
   /// Signs in at a provider, and gives in words how that ended. What he has to do meanwhile comes by [`Told::Signs`].
   Login {
     /// The service, as `codex` or `openrouter`, or one that a kit brings.
@@ -880,7 +884,7 @@ impl What {
   pub const fn takes(&self) -> Option<May> {
     match self {
       Self::Open { .. } | Self::Close | Self::Past { .. } | Self::Sent { .. } | Self::Whole { .. } | Self::Find { .. } | Self::Context { .. } | Self::Sessions { .. } | Self::Paths { .. } | Self::Bytes { .. }
-      | Self::Settings | Self::Models | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
+      | Self::Settings | Self::Models { .. } | Self::People | Self::Note { .. } | Self::Here => Some(May::Read),
       Self::Say { .. } | Self::Ask { .. } | Self::Answer { .. } => Some(May::Speak),
       Self::Run { .. } | Self::Begin { .. } | Self::Back { .. } | Self::Name { .. } | Self::End { .. } | Self::Remove { .. } | Self::Set { .. } | Self::Look { .. } | Self::Send | Self::Commit | Self::Hold { .. } => Some(May::Command),
       Self::Allow { .. } | Self::Login { .. } | Self::Program { .. } | Self::Types { .. } | Self::Restart | Self::As { .. } => None,

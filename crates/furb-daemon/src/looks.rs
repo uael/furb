@@ -46,7 +46,7 @@ pub(crate) struct Of {
 pub(crate) fn look(site: &Site, line: &Line, of: &Of) -> Told {
   let key = line.key.clone();
   // His other machine asks a kit with no session.
-  if of.info.id.is_empty() && !matches!(line.what, What::Settings | What::Set { .. } | What::Models) && (of.guest || !matches!(line.what, What::Look { .. })) {
+  if of.info.id.is_empty() && !matches!(line.what, What::Settings | What::Set { .. } | What::Models { .. }) && (of.guest || !matches!(line.what, What::Look { .. })) {
     return Told::refused(key, "say which session, by `in`");
   }
   match asked(site, of, line) {
@@ -84,7 +84,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
     }
     What::Commit => Ok(json!(site.gives(info)?)),
     What::Look { kit, name, words } => site.look(of, kit, name, words),
-    What::Models => Ok(json!(site.models(info))),
+    What::Models { name } => Ok(if name.is_empty() { json!(site.models(info)) } else { json!(site.stands(info, name)) }),
     What::Settings => {
       let mut all = settings(site, info);
       if of.guest {

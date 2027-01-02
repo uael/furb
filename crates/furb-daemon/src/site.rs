@@ -8,7 +8,7 @@ use furb_protocol::{Home, May, Model, Origin, Place, Setting, Wrong};
 use rusqlite::{Connection, Params, Row, params};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, io, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
+use std::{collections::{BTreeMap, BTreeSet}, env, fs::{self, Permissions}, hash::{BuildHasher as _, BuildHasherDefault, DefaultHasher}, io, iter, os::unix::fs::{DirEntryExt as _, MetadataExt as _, PermissionsExt as _}, mem, path::{Path, PathBuf}, process::{self, Command}, sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError, atomic::{AtomicBool, AtomicU8, AtomicU64, Ordering}, mpsc}, thread, time::{Duration, Instant, SystemTime, UNIX_EPOCH}};
 
 /// Who keeps in the notes what he said yes to: nobody else is named so.
 const TRUST: &str = "trust";
@@ -910,6 +910,13 @@ impl Site {
     let (offers, joined) = (self.offers(), self.counts(info).joined);
     let named = offers.all(&joined).into_iter().map(|(name, version)| Model { name, ..offers.model(&version).cloned().map_or_default(|one| Model { version, ..one }) });
     named.chain(offers.models.iter().cloned()).collect()
+  }
+
+  /// A name of a model, then each one for which it stands now, up to its model.
+  pub(crate) fn stands(&self, info: &Info, name: &str) -> Vec<String> {
+    let (offers, joined) = (self.offers(), self.counts(info).joined);
+    // Two names can stand for each other.
+    iter::successors(Some(name.to_owned()), |one| Some(offers.named(&joined, one)).filter(|next| next != one)).take(9).collect()
   }
 
   pub(crate) fn provider(&self, counts: &Counts, word: &str) -> Result<Asks> {

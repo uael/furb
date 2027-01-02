@@ -235,7 +235,7 @@ impl Shell {
       act @ (Act::Look { .. } | Act::Recall { .. } | Act::Open { .. } | Act::Watch { .. } | Act::Settings(_) | Act::Offers(_)) => {
         let (pool, info, first) = match &act {
           Act::Look { of, line: Line { what: What::Set { .. } | What::Settings, .. }, .. } => (&self.sets, of.info.clone(), of.first),
-          Act::Look { of, line: Line { what: What::Models | What::Look { .. } | What::Commit, .. }, .. } => (&self.asks, of.info.clone(), of.first),
+          Act::Look { of, line: Line { what: What::Models { .. } | What::Look { .. } | What::Commit, .. }, .. } => (&self.asks, of.info.clone(), of.first),
           Act::Look { of, .. } => (&self.reads, of.info.clone(), of.first),
           Act::Offers(_) => (&self.asks, Info::default(), false),
           // By the one thread, or what was read before a change can be told behind what was read after it, and stays.
@@ -390,7 +390,7 @@ fn looks(site: &Arc<Site>, act: Act, say: &impl Fn(Happened)) {
       }
     }
     Act::Look { whom, line, of } => {
-      let models = matches!((&whom, &line.what), (Whom::Face(_), What::Models));
+      let models = matches!((&whom, &line.what), (Whom::Face(_), What::Models { .. }));
       say(Happened::Answered { whom, told: caught(|| Ok(looks::look(site, &line, &of))).unwrap_or_else(|why| Told::refused(line.key.clone(), why.0)) });
       if models {
         // A view of them that stays open asks again and again.

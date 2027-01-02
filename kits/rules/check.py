@@ -205,8 +205,12 @@ def rule(w):
 
 def one_model(w):
   """A file of rules with the name of a model reaches that model alone, by each of its names and at any effort, and an agent of another one knows where it stands"""
-  models = {"opus": "claude-opus-5-6", "best": "opus/high", "a/claude-opus-5-6": "", "codex/gpt-6-sol": ""}
-  w.furb = lambda line: [{"name": name, "version": of} for name, of in models.items()]
+  models = {"opus": "claude-opus-5-6", "best": "opus/high"}
+  def stands(line):
+    names = [line["name"]]
+    while (one := names[-1].split("/"))[0] in models: names.append("/".join([models[one[0]], *one[1:]]))
+    return names
+  w.furb = stands
   for path, text in {"home/.agents/AGENTS.opus.md": "Opus", "AGENTS.gpt-6.md": "Sol", "AGENTS.high.md": "High", "deep/low/AGENTS.opus.md": "Low"}.items(): w.put(path, text + " rule")
   for model in "a/claude-opus-5-6", "b/opus-7/high", "b/opus-7/persistent", "best/persistent", "opus/high", "best":
     w.step("set", f"me.model = {model!r}")
@@ -233,11 +237,18 @@ def one_model(w):
   assert "Sol rule" in w.past() and "other_models = ['./home/.agents/AGENTS.opus.md', './AGENTS.haiku.md', './AGENTS.high.md']" in w.past(), w.past()
   w.go(f"me.cwd = {str(w.folder / 'deep')!r}\nforget()")
   assert w.past().count("other_models = ['~/.agents/AGENTS.opus.md', ") == w.past().count("other_models = ") == 1, w.past()
+  w.step("set", "me.model = 'best'")
+  w.go("forget()")
+  models["best"] = "codex/gpt-6-sol"
+  assert "Sol rule" not in w.past()
+  w.say("Go on")
+  w.go("1")
+  assert "Sol rule" in w.past(), "a name that stands for another model now keeps the rules of the one before"
   efforts = re.search('EFFORTS = "(.*?)"', (pathlib.Path(__file__).parents[1] / "providers/ask.py").read_text())[1].split()
-  assert not {*efforts} - {*re.findall("[a-z]+", re.search(r'"/\((.*?)\)\$"', (w.kits["rules"] / "agent.py").read_text())[1])}
+  assert not {*efforts} - {*re.findall("[a-z]+", re.search(r"'\(/\((.*?)\)\)", (w.kits["rules"] / "agent.py").read_text())[1])}
 
 prove("kits/rules", {
-  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ('rows.pop(name, "")', '""'), ("if name not in rows: name =", "if None: name ="), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("[*me.others, *me.read_rules]", "me.others"), ("me.others += more", "pass"), ("  await _rules()\n  for", "  me.others = await _rules()\n  for"), (", *sum(map(up, wrote), [])", ""), ("|persistent)", ")")],
+  one_model: [(', *there(full("~/.agents"))', ""), ("await _own(), me", "'', me"), ("if plain(folder) or", "if there(folder) or"), ("for one in names)", "for one in names[:1])"), ("))+$", "))$"), (" if path not in notes(os.path.dirname(full(path)), False)]", "]"), ("if me.others and not his", "if me.others"), ("[*me.others, *me.read_rules]", "me.others"), ("me.others += more", "pass"), ("  await _rules()\n  for", "  me.others = await _rules()\n  for"), (", *sum(map(up, wrote), [])", ""), ("|persistent))", "))")],
   whole: ('if "first" in running: return', "pass"),
   odd: [("whole if not lines else heads if lines > 0 else odd", "heads if lines else whole"), ('"\\0" not in read(', '"" in read('), ("shlex.join(map(_full, odd))", """' '.join(f'"{_full(one)}"' for one in odd)"""), ("[row.rstrip() for row in rows]", "rows"), ("line(_short(path), text) in [t[1] for t in transcript if not sets_up(t)]", "any(text in one for _, one in history)")],
   few: [("if room < 0:", "if 0:"), ("if one[1] in there}", "}")],

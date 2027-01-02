@@ -16,7 +16,7 @@ async def _reads(his):
   if me.others and not his: yield f"# Notes on other models: I read the one with its name before I begin or ask an agent of that model\nother_models = {[*map(_short, me.others)]}"
   if odd: yield f"# read() takes UTF-8 alone, and these hold other letters\nprint(await bash({'cat ' + shlex.join(map(_full, odd))!r}))"
 
-vars(me).update({"read_rules": {}, "own": {}, "files": {}, "near": {}, "wrote_last": [], "others": [], "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
+vars(me).update({"read_rules": {}, "files": {}, "near": {}, "wrote_last": [], "others": [], "waits": {}, "places": ["~", "."], "checked": 0, "ran": 0} | vars(me))
 _one, _count = asyncio.Lock(), itertools.count()
 
 async def rules():
@@ -26,7 +26,7 @@ async def rules():
 
 async def _rules():
   if last := [files or () for at, files in me.near.items() if not (_full(".") + "/").startswith(at.rstrip("/") + "/")][-2:]: me.wrote_last = [*dict.fromkeys(sum(map(list, last), []))]  # one in three is never named again before the next cut
-  me.near, me.own = {}, {}
+  me.near = {}
   me.others += me.read_rules
   new, _, others = await _look({})
   me.read_rules = {path: (text, 0, parts) for path, (text, _, parts) in new.items()}
@@ -40,16 +40,9 @@ async def _look(rules):
 
 async def _own():
   """The names of the model without its effort, as -codex-gpt-6-sol-, and of a short one what it stands for now, as -opus- -claude-opus-5-6-."""
-  if me.model in me.own: return me.own[me.model]  # all models are 100 KB in the log, and a look comes each minute
-  try: rows = {one["name"]: one["version"] for one in await call("furb", {"do": "models"})}
-  except Refused: rows = {}
-  name, own = me.model, ""
-  while name:
-    if name not in rows: name = re.sub("/(none|minimal|low|medium|high|xhigh|max|ultra|persistent)$", "", name)
-    own += f" -{name.replace('/', '-')}-"
-    name = rows.pop(name, "")
-  if rows: me.own = {me.model: own}
-  return own
+  try: names = await call("furb", {"do": "models", "name": me.model})
+  except Refused: names = [me.model]
+  return " ".join(f"-{re.sub('(/(none|minimal|low|medium|high|xhigh|max|ultra|persistent))+$', '', one).replace('/', '-')}-" for one in names)
 
 def _full(path): return posixpath.normpath(posixpath.join(me.places[1], me.cwd, re.sub("^~(?=/)", me.places[0], path)))
 def _short(path): return path.replace(_full(".") + "/", "./", 1).replace(me.places[0] + "/", "~/", 1)
