@@ -9437,9 +9437,9 @@ window 1
 press ow  ▸
 see … now
 # An account whose sign-in is over is one row at the side, and what stops several agents stands once, with one press for all
-$ furb say one Go; for n in 1 2 3 4 5 6 7 8 9; do furb log one | grep -q 'a two' && break; sleep 1; done; furb say two Go
+$ furb say one Go; until furb log one | grep -q 'a two'; $WAITS; furb say two Go
 window 1
-see two can't go on
+see/60 two can't go on
 see 1 stuck
 see a not signed in /login
 send And you
