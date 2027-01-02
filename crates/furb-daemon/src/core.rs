@@ -330,7 +330,7 @@ impl Session {
       (why, until) = (one.why.clone(), one.until);
     }
     Stands {
-      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), made: made(&self.info).then_some(self.stand.setup), git: gits.get(&self.info.folder).and_then(|one| one.2.clone()), by: self.info.by.clone(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
+      id: self.info.id.clone(), name: self.info.name.clone(), at: String::new(), project: self.info.project.clone(), folder: self.info.folder.clone(), top: self.top.clone(), tree: self.info.tree.clone(), made: made(&self.info).then_some(self.stand.setup), git: gits.get(&self.info.folder).and_then(|one| one.2.clone()), by: self.info.by.split('@').next().filter(|id| is_id(id)).unwrap_or(&self.info.by).to_owned(), does, why, away: None, on, until, since, began: if stand.began > 0.0 { stand.began } else { since }, born: self.info.born, last: stand.last,
       first: stand.first.clone(), said: stand.said.clone(), question: asked.map_or_default(|one| one.text.clone()),
       model: if stand.model.is_empty() { self.info.model.clone() } else { stand.model.clone() }, used: stand.used, cached: stand.cached, written: stand.written, lasts: stand.lasts, window: stand.window, cost: stand.cost, tokens: stand.tokens,
     }
@@ -1326,7 +1326,7 @@ impl Core {
 
   /// Says that a session stands. An agent gets the name by which it reaches that one from its own folder.
   fn begun(&mut self, whom: &Whom, key: String, id: &str) {
-    let Some(mut stands) = self.sessions.get(id).map(|one| one.stands(&self.gits)) else { return };
+    let Some(mut stands) = self.sessions.get(id).map(|one| Stands { by: one.info.by.clone(), ..one.stands(&self.gits) }) else { return };
     if let Whom::Call(by, _) = whom {
       stands.name = self.called(id, by);
     }
@@ -1419,12 +1419,13 @@ impl Core {
       // A name that fits several is no word of the person.
       _ => self.meant(&face, "", None, &line.by).map(Some).or_else(|why| if why.starts_with(SEVERAL) { Err(why) } else { Ok(None) })?,
     };
-    // An agent of another machine, by its name here: that machine can call itself otherwise.
+    // An agent of another machine: by its name here, since that one can call itself otherwise, and by its id.
     let afar = Some(&line.by).filter(|by| agent.is_none() && by.find('@').is_some_and(|at| at > 0));
     let afar = afar.map(|by| self.elsewhere().find(|one| line.key.split(' ').next() == Some(&*one.id)).map_or_else(|| by.clone(), |one| one.name));
+    let near = afar.as_ref().and_then(|by| Some(format!("{}@{}", line.key.split_once(' ')?.0, by.rsplit('@').next()?)));
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
-    let (far, near) = (afar.is_some(), agent.clone().or(afar).unwrap_or_default());
+    let (far, near) = (afar.is_some(), agent.clone().or(near).or_else(|| afar.clone()).unwrap_or_default());
     // A yes, a right and an answer to people come from a person, whatever his agents may do. A command of his is a program he runs in one.
     let his = matches!(whom, Whom::Call(id, name) if self.sessions.get(id).and_then(|one| one.stand.open.get(&row_of(name)?)).is_some_and(|open| !open.whose.is_empty()));
     let begins = if let What::Begin { name, .. } = &line.what { name.rsplit_once('@').map(|(_, at)| (at.to_owned(), self.machine(at).cloned())) } else { None };
@@ -1466,7 +1467,7 @@ impl Core {
         return Err(format!("a copy lives on the machine of its source. Begin a new one at {at}, and tell it what it needs"));
       }
       let from = agent.clone().unwrap_or_default();
-      (line.by, line.session, line.from) = (if his { String::new() } else if agent.is_some() { format!("{who}@{}", here()) } else { near }, there, None);
+      (line.by, line.session, line.from) = (if his { String::new() } else if agent.is_some() { format!("{who}@{}", here()) } else { afar.unwrap_or_default() }, there, None);
       if let Whom::Call(id, name) = whom {
         line.key = format!("{id} {name}");
       }

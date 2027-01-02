@@ -57,7 +57,7 @@ Ask it at each wait: what goes on, and who hears of it?
 
 ## 6. What two threads share
 
-- Channels, and an `Arc` of what never changes. A lock guards one plain block with no wait in it.
+- Channels, and an `Arc` of what never changes. A lock guards one plain block with no wait and no look at a path.
 - "Look again" is a `sync_channel(1)` with `try_send`, where a full one is a success. What there is to see stands with its owner.
 
 ## 7. Test it with no clock

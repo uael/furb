@@ -700,9 +700,6 @@ impl Core {
     if let Some((id, _)) = self.projects.iter().find(|(_, top)| **top == one.top) {
       one.project.clone_from(id);
     }
-    if let Some(by) = one.by.strip_suffix(&format!("@{}", here())) && let Ok(id) = self.meant(&self.hello.you, "", None, by) {
-      one.by = id;
-    }
   }
 
   /// Follows the machines whose faces look on, so what a person looks at there is awake.

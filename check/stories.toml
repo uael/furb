@@ -4304,9 +4304,10 @@ awake = '''core window | While he looks at a session it stays awake, so the work
 open
 sent Hello
 model await bash("$GO"); say("It went")
-$PAIR
+begin two
+in two: run await bash("$GO")
 kill daemon
-holds furb run two 1; lsof $TWO/log
+holds lsof $TWO/log
 $ touch go
 holds/60 ! lsof $TWO/log
 wait 3
@@ -6881,8 +6882,12 @@ see it stands
 $ furb begin there@box
 holds furb run there@box 'print("got", await ask(str, "Who is it?", "main@desk"))' | grep got.heard
 holds furb log main | grep 'there@box.*: Who is it?'
+model await start_agent("kid@box"); say("It began")
+say Begin one
+see It began
 run say("And back", "there@box")
-holds furb log there@box | grep 'main@desk: And back''''
+holds furb log there@box | grep 'main@desk: And back'
+holds furb sessions --json | grep -E '"by": ?"[0-9a-f]{16}"''''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, says since when a silent one is silent, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
