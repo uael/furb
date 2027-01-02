@@ -220,7 +220,7 @@ key("f6")(lambda: show_view("Branches"))
 
 | Code | What you write below it |
 |---|---|
-| `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you |
+| `@draws("top")` | `f(below, *x)` returns what to show in that part, and `below()` is what would be there without you, `None` where nothing is: add rows by `column(below(), *rows)`, never by `*below()` unless the row below says so |
 | `@draws("card")` | `f(below, s, open_, first)` adds pieces to the card of a folder in the sidebar, as `below(s, open_, first) + [(" 3 open", "dim", f"sees tasks {s['id']}")]`, where `sees PAGE ID` opens a page there. `s` is the first session there, and `first` says that no card above is of its project |
 | `@draws("offered")` | what stands marked in the input of a first page, and what enter does with it, as `("/onboard", "set up furb")`, else `below()`. His first key takes its place |
 | `@draws("side at")` | `"left"` or `"right"` while your kit shows at that side what stands in a sidebar, though it is hidden or empty, else `below()`. No setting changes |
@@ -246,7 +246,7 @@ After a comma stand the arguments that your function gets behind `below`.
 | `top`, `foot`, `input`, `welcome` | the first row, the last row, the input, and the page of a session without a message |
 | `hints` | the keys in the last row: `[*below(), ("f6", "branches")]`. With no room, yours go first |
 | `standing` | the left end of the last row, on the state of the session: `[*below(), ("  3 open", "dim")]` |
-| `work, wide` | rows in the sidebar below the sessions, for work that goes on |
+| `work, wide` | rows in the sidebar below the sessions, for work that goes on: `column(below(), *rows)` |
 | `session, s` | what follows the name of a session in each list |
 | `marks, s` | the right end of the user's message `s`: `[("done", "dim", "branch"), *below()]` |
 | `elsewhere` | sessions of another daemon, for the list of all: `[*below(), {"machine": "box", "why": "away", "sessions": []}]`, each as in `stands` |
