@@ -12,7 +12,7 @@ description: Use when a person says what a product should do or how it feels, be
 In the reply in which you read a word of his, each of its points becomes one of these, and then it is spent. A `go`, a `yes` or a `weigh` answers what stood right before it, a card too: read that first, with its conditions.
 
 1. **An item of the list**, when something is to be done: what he wants in short, clear instructions, derived from his words once. It names his message only for the points that it holds, quotes the words that decide, and says of a step or a measure that an agent added that it is no word of his. When somebody will see or do something, its proof is a story, or a line of one. Change what is there, and write anew only when nothing covers it.
-2. **A rule in its place**, when it says how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: who does that work hears it at once, and each open item that still promises it changes in the same reply.
+2. **A rule in its place**, when it says how to work, or that he believes in a thing no more, also in passing: that one leaves each list, and `What stays out` of `docs/design.md` refuses it. Of how to work: the skill, the agent file or the check of the part that it binds. Its owner writes it, so hand him the meaning. What need not be is such a rule too: who does that work hears it at once, and each open item that still promises it changes in the same reply.
 3. **A mark that it asks for nothing**, when it asks, thanks, or says again what stands there. When he had to say it again, the line was wrong, buried or not done: find out which, and count it at the line.
 
 Write what holds now, in plain words, with the day. Keep his measure, his case, his reason, his example and how strongly he said it: a precise wish that became "good to use" binds nobody. That part is lost where two wishes share a line and the condition of one then binds the other, where examples stand for all of it, and where what another agent put beside his words, such as the cause, stands there as his. So a second reader compares the line with the words. An item or a skill is complete only once each wish ever said on its subject, by voice too, was looked up and stands there with its measure, case and reason.
@@ -51,7 +51,7 @@ Keep three groups: now, next and later. What a person asked for stands in now or
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.
 
-How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The first place among poor rivals proves nothing. The person sees it finished.
+How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The person sees it finished.
 
 A card that would give him something later, more rarely or not at all names that loss in `his=`, so it never answers itself.
 
