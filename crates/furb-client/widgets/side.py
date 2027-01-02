@@ -101,6 +101,7 @@ def waits_on(s):
   end = place and "/" + place.lstrip("/")
   those = [each for each in stands.values() if name and name in (each["id"], each["name"]) and (where(each).endswith(end) or top_of(each).endswith(end))]
   return name_of(min(those, key=lambda each: [not where(each).endswith(end), *(each.get(of) != s.get(of) for of in ("project", "tree"))])["id"]) if those else s.get("on", "")
+def only_waits(s): return s.get("does") == "waits" and (s.get("on") or s.get("until"))
 def busy(s): return not unreached(s) and does(s) in ("works", "opens", "waits")
 def sign(s):
   """How a session stands, as one sign. Only in view it turns: nobody reads beside ten that turn."""
@@ -132,13 +133,13 @@ def aged(s):
 def alive(): return [s for s in stands.values() if awake(s) and (asks_now(s) or s["does"] != "paused")]
 def others(those): return [s for s in those if not is_here(s)]  # with no card in sight: what the one in view does stands at the foot
 def counted(those, wide=999):
-  """How many ask him, work and are held, as much as fits. One that waits works too."""
+  """How many ask him, work and are held, as much as fits."""
   asks_, those = sum(map(asks_now, those)), [s for s in those if not asks_now(s)]
   new = sum(map(unread, those))
   some = lambda *of: sum(does(s) in of for s in those)
   stuck_, held_ = some("halted"), some("paused")
-  late_ = sum(bool(held_back(s) or unreached(s)) for s in those) - stuck_
-  work_ = sum(busy(s) and not held_back(s) for s in those)
+  idle = [s for s in those if only_waits(s) or held_back(s) or unreached(s)]
+  late_, work_ = len(idle) - stuck_, sum(busy(s) for s in those if s not in idle)
   told_ = lambda n, word, ink: [(f"  {n} {word}", ink)] * bool(n)
   him = f"ask{'s' * (asks_ == 1)}"
   return sum(in_room(wide, ("asks", told_(asks_, him, "warn")), ("stuck", told_(stuck_, "stuck", "warn")), ("new", told_(new, "unread", "accent")), ("work", [("  ", ""), *shine(f"{work_} working")] if work_ else []),
@@ -159,7 +160,7 @@ def session_row(s, wide, names):
   pin, says = [(" ", ""), icon("rises", "faint")] if id in pinned() else [], "" if here else says_of(s)  # the talk says that
   name, look_ = told_apart(s) if in_groups().get(id) else called(s).removesuffix(f"@{s.get('at')}"), "bold" if here else "" if does(s) != "rests" or unread(s) else "dim"
   room_ = wide - 8 - max(3, len(ago_)); name = fitting(name, look_, post=[*pin, "  "])(room_); first = max(measured(name), names * (names <= room_))
-  more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))  # a narrow list has the whole hour
+  more_ = by_kits(room_ - first, show("session", s), ("says", (says, "faint"), fitting(says.removeprefix("until "), "faint", least=8)))
   lit_ = busy(s) and begun(s) is s
   return row(text(*(shine(name[0][0], look_ or "ink") if lit_ else name[:1]), *name[1:], lead=[sign(s), " "], w=3 + first), text(*more_, right=[("  ", ""), (f"{ago_:>3}", "warn" if ago_[:5] == "quiet" else "faint" + " glow" * lit_), ("   ", "")], cut=True, grow=True), on="tell " * here + f"near {id}", over=[[], [("⋯", "dim", f"acts {id}"), (" ", "")]])
 def card_of(key_, those, wide):

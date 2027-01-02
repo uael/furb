@@ -7,7 +7,7 @@ def side_part():
   all_ = []
   for key_, those in places().items():
     own = key_ == spot_of(those[0])
-    for s in those: how, at = now_of(s); yield f"session {s['id']}", {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not (s.get("on") or s.get("until")) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
+    for s in those: how, at = now_of(s); yield f"session {s['id']}", {"name": called(s), "how": "asks" if asks_now(s) else "works" if how == s.get("does") == "waits" and not only_waits(s) else how, "at": at, "says": says_of(s), "more": pieces(show("session", s)), "unread": unread(s), "pinned": s["id"] in pinned()}
     all_.append({"key": key_, "name": stands_in(those[0]) if own else key_, "folder": where(those[0]) if own else "", "shut": key_ not in are_open(), "rows": [[s["id"], 0] for s in those]})
   yield "side", all_
 def lit_in(those, places, seek):

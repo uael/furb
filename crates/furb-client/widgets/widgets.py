@@ -452,7 +452,7 @@ def beyond(said, key_):
   if rest < 18: return said, None
   return said if open_ else "\n".join(said.split("\n")[:12]), text(("show less" if open_ else f"… {rest:,} more lines", "dim"), on=f"more {key_}", cut=True)
 press("part", tip="click to open or fold it")(lambda rest: holds(rest.partition(" ")[0], f"part {rest}"))
-press("more", tip=lambda key_: of_words(key_))(lambda key_: holds(key_, f"more {key_}"))
+press("more", tip=lambda key_: in_one(when(s.at) if (s := said_by(key_)) else "", folds_it(f"more {key_}")))(lambda key_: holds(key_, f"more {key_}"))
 def whole_of(s, what="text"):
   """The whole text of a row, which holds 8 kB: the rest comes once he sees or seeks it."""
   left, row = "cut" if what == "words" else "left", s.last if what == "value" else s.row

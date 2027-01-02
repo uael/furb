@@ -43,7 +43,7 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 
 | Question | Decision | Weight |
 |---|---|---|
-| Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more, 3 at a limit, 5 working`, which a press opens in place: `few` and `rest_row` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
+| Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more  5 working  3 waiting`, which a press opens in place: `few` and `list_rows` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
 | What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
 | What the side lists | A card for each folder, since the session is the folder, and one open at a time. What he presses most acts on a closed one too | 92. A heading above all its sessions (60): the second folder stood out of sight, and branch, tasks and machines needed three more lists |
 | When a session works | While its model answers or something runs for it, and one second more, so that its row does not flap between two replies. With an open request alone it says what it waits for, and no count of who works has it | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others |
