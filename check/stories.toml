@@ -6129,7 +6129,7 @@ run kept = 40; print('it', 'stands')
 see it stands
 kill link
 $ $COPY; e=../new/crates/furb-agent/text/engine.min.py; { echo 'def newer(): return "The engine is new"'; cat $e; } > ../e && mv ../e $e; echo '7.0.2 (c534ef7a3, 1 January 2027)' > ../new/version; sh go.sh
-see main
+log main "names are in globals()"
 run print(newer(), kept + 2)
 see The engine is new 42
 $ (echo; sleep 1) | FURB_ROOT=$(cd ../new; pwd) furb link | head -1 | grep -F '"build":"7.0.2 (c534ef7a3, 1 January 2027)"'
