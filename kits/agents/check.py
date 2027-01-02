@@ -8,8 +8,8 @@ class Furb:
   def __call__(self, line):
     self.lines.append(line)
     if line["do"] == "send" and line["in"] == getattr(self, "lost", ""):
-      self.lost = ""  # its session is gone
-      raise Exception(f'no session is named "{line["in"]}"')
+      self.lost = ""  # gone
+      raise Exception(f'no session is named "{line["in"].partition("@")[0]}"')
     row = {"id": "1", "top": "/near", "name": "red", "does": "works", "since": 0, "last": 5, "by": "main", "model": "opus/high", "cost": 1.5, "why": "", "question": "", "first": "Paint the door", "said": None}
     if line["do"] == "begin":
       far = line["folder"] == "/far/wing"  # a worktree, whose agents bear its folder for those elsewhere

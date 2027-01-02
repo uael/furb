@@ -70,8 +70,8 @@ async def _there(machine, command, timeout, files=True):
     lays = f'git update-ref HEAD {await _furb("send", name)} && git read-tree --reset -u HEAD && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n' if files else ""  # a guard holds --hard
     got = await _furb("run", name, code=f"a = await bash({lays + command!r}, timeout={timeout}, ok=None)\nprint(a.code)\nprint(a)", did=f"for {me.name}")
   except Refused as x:
-    if not (old and f'no session is named "{name}"' in str(x)): raise
-    name = ""  # it is gone, so another takes its place
+    if not (old and f'no session is named "{name.partition('@')[0]}"' in str(x)): raise
+    name = ""  # gone, so another
     return await _there(machine, command, timeout, files)
   finally:
     asks.cancel()
