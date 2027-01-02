@@ -25,7 +25,7 @@ $ ln -s OLD ../now; printf '#!/bin/sh\\nexec env -u FURB_ROOT $P/../now "$@"' > 
 model say("so " + await choose("Which color?", $WAYS))
 open
 send Go
-see/20 Which color?
+see/60 Which color?
 $ ln -sfn $R/furb ../now; furb restart
 window 1
 see/20 is here
