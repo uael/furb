@@ -7,12 +7,11 @@ import play, reds
 
 KITS = {one.parent.name: one.parent for one in sorted(play.root.glob("kits/*/kit.toml"))}
 OUTSIDE = {play.named(one): one for one in play.beside() if play.named(one) not in KITS} if "--near" not in sys.argv else {}
-SMALL = "providers rules skills compact images setup store".split()
-APART = "claude-cli acp dictation voice browser rex guard".split()  # they want another program, a model to fetch, or a person who wants to be asked
+exec("".join(re.findall(r"(?m)^(?:SMALL|MORE) = .*\n", (KITS["setup"] / "window.py").read_text())))  # what the setup turns on
 BAD = re.compile(r".*(?:✗ \S+ of |\bfailed\b|by a fault|\bunknown\b|Traceback|not defined|No command|\bis off: ).*")
 PLANT = 'x = choose\n'  # its name comes last, since a kit sees what those before it gave
 
-READY = "see/120 model.py"  # its first start compiles, and the input names the model once the session is there: what shows before is no page of any kit
+READY = "see/120 model.py"  # the input names the model once the session is there: what shows before is no page of any kit
 
 def words(kit):
   """What only this kit gives: its verbs as an agent reads them, and its commands."""
@@ -26,7 +25,7 @@ def holds(state):
   """Which are on in it: those of the tree, and those of outside."""
   sign, name = state[0], state[1:]
   if sign == "=": return {name}, []
-  return {*KITS} - ({name} if sign == "-" else {*KITS} - {*SMALL} if state == "small" else set()), [name] if sign == "+" else [one for one in OUTSIDE if one not in APART] if state == "full" else []
+  return {*KITS} - ({name} if sign == "-" else {*KITS} - {*SMALL} if state == "small" else set()), [name] if sign == "+" else [one for one in OUTSIDE if one in MORE] if state == "full" else []
 
 class Set(play.World):
   def __init__(self, state):
