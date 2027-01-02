@@ -170,6 +170,7 @@ impl Site {
     }
     // Before the lock, since a disk that goes away holds for ever whoever reads there.
     let (version, counts) = (self.version(), &self.counts(&Info::default()));
+    let env = &self.env(counts, false);
     let _one = held(&self.asking);
     if let Some(offers) = kept() {
       return offers;
@@ -182,7 +183,7 @@ impl Site {
         let program = folder.join(kit.pointer("/provider/program")?.as_str()?);
         let given = json!({"settings": counts.given(name, kit)}).to_string();
         Some((name, kit, thread::Builder::new().spawn_scoped(threads, move || {
-          runs(python(&[], self.env(counts, false)).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
+          runs(python(&[], env.clone()).arg(program).arg("models"), &given, Duration::from_secs(20)).and_then(|out| Ok(serde_json::from_str::<Value>(&out)?))
         })))
       }).collect();
       for (name, kit, told) in asked {
