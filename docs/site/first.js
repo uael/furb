@@ -16,13 +16,6 @@ function play(box, { end, rest, draw }) {
   if (!still) { new IntersectionObserver(now => { seen = now.at(-1).isIntersecting; begin() }, { rootMargin: "-25% 0px -25% 0px" }).observe(box); document.addEventListener("visibilitychange", begin) }
 }
 
-// The films of a part begin together, once they are loaded and seen. Until then, and with no script, each picture shows its end
-if (!still) for (const part of all("section:has([data-film])")) {
-  const films = all("[data-film]", part), slim = matchMedia("(max-width: 700px)").matches
-  const loaded = Promise.all(films.map(async it => URL.createObjectURL(await (await fetch(slim && it.dataset.narrow || it.dataset.film)).blob())))
-  new IntersectionObserver(async (now, eye) => { if (now.at(-1).isIntersecting) { eye.disconnect(); (await loaded).forEach((film, n) => { one("source", films[n].parentNode)?.remove(); films[n].src = film }) } }, { rootMargin: "0px 0px -35% 0px" }).observe(films[0])
-}
-
 // The skill by tests and one reply, step by step. data-slow plays what is over too fast to see that many times slower
 for (const table of all(".steps")) {
   const box = table.closest("section"), steps = all("li", table), secs = one(".wish .secs", box), end = +steps.at(-1).dataset.to, slow = +(table.dataset.slow ?? 1)

@@ -29,9 +29,9 @@ furb
 
 The first start asks you to connect an account. To choose models and extensions as well, type `/onboard`. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told."></picture>
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told. In a separate session it starts five agents, and each of them fixes another bug."></picture>
 
-<p align="center"><sub>From the session described below, with Claude Sonnet 5.6. Waits are cut, and some steps are slowed down.</sub></p>
+<p align="center"><sub>First the session described below, then a separate one whose five agents don't use `tdd`, both with Claude Sonnet 5.6. Waits are cut, and some steps are slower or faster than they were.</sub></p>
 
 ## Example: a bug in humanize
 
