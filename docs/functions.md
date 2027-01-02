@@ -65,30 +65,55 @@ It turns out that js-yaml has dropped a function that the blog calls in `posts.j
 
 ## Let the model repair the rest
 
-Inside a function, `ask` gives the model a job and waits until it's done. The model can edit files and run commands for that, just as in any session. Here it gets its turn after the first test run, if that failed:
+Inside a function, `ask` gives the model a job and waits until it's done. The model can edit files and run commands for that, just as in any session. Here it gets its turn after the first test run, if that failed. This is the whole file again, with two new steps in the middle:
 
 ```python
+# .agents/skills/upgrade/upgrade.py
+async def upgrade():
+    """Update each dependency on its own, and keep it if the tests pass."""
+    if await bash("git status --porcelain"):
+        raise Refused("Commit your own changes first")
+    broken = {}
+    old = json.loads(await bash("npm outdated --json", ok=(0, 1)))
     for name in old:
         update = f"npm install --save-exact {name}@latest 2>&1 && npm test 2>&1"
         r = await bash(update, ok=None)
-        if r.code != 0:  # new: the model repairs our code
+        if r.code != 0:
+            # new: the model repairs our code
             await ask(str, f"The update of {name} fails. Change our code until "
                 f"it's in and the tests pass. Leave the tests alone and "
                 f"commit nothing:\n{r}")
-            r = await bash("git reset -q && git checkout -q -- test && "
-                f"git clean -fdq test && {update}", ok=None)
+            # new: our own tests come back, and then the update has to pass them
+            await bash("git reset -q && git checkout -q -- test && git clean -fdq test")
+            r = await bash(update, ok=None)
         if r.code == 0:
             await bash(f"git add -A && git commit -qm 'Update {name}'")
         else:
             await bash("git reset -q --hard && git clean -fdq && npm ci")
             broken[name] = r
+    print(f"{len(old) - len(broken)} updated, held back: {', '.join(broken) or 'none'}")
+    return broken
 ```
 
 The `str` is the type of the answer, which the function doesn't even look at, because a model can say that everything works now and be wrong. So the function puts your own tests back, which are in the folder `test` here, and does the update once more. If the tests pass this time, the model's changes are committed together with the new version. If they don't, the package goes back to its old version, and what the model changed is gone too.
 
 Only the folder `test` is protected like that. A model could still make the tests pass by changing the `scripts` in `package.json`, so have a look at the commits before you push them.
 
-Now commit `upgrade.py` again, load it with the same `cat` line and call it. Five packages are up to date already, so the model gets three jobs, and whatever it can't repair is held back as before. Next month, the packages that don't break anything go through without a model again.
+Now commit `upgrade.py` again, load it with the same `cat` line and call it. Five packages are up to date already, so the model gets three jobs, and whatever it can't repair is held back as before.
+
+Next month, the packages that don't break anything go through without a model again. Here's what such a later run returned on the same blog, with a version of `upgrade` that furb had written itself and that also tells what was repaired. Seven packages had an update, and Claude Sonnet only had to look at one of them:
+
+```
+compression 1.8.1 -> 1.8.2
+dotenv 17.4.2 -> 18.0.10
+express 5.2.1 -> 5.3.0
+js-yaml 4.2.0 -> 5.7.0, fixed: js-yaml 5 no longer reads dates by default,
+  so posts.js now passes CORE_SCHEMA.withTags(yaml.timestampTag) to
+  yaml.load; all 6 tests pass.
+marked 18.0.4 -> 18.4.5
+marked-gfm-heading-id 4.1.4 -> 4.1.5
+nanoid 5.1.11 -> 6.0.2
+```
 
 ## Let the agent find it
 
