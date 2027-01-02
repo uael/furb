@@ -59,14 +59,14 @@ async def bash_at(machine, command, timeout=600):
   return await _there(machine, command, timeout)
 
 async def _there(machine, command, timeout, files=True):
-  """files lays those of now there first, over what the last command left."""
+  """files lays those of now over what is there."""
   top, _, rest = str(await bash("git rev-parse --show-toplevel --show-prefix")).partition("\n")
   free = me.there.setdefault(f"{machine} {top}", [])
   name = free.pop() if free else await start_agent(f"{me.name}-runs@{machine}")  # each runs one at a time, and what it built stays for the next
   if name in me.began: me.began.remove(name)  # it asks no model, so it takes the place of no agent
   asks = asyncio.ensure_future(_asks(name))
   try:
-    lays = f'git reset -q --hard {await _furb("send", name)} && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n' if files else ""
+    lays = f'git update-ref HEAD {await _furb("send", name)} && git read-tree --reset -u HEAD && cd "$(git rev-parse --show-toplevel)"/{shlex.quote(rest.strip())} || exit\n' if files else ""  # a guard holds --hard
     got = await _furb("run", name, code=f"a = await bash({lays + command!r}, timeout={timeout}, ok=None)\nprint(a.code)\nprint(a)", did=f"for {me.name}")
   finally:
     asks.cancel()

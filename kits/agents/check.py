@@ -42,7 +42,7 @@ def far(w):
   """A command on another machine runs in the files of now, one at a time in each agent there, which stays for the next and takes the place of no agent. Its code raises as here, and one that a person there has to allow says so once"""
   w.furb.says = "0\nbuilt\n"
   got = w.go("await bash('git init -q')\nboth = bash_at('box', 'make'), bash_at('box', 'test')\nprint(await asyncio.gather(*both), await bash_at('box', 'more'))")
-  assert got.count("built") == 3 and len(w.furb.did("begin")) == 2 and not w.heap.furb.me.began and "git reset -q --hard" in w.furb.did("run")[-1]["code"], got
+  assert got.count("built") == 3 and len(w.furb.did("begin")) == 2 and not w.heap.furb.me.began and "git read-tree --reset -u" in w.furb.did("run")[-1]["code"], got
   w.furb.says = "4\nno\n"
   assert "make, exit 4 at box" in w.go("await bash_at('box', 'make')")
   assert len(w.furb.did("begin")) == 2
@@ -64,7 +64,7 @@ def full(w):
   assert "box: PATH" in got and " cores here " in got, got
   w.furb.says = "0\nup, load average: 900.10, 0.2\n64\n"
   assert "cores here" not in w.go(run.replace(".path", "")) and "48,55" in w.past()
-  assert sum("git reset" in one["code"] for one in w.furb.did("run")) == 1  # who is asked for its load keeps what a command left there
+  assert sum("git read-tree" in one["code"] for one in w.furb.did("run")) == 1  # asking its load lays none
   w.furb.says, w.heap.furb.kits["agents"]["_LOAD"] = "3\nno\n", "exit 3"
   assert "48,55 50,01" in w.go("print('' + " + run[7:-7] + ")"), w.read  # and with no load of any it runs here
 
