@@ -84,7 +84,7 @@ Motion tells that something works or changed for him, in one small language:
 
 | It says | It looks like | Its measure |
 |---|---|---|
-| this works now | one picture of light plays over the whole page by the clock, and each such word and sign shows its part of it | rose and blue drift, a light crosses at 24 columns a second and a slow one against it |
+| this works now | one picture of light plays over the whole page by the clock, and each such word and sign shows its part of it | the ink of the word and `lit` alone: a light crosses at 24 columns a second, now faster, now slower, a slow one against it, and a fine ripple comes and goes in patches |
 | this line runs | its number turns into the spinner of its kind, and its ground is lit | one cell, 8 signs a second |
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |

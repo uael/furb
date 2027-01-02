@@ -181,13 +181,13 @@ fn soft(far: f64) -> f64 {
   0.5 + 0.5 * (far.clamp(0.0, 1.0) * PI).cos()
 }
 
-/// How much rose, blue and light falls on a cell: one picture over the whole page by the clock alone, so no word that comes or goes moves it.
-fn lit(column: f64, row: f64, time: f64) -> [f64; 3] {
+/// How bright, from 0 to 1, the light makes a cell: one picture over the whole page by the clock alone, so no word that comes or goes moves it.
+fn lit(column: f64, row: f64, time: f64) -> f64 {
   let (wave, aslant) = (|turns: f64, sharp| (0.5 + 0.5 * (TAU * turns).sin()).powi(sharp), column + 2.0 * row);
-  let (rose, blue) = (wave(time / 5.3 - aslant / 44.0, 2), wave(time / 7.9 + (column - 3.0 * row) / 36.0, 2));
-  // the quick one hurries and lingers
-  let (quick, slow) = (wave((time * 24.0 + 9.0 * (time * 0.7).sin() - aslant) / 64.0, 6), wave((time * 11.0 + column - 1.5 * row) / 58.0, 6));
-  [rose * 0.85, blue * (0.9 - 0.45 * rose), (quick + slow * 0.5).min(1.0)]
+  // the quick one hurries and lingers, and a ripple shows in broad patches
+  let (quick, slow) = (wave((time * 24.0 + 9.0 * (time * 0.7).sin() - aslant) / 64.0, 8), wave((time * 11.0 + column - 1.5 * row) / 46.0, 8));
+  let ripple = wave(time / 1.9 - aslant / 15.0, 3) * wave(time / 7.9 + (column - 3.0 * row) / 36.0, 2);
+  1.0 - (1.0 - quick) * (1.0 - slow * 0.65) * (1.0 - ripple * 0.45)
 }
 
 /// A color on its way to another one, `part` of 1 at the nearest step, so a cell keeps it through several pictures.
@@ -604,7 +604,7 @@ impl Painter {
   /// Draw what moves by itself as it stands now: one picture over all words that glow.
   #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, clippy::cast_precision_loss, reason = "a time after 1970 and the cells of one row stand far inside of each type")]
   fn moves(&mut self, new: &mut [Cell]) {
-    let (time, [ember, hues @ ..]) = (self.time, ["ember", "keyword", "string", "lit"].map(|name| self.look(name).ink));
+    let (time, [light, dim]) = (self.time, ["lit", "dim"].map(|name| self.look(name).ink));
     let turned = SPINNER.get((self.time * 8.0) as usize % SPINNER.len()).copied().unwrap_or(' ');
     let solid = self.solid.as_ref().zip(self.alive.iter().find(|run| run.kind == SOLID)).map(|(one, run)| {
       let first = new.get(run.cells.start).map_or(0, |cell| cell.glyph as usize);
@@ -622,8 +622,8 @@ impl Painter {
         if run.kind & TURNS != 0 && SPINNER.iter().any(|one| u32::from(*one) == cell.glyph) {
           cell.glyph = u32::from(turned);
         }
-        let ink = if cell.style.ink == 0 { ember } else { cell.style.ink };
-        cell.style.ink = hues.into_iter().zip(lit(column as f64, run.y as f64, time)).fold(ink, |ink, (hue, part)| mix(ink, hue, part, SHADES));
+        let ink = if cell.style.ink == 0 { dim } else { cell.style.ink };
+        cell.style.ink = mix(ink, light, lit(column as f64, run.y as f64, time), SHADES);
         column += usize::from(cell.wide);
       }
     }
@@ -1369,16 +1369,13 @@ mod tests {
     let pages = [&words[..], &words[1..], &[]].map(|those| {
       json!(["c", {}, words.iter().map(|word| json!(["t", {}, [[*word, if those.contains(word) { "#000000 glow" } else { "" }]]])).collect::<Vec<_>>()])
     });
-    let mut painter = Painter { theme: HashMap::from([("lit", "#ffffff"), ("keyword", "#ff0000"), ("string", "#00ff00")].map(|(name, ink)| (name.to_owned(), Style::word(ink)))), ..Painter::default() };
+    let mut painter = Painter { theme: HashMap::from([("lit".to_owned(), Style::word("#ffffff"))]), ..Painter::default() };
     let bright = |painter: &Painter| painter.alive.iter().map(|run| (run.y, painter.new.get(run.cells.clone()).unwrap().iter().map(|cell| cell.style.ink & 0xFF).collect::<Vec<_>>())).collect::<HashMap<_, _>>();
-    let mut inks = Vec::new();
     let pictures: Vec<_> = (0_u32..900).map(|n| {
       painter.time = 1_798_843_000.0 + f64::from(n) / 60.0;
       if n % 30 == 0 { framed(&mut painter, &pages[usize::from(n % 60 == 30)], 40, 12); } else { painter.again(); }
-      inks.extend(painter.new.iter().map(|cell| cell.style.ink));
       bright(&painter)
     }).collect();
-    assert!([0xFF_0000, 0xFF00].iter().all(|hue| inks.iter().any(|ink| ink.trailing_zeros() >= 8 && ink & hue > hue / 2)), "it is more than one light");
     let leap = pictures.windows(2).flat_map(|two| two[0].iter().filter_map(|(y, one)| one.iter().zip(two[1].get(y)?).map(|(one, two)| one.abs_diff(*two)).max())).max().unwrap();
     assert!(leap < 65, "a cell changes by {leap} of 255 from one picture to the next");
     for (y, last) in [(1, 7), (2, 6)] {
