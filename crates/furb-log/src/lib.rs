@@ -182,6 +182,8 @@ impl Log {
 
   pub fn entry(&self, row: i64) -> Result<Option<Entry>> { self.one("row = ?", params![row]) }
 
+  pub fn kind(&self, row: i64) -> Result<Option<String>> { Ok(self.asks("select kind from log where row = ?")?.query_row([row], |r| r.get(0)).optional()?) }
+
   /// The first event at a row or after it.
   pub fn next(&self, row: i64) -> Result<Option<Entry>> { self.one("by is null and row >= ? order by row limit 1", params![row]) }
 
@@ -258,7 +260,9 @@ impl Log {
   /// At most `most` rows before one, the oldest first, and whether none is left: down to `until` in any case, and within 1 MB at most `more`
   /// on to where their first program began. `look` gives a row as it shows, its size and that beginning.
   pub fn before<T>(&self, row: i64, most: usize, until: i64, more: i64, look: impl Fn(&Entry) -> Option<(T, usize, Option<i64>)>) -> Result<(Vec<T>, bool)> {
-    let mut find = self.asks(&format!("select {FIELDS} from log where row < ? order by row desc"))?;
+    // What no face draws can be a whole past, as what a reply sends, so it is not read.
+    let mut find = self.asks("select row, at, cause, key, by, line, case kind when 'reply' then json_array(kind, said -> '$[1]') else said end from log
+      where row < ? and (kind in ('say', 'wrote', 'back', 'done') or by is not null and kind not in ('commands', 'begin')) order by row desc")?;
     let mut rows = find.query([row])?;
     let (mut got, mut all, mut size, mut from, mut least) = (Vec::new(), true, 0, i64::MAX, 0);
     while let Some(row) = rows.next()? {
@@ -442,15 +446,14 @@ pub fn packs(path: &Path) -> Result<bool> {
   log.db.execute_batch(&[COMMITS, include_str!("tables.sql")].concat())?;
   let now = log.db.unchecked_transaction()?;
   let Some(born) = log.born(log.last()?)? else { return Ok(false) };
-  // Each name of a text in what lives, wherever it stands in a row.
-  let mut lives = BTreeSet::new();
-  let mut rows = log.asks("select said from log where row >= ?")?;
-  let mut each = rows.query([born.row])?;
-  while let Some(row) = each.next()? {
-    lives.extend(names(row.get_ref(0)?.as_str()?).map(str::to_owned));
-  }
-  drop(each);
-  drop(rows);
+  // Each name of a text in some rows, wherever it stands in one.
+  let named = |which: &str| -> Result<BTreeSet<String>> {
+    let (mut all, mut rows) = (BTreeSet::new(), log.asks(&format!("select said from log where {which}"))?);
+    let mut each = rows.query([born.row])?;
+    while let Some(row) = each.next()? { all.extend(names(row.get_ref(0)?.as_str()?).map(str::to_owned)); }
+    Ok(all)
+  };
+  let lives = named("row >= ?")?;
   let mut pack = Pack::default();
   let mut begins = Vec::new();
   let mut rows = log.asks("select row, said from log where kind = 'begin' and row < ? and length(said) > 200 order by row")?;
@@ -466,12 +469,7 @@ pub fn packs(path: &Path) -> Result<bool> {
   drop(rows);
   if pack.all.len() < CROSSED {
     (pack, begins) = <_>::default();
-    let mut waits = BTreeSet::new();
-    let mut rows = log.asks("select said from log where kind = 'begin' and row < ? and length(said) > 200")?;
-    let mut each = rows.query([born.row])?;
-    while let Some(row) = each.next()? {
-      waits.extend(names(row.get_ref(0)?.as_str()?).map(str::to_owned));
-    }
+    let waits = named("kind = 'begin' and row < ? and length(said) > 200")?;
     let mut texts = log.asks("select sha, text from text order by rowid")?;
     let mut each = texts.query([])?;
     while pack.all.len() < OTHERS && let Some(row) = each.next()? {

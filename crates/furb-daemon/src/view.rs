@@ -44,6 +44,8 @@ fn failed(name: &str, text: &str) -> Failed {
 /// One row for a face, or nothing for what no face draws. With `whole` no text is cut.
 pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
   let call = |row: i64| log.entry(row).ok().flatten();
+  // What caused it can be a whole past, and most often its kind says enough.
+  let caused = |kind: &str| log.kind(entry.cause).is_ok_and(|is| is.as_deref() == Some(kind));
   let most = if whole { usize::MAX } else { MOST };
   let room = |kind: &str, all: usize| if !whole && matches!(kind, "look" | "furb") { ASKED } else { all };
   let mut left = 0;
@@ -60,9 +62,9 @@ pub(crate) fn row(entry: &Entry, whole: bool, log: &Log) -> Option<Row> {
     (None, "done") => ended(entry, call, &mut left, most, room)?,
     (None, _) | (Some(_), "commands" | "begin") => return None,
     // What a start tells of the past is a note of a kit, and no cut.
-    (Some(_), "told") if entry.text(1) == "past" && call(entry.cause).is_some_and(|event| event.kind() != "begin") => Did::Cut { text: cut(entry.text(2), false, &mut left, most.max(PAST)), clear: entry.said.get(3) == Some(&Value::Bool(true)) },
+    (Some(_), "told") if entry.text(1) == "past" && !caused("begin") => Did::Cut { text: cut(entry.text(2), false, &mut left, most.max(PAST)), clear: entry.said.get(3) == Some(&Value::Bool(true)) },
     // Words that came stand there already, as the event that brought them.
-    (Some(_), "told") if call(entry.cause).is_some_and(|event| event.kind() == "say" && event.text(1) == entry.text(1)) => return None,
+    (Some(_), "told") if caused("say") && call(entry.cause).is_some_and(|event| event.text(1) == entry.text(1)) => return None,
     (Some(by), "told") => {
       let name = if by == "first" && entry.text(1).trim_start_matches("program ").starts_with("first") { by.clone() } else { owned(1) };
       Did::Told { name, text: cut(entry.text(2), true, &mut left, most), fault: (entry.text(3) == "raised").then(|| failed(entry.text(1), entry.text(2))) }

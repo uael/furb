@@ -8,7 +8,7 @@ One agent is one file, and all that it is comes from that file. The tables, a lo
 
 ## The one truth
 
-One SQLite file for each agent (92; one for a session, with three doors in the core, 75: that still knows several agents). One daemon serves a person, and each session is one agent: one that nobody uses goes with its folder, and a fork is a copy that owes its source nothing. The memory of its
+One SQLite file for each agent (92; one for a session, with three doors in the core, 75: that still knows several agents). One daemon serves a person, and each session is one agent: one that nobody uses goes with its folder. The memory of its
 sandbox stands in the file `heap` beside it as a cache: it can be thrown away, and the events then make it again. A text of furb, and
 each one of over 1,000 bytes, stands once in the table `text`, by its digest. Everything else derives from the log.
 
@@ -55,7 +55,7 @@ It is repaired until that same session opens and goes on. It holds weeks of work
 2. `furb log NAME --faults` names the event at which it stops, and `furb repair` says what is wrong with the file. When the text of furb or a kit is at fault, repair that, and play the copy on it.
 3. When the log is, repair the copy by code, and compare it with the original by key: each message of a person, each open ask and each answer stands there.
 4. Put it in place only once the copy went on with a real message. The case becomes a story of `check/stories.toml`.
-5. Tell the person at the start what is broken and what he can do meanwhile, and again when that changes. Name no time for the repair, since it is a guess. Run the very command with which he opens the session yourself, and only after it opened tell him once, unasked, with that command and no question before it. The same holds for a window that is repaired.
+5. Tell the person at the start what is broken and what he can do meanwhile, and again when that changes. Run the very command with which he opens the session yourself, and only after it opened tell him once, unasked, with that command and no question before it. The same holds for a window that is repaired.
 
 Before you say that a word is lost, read each place that can hold it, the messages of people first, and name them: `spares/`, the folders `damaged<time>`, the last requests to the model in `jobs/reply*/ask.json`, and what the program of the provider keeps.
 Only when a run showed that no repair opens the session, a new one takes all of it from these places: each word of a person, those too that this session had taken over from earlier ones, the open asks, the agents and what they know, compared by key as in 3. Its first words to the person say which session is gone, and why.
@@ -66,9 +66,8 @@ That a past plays again with no difference goes before speed, also where a sessi
 
 A session that one version since 0.5.0 made opens, goes on and plays again with no difference in each later one, and no major version ends that. The same
 holds for one that somebody got from another person and opens in his own furb. So each thing that a past rests on carries a version. At a release a real session
-of it is kept as a file. A check opens it on each newer build, under another home and another user, and no call that the log holds differs. A change that it does not survive brings the step that lifts it.
-One kind of change has no such step: another interpreter that gives another value for the same program. So a past plays in the interpreter that made it: the home keeps each one that served there (`lasts` in `crates/furb-daemon/src/site.rs`; 90; each past anew on the newest 75: one that differs stops its session), and a newer furb still gives it each import that it asks for. Where it is gone, as for a session of somebody else, the newest plays it.
-The command that makes a release refuses while that check is red or was not played on this build.
+of it is kept as a file. A check opens it on each newer build, under another home and another user, and no call that the log holds differs.
+One kind of change has no step that lifts it: another interpreter that gives another value for the same program. So a past plays in the interpreter that made it: the home keeps each one that served there (`lasts` in `crates/furb-daemon/src/site.rs`; 90; each past anew on the newest 75: one that differs stops its session), and a newer furb still gives it each import that it asks for. Where it is gone, as for a session of somebody else, the newest plays it.
 
 ## A step
 
@@ -115,7 +114,7 @@ A class is made with nothing in it and filled then, so no `__init_subclass__` an
 
 ## The name of a call
 
-The place of its row in the log of its agent (90). No counter exists, so two calls of one agent can never share a name. Outside its log a
+The place of its row in the log of its agent (90). So two calls of one agent can never share a name. Outside its log a
 call is named with its agent, as the key of a word to another agent is.
 Refused: a counter in the sandbox (70).
 
@@ -126,10 +125,7 @@ A living agent can take another name (92), and that changes nothing which has th
 
 ## Time
 
-| Option | Weight | Why |
-|---|---|---|
-| **Time is a value of each event, and a deadline is a call** | 91 | The core never reads a clock. A replay gets the same times, and a test moves time by a number. |
-| Order alone, with no time in the core | 48 | `sleep`, a timeout and a retry at the reset of a limit then need a timer of their own in each part outside. |
+**Time is a value of each event, and a deadline is a call** (91; no time in the core 48: `sleep` and each retry then need a timer outside). So a replay gets the same times, and a test moves time by a number.
 
 Four rules follow:
 
@@ -140,6 +136,6 @@ Four rules follow:
   moment has passed, also after the machine slept.
 - The limit of a step is fuel: a count of the instructions that the interpreter ran, never a time (87, against 62 for a clock of the daemon). A
   busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
-  step by a number. The log still says that a step was cut.
+  step by a number.
 
 The price: a program that times a loop of its own reads zero, and measures with a command instead.
