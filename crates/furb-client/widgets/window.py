@@ -435,12 +435,11 @@ def arrives(shot, data="", sha="", why=""):
     head = base64.b64decode(data[:32])
     size = [int.from_bytes(head[n:n + 4], "big") for n in (16, 20)]  # one that was cut before its size has none
     shot.sha, shot.bytes, shot.size, shot.why = (sha, data, size, "") if head[:4] == b"\x89PNG" and all(size) else (sha, "", None, "isn't a PNG, so it opens outside this window")
-held_for = types.SimpleNamespace(images=60)  # seconds
 def forgets():
   """Let go of what no page showed for a minute, in the terminal and here."""
   for n, at in [*painted.items()]:
     if not at: painted[n] = me.now
-    elif me.now - at > held_for.images: del painted[n]; me.seq += 1; do("act", {"image": [n, 0, 0, "", ""]})
+    elif me.now - at > 60: del painted[n]; me.seq += 1; do("act", {"image": [n, 0, 0, "", ""]})
   if not painted and not me.parts: shots.clear()
 def by_line(said):  # of a text colored as one, since a line within a long string says nothing of that
   made = [[]]
@@ -1844,10 +1843,9 @@ def receive(kind, *x):
   me.was, me.frame, me.next = me.next, None, 0.0  # now, unless what came brings nothing new
   me.acting = kind in ("key", "type", "paste", "click", "menu", "caret", "marked", "bar", "pull", "edited")
   if me.acting or kind in ("wheel", "draft", "seeks", "fills", "spans", "older", "size", "rest", "holds", "leaves") or kind == "focused" and me.now > me.began + 2: me.near = me.touched = me.now
-  armed = sure.of
-  if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
   if me.acting: me.focused, me.marks, me.held, notices[:] = me.focused or not me.parts, kind == "marked", 0.0, [n for n in notices if n[1] != "bad"]  # his next act ends it
-  light = not armed and (kind == "wheel" or holder().name == "Input" and (kind == "type" or kind == "key" and bool(edits("", 0, x[0]))) or kind == "key" and x[0] in ("up", "down", "pageup", "pagedown") and keys.on != "Sessions")
+  light = not sure.of and (kind == "wheel" or holder().name == "Input" and (kind == "type" or kind == "key" and bool(edits("", 0, x[0]))) or kind == "key" and x[0] in ("up", "down", "pageup", "pagedown") and keys.on != "Sessions")
+  if me.acting and x[0] not in ("enter", sure.of): sure.of = ""
   if kind not in ("told", "laid", "rest"): me.urgent = light and me.urgent is not False
   me.moved += not light and kind not in ("laid", "rest", "told") or kind == "told" and bool({"line", "notes"} & x[0].keys())
   match [kind, *x]:

@@ -6,9 +6,8 @@ VERBS = {"begin": ("Started", "agent"), "end": ("Ended", "agent"), "bash": ("Ran
 def fault_in(a):
   """The fault that ended a program, as its line, reason and failed call, or None, as for a stop or his own words to a choice."""
   if not a.fault or a.halted or (by := ended_by(a)) and by.halted or any(b.kind == "ask" and told(b.value).split("\n")[-1] == a.fault["why"] for b in a.acts): return None
-  return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else OWED.sub(lambda m: "nobody waits for this answer" if m[1] else "its answer does not fit the question", REFUSED.sub("", a.fault["why"])), by
+  return a.fault.get("line") or next((b.line for b in reversed(a.acts) if b.fails), 0), because_of(by) if by else re.sub(r"(?s)\AYou owe \{(\})?.* is no answer to .*", lambda m: "nobody waits for this answer" if m[1] else "its answer does not fit the question", REFUSED.sub("", a.fault["why"])), by
 REFUSED = re.compile(r"\A(furb\.)?Refused: |[.:] It wrote:$")
-OWED = re.compile(r"(?s)\AYou owe \{(\})?.* is no answer to .*")  # what answer() says to a model
 def ended_by(a):
   """The call whose fault ended a program, or None: the fault ends as its reason or what it wrote."""
   why_ = REFUSED.sub("", plain(a.fault["why"])).strip()

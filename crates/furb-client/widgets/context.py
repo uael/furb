@@ -223,8 +223,7 @@ def _(below, wide, whole=False):
   if not used and not open_ and fresh(): return None
   reads_ = whole or one("Context").stands()
   mine = paid_by() if open_ and reads_ and reads.tab == "Cache" and not fresh_cut() and not past_of() else all_
-  counts_ = [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint")]
-  made = drawer("context", "Context", panel(wide, reads_) if open_ else [], [*counts_, (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ else "", full(used / whole_) if whole_ else "")], foot=[text(*context_bar(wide, mine), cut=True, on="context"), costs(wide)], on="context", open_=open_)
+  made = drawer("context", "Context", panel(wide, reads_) if open_ else [], [(f"{size(used)}" if used or whole_ else "", "dim"), (f" of {size(whole_)}  " if whole_ else "", "faint"), (f"{'≈ ' * bool(fresh_cut() or past_of())}{used / whole_:.0%}" if whole_ else "", full(used / whole_) if whole_ else "")], foot=[text(*context_bar(wide, mine), cut=True, on="context"), costs(wide)], on="context", open_=open_)
   return column(*made[2][1:]) if whole else made
 
 

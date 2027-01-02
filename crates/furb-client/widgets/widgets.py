@@ -256,6 +256,7 @@ def rows_now():
 def room(below):
   """The rows from where he reads upwards, one and a half screens of them."""
   (rows, keys), t = rows_now(), view.talk
+  if keys != sight.keys: me.urgent = False  # a row that is new and one from before would be taller together than either page
   if not rows and me.barred and not view.id: return middle(text((me.barred, "warn")))
   if not rows and t.come and not fresh(): older()
   if not rows and (halts() or is_removed()): return middle()
@@ -509,8 +510,7 @@ def more_of(s, row_, about_="", what="more"): return column("", row_, box(column
 def noted(below, s):
   if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or a.runs.get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
   if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
-  open_ = is_more(s)
-  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if open_ else icon("folded"), right=unfolded(open_), **INSET, **unfolds(s)))
+  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if is_more(s) else icon("folded"), right=unfolded(is_more(s)), **INSET, **unfolds(s)))
 
 @draws(*CONTROLS)
 def _(below, s):
