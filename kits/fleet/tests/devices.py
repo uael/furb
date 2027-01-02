@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/fleet/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
-import array, base64, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
+import array, base64, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, random, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, SAFARI, MAC = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv, sys.platform == "darwin"
 sys.path.insert(0, str(KIT.parents[1] / "check"))
@@ -91,7 +91,7 @@ class Desk(World):
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "30", "-subj", "/CN=box.ts.net", "-addext", "subjectAltName=DNS:box.ts.net,DNS:mini.ts.net", "-keyout", key, "-out", seal], check=True, capture_output=True)
     seal.write_text(seal.read_text() + key.read_text())
     (self.at / "u/.profile").write_text(f"PATH={self.at}:$PATH\n")  # so furb finds them before those of the person
-    with socket.socket() as free: free.bind(("127.0.0.1", 0)); self.port = free.getsockname()[1]
+    self.port = random.randrange(20000, 32000)  # what bind(0) names, any connection can take
     toml, own = self.home / "furb.toml", "[kits.fleet]\n"
     toml.write_text(toml.read_text().replace(own, "") + f"{own}port = {self.port}\n")  # else it takes his port
     self.site = f"https://box.ts.net:{self.port}"
