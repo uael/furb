@@ -24,7 +24,7 @@
 <header><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round" aria-hidden="true"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></svg>furb</a><a href="start.html">Docs</a><a href="kits.html">Kits</a><a href="https://github.com/uael/furb">GitHub</a><a href="./#install">Install</a><button type="button" class="theme" aria-label="Light or dark" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button></header>
 <div class="say">
 <h1>An open-source coding agent. Ask for a feature it lacks, and it adds it to itself.</h1>
-<p>When you catch yourself repeating an instruction, ask furb to make it a Python function. When you want your open pull requests beside the chat, ask for that. Tell it to keep what it wrote, and you have it in every later session.</p>
+<p>When you catch yourself repeating an instruction, ask furb to make it a Python function. When you want your open pull requests beside the chat, ask for that. Tell it to keep what it wrote, and you have it in every later session. It also keeps small functions that it wrote for its own work and goes on using.</p>
 <div class="plate line"><pre class="install"><code>curl -fsSL https://uael.github.io/furb/install.sh | sh</code></pre><button type="button" class="copy">Copy</button></div>
 <p class="mind">Works with your ChatGPT or Claude subscription, an API key or a local model. To watch a session without an account, type <code>/demo</code>.</p>
 <p class="small">It runs commands without asking, so try it <a href="start.html#run-it-in-a-container">in a container</a> first. Anthropic hasn’t approved furb: <a href="https://github.com/uael/furb#claude">read this before you connect Claude</a>.</p>
@@ -195,11 +195,13 @@
 </section>
 <section class="part more">
 <div class="head"><h2>The rest is one command away</h2>
-<p>The main extensions come with furb, and you install the others by name. They’re called <a href="kits.html">kits</a>, and so are the ones you ask for, like the list and Snake.</p></div>
+<p>An extension of furb is called a <a href="kits.html">kit</a>, and nearly everything in furb is one: the providers, the agents that start other agents, even the store that installs kits. So you can turn off or change what you don’t like. The main ones come with furb, and you install the others by name.</p></div>
 <dl>
-<div><dt>/fleet</dt><dd>Your sessions on your phone or another computer, over Tailscale</dd></div>
+<div><dt>/fleet</dt><dd>The sessions of all your computers in one list, also on your phone, over Tailscale</dd></div>
 <div><dt>/import</dt><dd>MCP servers and rules from Claude Code, Codex, Cursor or Pi, and your Claude Code sessions</dd></div>
-<div><dt>/model</dt><dd>Another model for each session, from your subscriptions, an API key or this machine</dd></div>
+<div><dt>/model</dt><dd>Another model for each session. Claude, ChatGPT, API keys and local models can all be connected at once</dd></div>
+<div><dt>/install dictation</dt><dd>Hold the space bar and speak your message. It’s written in English, whatever you speak, or in a language you choose</dd></div>
+<div><dt>/install voice</dt><dd>Talk with your agents from your phone, out loud, while they work</dd></div>
 <div><dt>/install guard</dt><dd>Asks you before risky commands, which furb doesn’t do on its own</dd></div>
 <div><dt>/install plan-mode</dt><dd>The agent only reads and thinks until you let it write</dd></div>
 <div><dt>/install git</dt><dd>Everything that changed on one page, where you comment on lines</dd></div>
@@ -267,7 +269,7 @@
 <p class="mind">furb runs commands as you and doesn’t ask first, so commit your changes before you give it real work. On a Mac they can change only your project, temporary folders and a few caches. On Linux and WSL they can change every file that you can, so <a href="start.html#run-it-in-a-container">run it in a container</a> there. What they print goes to your model. Type <code>/install guard</code> to be asked before commands like <code>git push</code>.</p>
 <p class="mind">Coming from Codex, Claude Code or Pi? Your AGENTS.md, CLAUDE.md and skills come along, your hooks and permission rules don’t. <a href="https://github.com/uael/furb#coming-from-another-agent">See the whole list</a></p>
 <p class="mind">To remove furb, run the install line again with <code>-s -- --remove</code> at its end. Your sessions stay.</p>
-<p class="mind">furb is free under the <a href="https://github.com/uael/furb/blob/main/LICENSE">AGPL-3.0</a>, which covers furb and not the code you write with it. It’s young: its first commit is from September 2026.</p>
+<p class="mind">furb is free under the <a href="https://github.com/uael/furb/blob/main/LICENSE">AGPL-3.0</a>, which covers furb and not the code you write with it. It’s young: work on it began in June 2026.</p>
 </section>
 <footer><a class="name" href="./"><svg viewBox="-112.5 -112.5 225 225" fill="none" stroke="currentColor" stroke-width="25" stroke-linecap="round" aria-hidden="true"><circle r="100"/><path d="M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3M0 0L-27 46.8"/></svg>furb</a>
 <nav aria-label="Docs"><a href="start.html">Getting started</a><a href="functions.html">Functions</a><a href="kits.html">Kits</a></nav>
