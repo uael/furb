@@ -4795,7 +4795,7 @@ key end
 see Row 699 of a long day
 wait
 gone more lines'''
-mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it. No row moves for a word of it
+mouse = '''client window 2 | What the mouse takes is what was said, with no mark and no gutter, also from or to the empty rows below it. No row moves for a word of it, and one that no clipboard took says so
 begin two
 begin six
 open
@@ -4806,7 +4806,10 @@ clip \n\nheard: Hello
 sent Two
 drag -6 heard: Two
 clip heard: Two
-gone copied'''
+gone copied
+$ for c in pbcopy wl-copy xclip xsel; do ln -sf /usr/bin/false ../$c; done
+drag -6 heard: Two
+see no clipboard program'''
 copies = '''client window 2 | /copy takes an answer or the whole talk as Markdown, with who said what
 open
 sent Hello

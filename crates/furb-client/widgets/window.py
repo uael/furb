@@ -711,11 +711,11 @@ COPIES = """tr -d '"' | base64 --decode | if [ "$SSH_CONNECTION" ]; then [ "$TMU
 def copy(text, lit=False):
   """What he marked is `lit` on the page, and all else told."""
   do("act", {"copy": (said := base64.b64encode(text.encode()).decode())})
-  each = Program("", lambda _: None, "/bin/sh", "-c", COPIES)  # half of all terminals take none from a program
+  each = Program("", lambda _: each.why and not (me.parts or me.far) and notice("no clipboard program took it, so only this terminal may have it", "warn", of="copy"), "/bin/sh", "-c", COPIES)  # half of all terminals take none from a program
   each.ends = True
   do("give", each.name, said)
   each.end()
-  if not lit: notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}", "", 3)
+  if not lit: notice(f"copied {many(len(text), 'character')}{', if this terminal allows it' * bool(me.far)}", "", 3, "copy")
 def untaken(why): notice(f"not taken: {why}", "bad", 60, "taken")
 def notice(said, style="dim", stay=8, of="", raw=""):
   """Tell him for some seconds what happened, why, and raw one press away. A newer one of its cause or is_past(of) ends it."""

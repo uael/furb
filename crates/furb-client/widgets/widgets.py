@@ -509,8 +509,8 @@ def more_of(s, row_, about_="", what="more"): return column("", row_, box(column
 @draws("note")
 def noted(below, s):
   if s.more and (a := s.talk.acts.get(getattr(s, "held", ""))) and a.end is None and (not a.code or a.runs.get("stuck")): return again(1)  # its next try can fail too, and letters that grow draw no other row anew
-  if not s.more: return column("", text((s.text, "dim"), lead=icon(s.sign), on=s.on, **INSET))
-  return more_of(s, text((s.text, "dim"), lead=icon(s.sign) if s.sign != "came" else "  " if is_more(s) else icon("folded"), right=unfolded(is_more(s)), **INSET, **unfolds(s)))
+  row_ = lambda sign, **o: text((s.text, "dim"), lead=icon(sign), **INSET, **o)
+  return more_of(s, row_(s.sign if s.sign != "came" or is_more(s) else "folded", right=unfolded(is_more(s)), **unfolds(s))) if s.more else column("", row_(s.sign, on=s.on))
 
 @draws(*CONTROLS)
 def _(below, s):

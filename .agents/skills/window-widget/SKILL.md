@@ -49,7 +49,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 - The answer to a command of your view stands in the talk behind the sheet, so a refusal looks like a press that did nothing. Give `run()` or `send()` a `then=f`: `f(value, why)` hears it, and shows why at the row that he pressed. A verb that does several things raises `Refused` when none was done, or it counts as done.
 - Beside a `Page` or a `Sheet` neither the input nor the card of a question shows. So what must stay in sight then is a `notice()` or a view with `floats = True`.
 - A view comes back by its name, since `keys.on` is kept, but its own attributes begin anew, also at each `show_view()`: what it shows stands in `state()`.
-- `esc` takes one step back, by an `ends()` of yours that ends with `super().ends()`, and its word stands in `keys()`.
+- `esc` takes one step back, by an `ends()` of yours that ends with `super().ends()`.
 - What your kit adds by `hints` shows only while the input has the keys.
 - The foot of a view comes from its `keys()`, so all its keys stand in that list, also one with no word in the foot. `esc` stands last, and is the one that always has room.
 - `file PATH`, `link URL`, `clip TEXT`, `key NAME`, `view NAME`, `goes ID`, `orders /LINE` and `writes TEXT` as `on=` have an act already. `key NAME` presses that key where the keys go, so a sign on the page that acts gets a `@press` of its own.

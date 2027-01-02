@@ -34,7 +34,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - A press is a down and an up on one thing. It counts also when the thing was drawn again between the two, and when the pointer slipped by one cell. A press outside of an open dialog, menu or card closes it, and does nothing else.
 - A drag selects text, two presses take the word and three the line. While he drags, the wheel or an edge scrolls on and the mark grows. At its end the text is copied, and lights up once: no words say it, and no row moves. What is copied in another way says so in a notice. Signs, line numbers and bars are not in the copy.
 - The second button opens the acts of the thing below it, right at the pointer. The first row names the thing, then comes the usual act, what destroys comes last and in `bad`. While he points at a row that has such acts, one sign at its end, `⋯`, opens the same menu, in cells kept free.
-- The wheel moves what is under the pointer. The two side buttons of a mouse, `alt+left` and `alt+right` go back and forward, also from where a name was made, to the very rows of before. A list that scrolls holds all its entries, and no row stands there to show more of them.
+- The wheel moves what is under the pointer. The two side buttons of a mouse, `alt+left` and `alt+right` go back and forward, also from where a name was made, to the very rows of before.
 - **What is under the pointer stays there.** Only he moves it. A second press at one place never meets another thing, also while text streams, a list sorts itself or a card ends.
 
 ## Keys
@@ -71,7 +71,7 @@ Go over the screen word by word. For each noun answer: what does it show when he
 - What only listens, or sleeps until an hour, is drawn as waiting with that hour, and never with a sign of work.
 - A long work names its steps as they come, and a press on its spinner opens them all: done, running and left. A result that is ready shows at once, before the others.
 - One message gets one answer on the screen. While text streams, the same words never stand twice.
-- What is there stays until the new one is ready. Never an empty frame or a blink. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
+- What is there stays until the new one is ready. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
 - A loader that shows for less than 300 ms is a flash: begin it after that time. What can still turn out in two ways shows neither until then, or he sees the first one fold away. A loader ends with the work, also a stopped one, and from that frame on the thing takes a press.
 - A state that ends, such as a pause, leaves each place that shows it in one frame, with no key pressed.
 - What failed or was refused stays at its place with its reason, through time and a restart, until it is settled or he puts it away by its button. A press folds it, or a notice of furb, to one row that keeps its sign, and the next one opens it. When what failed works again, one quiet line says so and what had stopped it. A line that goes by itself is only for what he need not know.
@@ -87,12 +87,12 @@ Motion tells that something works or changed for him, in one small language:
 | this began to need you | its ground rises in its hue once and falls back | 1.4 s, once, never again for the same thing |
 | he dictates | small bars move with the loudness of his voice from the first moment that the bar is held, and lie flat when nothing is heard | no row moves |
 
-- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. All of them share the one picture. Where no light is, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other.
+- Each word that says what goes on now glows, in each place: `shine(word)`. So do its name and its own seconds, never a sum. Where no light is, a word has its own ink, never a quieter one than a word at rest. One that comes, goes or scrolls lets no other word flash: judge that by a picture with time to the right and the cells of all words below each other.
 - Motion changes ink and ground. It never moves a row, never changes a width and never delays a key.
 - Text goes up, and only when something comes at the end. It comes down only over the empty rows of an end that got shorter, within 0.2 s and fast at first. While he reads further up, nothing that comes moves his rows: a mark says that there is more below.
 - An act keeps the place among the others that it got when it began, also when it runs, ends or asks. Its height on the screen is not fixed, since the page grows upward from its end. What must stand last is a second row that points to it.
 - A thing opens downward from the row that he pressed, and that row stays. Closed at the end of the talk, it goes down with the page over the empty rows, since none may stand there. What is open and long closes from any of its rows, by a sign that stays in sight.
-- When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame, and the words and the seconds say the rest.
+- When no work runs, nothing moves and the window draws nothing. With the setting `motion` off each loader is its first frame.
 
 ## What follows the hand
 
@@ -112,9 +112,8 @@ The wheel, a fling on a trackpad, a drag, a held arrow or page key, typing, a mo
 
 ## The way back
 
-- Each view that he opens has a way back at the place where he looks, and it takes him where he was: the same row, the same scroll, the same fold.
+- Each view that he opens has a way back at the place where he looks, and it takes him where he was: the same row, the same scroll, the same fold, also in a session that is opened again.
 - After an act he stands where the next one is likely: on the next question, on the row that he opened, in the input.
 - What destroys, sends or spends says so before, on the button itself, and can be undone or asks once. An act that can hit more than one thing says which, this one, the chosen ones or all, with their count. Before work that costs money he reads its steps, the price of each and a sum that adds up.
 - What can be undone comes back whole and by the same act everywhere: a setting, a message, a change, an agent that was ended.
-- A session that is opened again shows the scroll and the folds that he left.
 
