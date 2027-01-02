@@ -1419,8 +1419,9 @@ impl Core {
       // A name that fits several is no word of the person.
       _ => self.meant(&face, "", None, &line.by).map(Some).or_else(|why| if why.starts_with(SEVERAL) { Err(why) } else { Ok(None) })?,
     };
-    // One of another machine says its name and that of the machine, and is an agent here too.
-    let afar = Some(line.by.clone()).filter(|by| agent.is_none() && by.find('@').is_some_and(|at| at > 0));
+    // An agent of another machine, by its name here: that machine can call itself otherwise.
+    let afar = Some(&line.by).filter(|by| agent.is_none() && by.find('@').is_some_and(|at| at > 0));
+    let afar = afar.map(|by| self.elsewhere().find(|one| line.key.split(' ').next() == Some(&*one.id)).map_or_else(|| by.clone(), |one| one.name));
     let person = agent.as_ref().map_or(face, |id| self.person(id));
     let who = agent.as_ref().and_then(|id| self.sessions.get(id)).map(|one| one.info.name.clone()).or_else(|| afar.clone()).unwrap_or_else(|| person.clone());
     let (far, near) = (afar.is_some(), agent.clone().or(afar).unwrap_or_default());

@@ -48,6 +48,7 @@ LONG = {  # what several stories say in the same words
   "$JOBS": '../h/sessions/*/jobs',
   "$LOGS": '../h/sessions/*/log',
   "$BOB": 'FURB_AS=@bob furb',
+  "$APP": 'cd ../u/app',
   "$SAVED": 'holds l() { grep -rqsa "$*" ../h/index* ../h/waits; }; l',  # what the window keeps lies on the disk
   "$NAPS": 'model await bash("sleep',
   "$ONE": 'furb begin one; furb run one',

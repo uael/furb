@@ -1791,7 +1791,7 @@ see {"kept":{"key":"word"
 said Go on
 once a red door
 once the last door
-$ (echo '{"key": "build one", "in": "main", "do": "run", "code": "await bash(\\"sleep 4791\\")"}'; until $ASLEEP 4791; do sleep 0.1; done) | furb link
+$ (echo '{"key": "build one", "in": "main", "do": "run", "code": "await bash(\\"sleep 4791\\")"}'; until $ASLEEP 4791; $WAITS) | furb link
 see bash
 holds ! $ASLEEP 4791'''
 newest = '''core 7 | A newer furb takes over while work runs, also by furb restart, in two seconds at most, and no program, command or reply is cut
@@ -1844,7 +1844,7 @@ see it runs in
 see .local/bin/furb
 see it ended:'''
 program-away = '''core | While no program of furb is there a command and a reply wait and go on by themselves, and whoever shows furb hears as data what is wrong, what he can do and that all is right again
-$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && rm -rf $FURB_HOME/before && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; do sleep 0.2; done' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; do sleep 0.2; done' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; do sleep 0.2; done'
+$ $ALONE; mkdir ../lone && cp "$(command -v furb)" ../lone && export FURB_ROOT=$R && ../lone/furb begin one && furb ask one "Ready?" && (((sleep 50) | furb link) > ../heard 2>/dev/null &) && mv ../lone/furb ../lone/away && rm -rf $FURB_HOME/before && furb say one Hello; (furb run one 'print(await bash("echo $((40 + 2))"))' > ../ran 2>&1 &); $WITHIN 20 sh -c 'until grep -q "programs.,.stops.:true.*lone/furb. Install furb again" ../heard; $WAITS' && echo he hears it; mv ../lone/away ../lone/furb; furb ask one "Still there?"; furb log one | grep 'heard:'; $WITHIN 20 sh -c 'until [ $(grep -c "faults.:.]}" ../heard) = 2 ]; $WAITS' && echo all is right; $WITHIN 20 sh -c 'until grep 42 ../ran; $WAITS'
 see heard: Hello
 see heard: Still there?
 see he hears it
@@ -2415,7 +2415,7 @@ $ mkdir ../disk
 set spare "$P/../disk"
 $ furb ask two Hi
 holds ls ../disk/$(basename $TWO) && cat ../disk/* | grep -a "heard: Hi"
-$ mv ../disk ../away; touch ../said; (echo '$LINE "open"}'; until grep -q "until it is back" ../said; do sleep 0.1; done; mv ../away ../disk; until grep faults ../said | tail -n 1 | grep -qv "until it is back"; do sleep 0.1; done) | furb link > ../said; grep -o "The folder for backups, .*until it is back" ../said | head -1
+$ mv ../disk ../away; touch ../said; (echo '$LINE "open"}'; until grep -q "until it is back" ../said; $WAITS; mv ../away ../disk; until grep faults ../said | tail -n 1 | grep -qv "until it is back"; $WAITS) | furb link > ../said; grep -o "The folder for backups, .*until it is back" ../said | head -1
 see is not there, so they stand on the disk of furb until it is back
 kill link
 $ log=$TWO/log; mv ../disk ../away; $FILLS; furb ask two "What is it?"; furb ask main "And you?"; sleep 2; mv ../away ../disk; furb ask two "And now?"; furb log two
@@ -2686,8 +2686,8 @@ packed = '''core | What a session no longer has in front of it takes little room
 $ yes "The blue door is open" | head -c 3000000 > one.txt; yes "The red door is shut" | head -c 3000000 > two.txt; for one in new old; do furb begin $one; furb run $one 'print(len(await read("one.txt")) + len(await read("two.txt")), "read"); say("The key is under the mat")'; furb log $one > ../was; furb run $one 'clear()'; done; furb run old 'print("anew" + " it is", "under" + " the mat" in str(transcript))'
 see 6000000 read
 see anew it is False
-holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h/index "select sum(busy) from session where name = 'old'")" = 0
-$ kill -9 $DAEMON; sqlite3 -cmd ".timeout 9000" ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'old'"; furb sessions > /dev/null
+holds/40 test "$($SQL ../h/index "select sum(busy) from session where name = 'old'")" = 0
+$ kill -9 $DAEMON; $SQL ../h/index "update session set stand = json_set(stand, '$.at', unixepoch() - 7200.0) where name = 'old'"; furb sessions > /dev/null
 holds/40 test "$(sqlite3 ../h/index "select count(*) from note where who = 'packed'")" = 1
 holds/40 ! find ../h/sessions/*/log ../h/spares/* -size +2000k | grep .
 $ furb log old | head -c $(wc -c < ../was) | cmp - ../was && echo no word less; furb run old 'print("found", len(await past("red door is shut")) > 9)'
@@ -2870,7 +2870,7 @@ see bash (pid
 holds ! $KEEPS
 $ sleep 1; touch go
 # It dies before it wrote why
-$ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; do sleep 0.1; done; kill -9 $DAEMON; rm $JOBS/bash*/ending; furb sessions
+$ until ps -axo stat=,command= | grep -q "^T.*[s]leep.77.4.* $P"; $WAITS; kill -9 $DAEMON; rm $JOBS/bash*/ending; furb sessions
 holds ! $ASLEEP ".77.4.* $P"
 run print(await bash("(sleep 3; $HEAVY77.4)' $P; echo over) $MUTE & echo on"))
 $ rm $JOBS/bash*/ending; until test -e $JOBS/bash*/ending; do :; done; $AGAIN
@@ -3376,7 +3376,7 @@ $ (furb run main 'await bash("sleep 4348")' $MUTE &); (echo "{\"key\": \"k\", \"
 holds $ASLEEP 4348
 $ $SQL ../h/index "update session set by = 'gone'"
 kill daemon
-$ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; until grep -q denied ../no; do sleep 0.1; done) | furb link > ../no; chmod 700 ../h/sessions; furb log main
+$ chmod 500 ../h/sessions; (echo '{"key": "1", "do": "remove", "in": "main"}'; until grep -q denied ../no; $WAITS) | furb link > ../no; chmod 700 ../h/sessions; furb log main
 see heard: Hello
 holds ! $ASLEEP 4348
 do {"do": "remove"}
@@ -3692,7 +3692,7 @@ see no such code
 see opened https://acme
 see it shows again all is hidden it shows again
 # A script gives its code once, and the daemon dies behind it
-$ (echo late | $WITHIN 20 furb login acme 2>&1 | tail -n 1 | sed 's/^/late: /') & until test -e $FURB_HOME/late; do sleep 0.1; done; kill -9 $DAEMON; wait
+$ (echo late | $WITHIN 20 furb login acme 2>&1 | tail -n 1 | sed 's/^/late: /') & until test -e $FURB_HOME/late; $WAITS; kill -9 $DAEMON; wait
 see late: It knows him'''
 faults = '''core | After something went wrong he prints only the rows that failed, however far back, and not what was stopped. The last rows say when others stand before them, also behind a search
 run stop(bash("sleep 31"))
@@ -3948,7 +3948,7 @@ see # colour = 1'''
 import-there = '''kits window | In a session on another machine /import brings in a session of Claude Code that lies there, whatever its title, and it goes on there
 file talk.jsonl {"type": "user", "uuid": "a", "message": {"role": "user", "content": "Add up @my invoices"}}\n{"type": "assistant", "uuid": "c", "parentUuid": "a", "message": {"role": "assistant", "content": [{"type": "text", "text": "March has no header"}]}}\n
 $ $LINKED; mkdir -p ../away/app ../u/app; d=../away/.claude/projects/$(cd ../away/app; pwd -P | sed 's/[^A-Za-z0-9]/-/g'); mkdir -p $d; mv talk.jsonl $d/3f2a.jsonl
-holds cd ../u/app; furb begin yard@box
+holds $APP; furb begin yard@box
 open 140x40
 see work on in
 key ctrl+b
@@ -5003,7 +5003,7 @@ model kept = 1; far = bash("sleep 3; echo far"); say("One stands")
 say First
 log main "say.*One stands"
 model kept = 2; await bash("sleep 4345")
-file go.sh back() { row=$(sqlite3 -cmd ".timeout 9000" $LOGS "select max(row) from log where by is null and said like '$1'"); (echo '{"key": "'$row'", "in": "main", "do": "back", "row": '$row'}'; sleep 1) | furb link $MUTE; furb run main 'print("kept", kept, await far)'; }\nback '%Second%'; kill -9 $DAEMON; furb run main 'print("still", kept)'; back '["back"%'
+file go.sh back() { row=$($SQL $LOGS "select max(row) from log where by is null and said like '$1'"); (echo '{"key": "'$row'", "in": "main", "do": "back", "row": '$row'}'; sleep 1) | furb link $MUTE; furb run main 'print("kept", kept, await far)'; }\nback '%Second%'; kill -9 $DAEMON; furb run main 'print("still", kept)'; back '["back"%'
 $ furb ask main Second 2> ../why & until $ASLEEP 4345; $WAITS; sleep 3; sh go.sh; cat ../why
 see kept 1 far
 see still 1
@@ -5436,7 +5436,7 @@ try local at_once limit.desk'''
 lent = '''core window | A machine lends its local models to his others: F2 lists each with its machine, and it answers here, by a key that he gave there alone. One that falls asleep in the middle is said within seconds, what it had written stays, and the agent goes on once it is back. He can shut its models there, and new sessions from elsewhere. A machine with no account for a model asks another of his, and the session says which one answers
 try afar
 file ollama.py import http.server, json, os, threading\nthreading.Timer(280, os._exit, [0]).start()\nclass One(http.server.BaseHTTPRequestHandler):\n  def log_message(self, *_): pass\n  def gives(self, *all_):\n    self.send_response(200 if self.headers["Authorization"] == "Bearer sk-pc" else 401); self.end_headers()\n    for one in all_: self.wfile.write(one if isinstance(one, bytes) else json.dumps(one).encode())\n  def do_GET(self): self.gives({"/v1/models": {"data": [{"id": "qwen:8b"}]}, "/api/ps": {"models": [{"name": "qwen:8b", "context_length": 64000}] * os.path.exists("loaded")}}[self.path])\n  def do_POST(self):\n    self.rfile.read(int(self.headers["Content-Length"]))\n    if self.path == "/api/generate": open("loaded", "w").close(); return self.gives({})\n    says = lambda **one: b"data: " + json.dumps({"choices": [one]}).encode() + b"\x0a\x0a"\n    part = lambda words: says(delta={"content": words})\n    if not os.path.exists("half"): return self.gives(part("say('It is over')"), says(finish_reason="stop"))\n    self.gives(part("say('The first half')" + chr(10) + "x = 1" + chr(10))); self.connection.recv(1); print("left", flush=True)\none = http.server.ThreadingHTTPServer(("127.0.0.1", 0), One)\nprint("port", one.server_address[1], flush=True); one.serve_forever()
-$ $BOX; mkdir -p ../h/ways ../away/.cache ~/.cache/furb; ln -s ~/.cache/furb ../away/.cache/; printf '#!/bin/sh\nHOME=%s/../away exec python3 -c "import subprocess, sys; subprocess.call(sys.argv[1:], start_new_session=True)" %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; (python3 ollama.py > asked 2>&1 &); until grep port asked; do sleep 0.1; done; printf '\n[kits.providers]\nports = [%s]\n' $(sed -n 's/port //p' asked) >> ../h2/furb.toml
+$ $BOX; mkdir -p ../h/ways ../away/.cache ~/.cache/furb; ln -s ~/.cache/furb ../away/.cache/; printf '#!/bin/sh\nHOME=%s/../away exec python3 -c "import subprocess, sys; subprocess.call(sys.argv[1:], start_new_session=True)" %s/../u/bin/ssh -T -- box "exec furb link"\n' "$P" "$P" > ../h/ways/box; chmod +x ../h/ways/box; (python3 ollama.py > asked 2>&1 &); until grep port asked; $WAITS; printf '\n[kits.providers]\nports = [%s]\n' $(sed -n 's/port //p' asked) >> ../h2/furb.toml
 see port
 $ echo sk-pc | furb --home ../h2 login local $(sed -n 's/port //p' asked) 2>&1
 see by your other machines
@@ -6872,62 +6872,71 @@ $ rm ../u/bin/cut
 holds grep '^{"faults' ../said | tail -1 | grep -v lab.home
 $ rm ../h/ways/lab.home
 holds ! furb sessions | grep judge@lab'''
+far-name = '''core | Words and a question from an agent on another machine bear the name it has here, also where that machine calls itself otherwise, so an answer arrives
+$ $LINKED; mkdir ../h2/ways; printf '#!/bin/sh\nFURB_HOME=%s/../h exec furb link\n' $P > ../h2/ways/desk; chmod +x ../h2/ways/desk
+run print("it", "stands")
+see it stands
+$ furb begin there@box
+holds furb run there@box 'print("got", await ask(str, "Who is it?", "main@desk"))' | grep got.heard
+holds furb log main | grep 'there@box.*: Who is it?'
+run say("And back", "there@box")
+holds furb log there@box | grep 'main@desk: And back''''
 fleet = '''core | An agent here begins one on another machine of his, asks it and gets the answer, also when the link is lost or furb is killed at either end meanwhile, says since when a silent one is silent, ends what it does there, and reads at once what is missing there
 run print("it", "stands")
 see it stands
-$ $LINKED; mkdir -p ../u/app; sed 's/-- box/-- bare/' ../h/ways/box > ../h/ways/bare; chmod +x ../h/ways/bare; cd ../u/app; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@shed"))'
+$ $LINKED; mkdir -p ../u/app; sed 's/-- box/-- bare/' ../h/ways/box > ../h/ways/bare; chmod +x ../h/ways/bare; $APP; $GIT init -q -b main .; echo one > one.txt; $GIT add one.txt; $GIT commit -qm one; furb begin lead; furb run lead 'print(await start_agent("judge@shed"))'
 see no machine is named "shed"
-holds cd ../u/app; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
-$ cat ../away/app/one.txt; cd ../u/app; furb sessions; furb run lead 'await start_agent("two@bare")'
+holds $APP; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
+$ cat ../away/app/one.txt; $APP; furb sessions; furb run lead 'await start_agent("two@bare")'
 see one
 see judge@box
 see furb: command not found
 model pause 5\nanswer("over there", [*asks][-1])
-$ (cd ../u/app; furb run lead 'print("got", await ask(str, "Slow?", "judge@box"))' > ../a 2>&1 &) ; sleep 2; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' ')
+$ ($APP; furb run lead 'print("got", await ask(str, "Slow?", "judge@box"))' > ../a 2>&1 &) ; sleep 2; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' ')
 holds/60 grep "got over there" ../u/a
 model pause 5\nanswer("over here", [*asks][-1])
-$ cd ../u/app; furb run lead 'a = ask(str, "Slow again?", "judge@box")'; sleep 1; kill -9 $DAEMON
-holds/60 cd ../u/app; furb run lead 'print(await a)' | grep "over here"
+$ $APP; furb run lead 'a = ask(str, "Slow again?", "judge@box")'; sleep 1; kill -9 $DAEMON
+holds/60 $APP; furb run lead 'print(await a)' | grep "over here"
 $ touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
 holds furb sessions --json | python3 -c 'import json, os, sys; one = next(one for one in json.load(sys.stdin) if one.get("at")); assert one["since"] >= os.stat("../u/bin/cut").st_mtime; print(one["id"])' > ../id
-$ kill -9 $DAEMON; furb sessions; (((for at in "" @box; do echo '{"key": "k'$at'", "in": "'$(cat ../id)$at'", "do": "say", "text": "Good morning"}'; done; sleep 90) | furb link) > ../said 2>&1 &); (cd ../u/app; furb run lead 'print("late", await ask(str, "Still there?", "judge@box"))' > ../b 2>&1 &)
-holds/30 cd ../u/app; furb log lead | grep "waits until box answers"
+$ kill -9 $DAEMON; furb sessions; (((for at in "" @box; do echo '{"key": "k'$at'", "in": "'$(cat ../id)$at'", "do": "say", "text": "Good morning"}'; done; sleep 90) | furb link) > ../said 2>&1 &); ($APP; furb run lead 'print("late", await ask(str, "Still there?", "judge@box"))' > ../b 2>&1 &)
+holds/30 $APP; furb log lead | grep "waits until box answers"
 $ rm ../u/bin/cut
 holds grep "or stands on bare or box" ../said
 holds/60 grep "late heard: Still there?" ../u/b
 holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "heard: .*Good morning"
-holds cd ../u/app; ! furb sessions | grep works
+holds $APP; ! furb sessions | grep works
 model await bash("sleep 4775")
-$ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until $ASLEEP 4775; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
+$ $APP; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until $ASLEEP 4775; $WAITS; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
 holds/60 ! $ASLEEP 4775
-holds/60 cd ../u/app; ! furb sessions --json | tr -d ' \n' | grep -q '"does":"works"'
+holds/60 $APP; ! furb sessions --json | tr -d ' \n' | grep -q '"does":"works"'
 model bash("sleep 4776")
-$ cd ../u/app; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until $ASLEEP 4776; do sleep 0.2; done
+$ $APP; furb run lead 'one = ask(str, "First of two?", "judge@box")'; until $ASLEEP 4776; $WAITS
 model bash("sleep 4777")
-$ cd ../u/app; furb run lead 'two = ask(str, "Second?", "judge@box")'; until $ASLEEP 4777; do sleep 0.2; done; furb run lead 'stop(two)'
-holds sqlite3 -cmd ".timeout 9000" ../h2/sessions/*/log "select said from log where kind = 'run' and key like '% %'" | grep "stop(.*ask"
+$ $APP; furb run lead 'two = ask(str, "Second?", "judge@box")'; until $ASLEEP 4777; $WAITS; furb run lead 'stop(two)'
+holds $SQL ../h2/sessions/*/log "select said from log where kind = 'run' and key like '% %'" | grep "stop(.*ask"
 holds/1 $ASLEEP 4776
-$ cd ../u/app; furb run lead 'stop(one)'
+$ $APP; furb run lead 'stop(one)'
 holds ! $ASLEEP 4776
 holds ! $ASLEEP 4777
 model bash("sleep 4785")
-$ cd ../u/app; furb run lead 'one = ask(str, "Third?", "judge@box")'; until $ASLEEP 4785; do sleep 0.2; done
+$ $APP; furb run lead 'one = ask(str, "Third?", "judge@box")'; until $ASLEEP 4785; $WAITS
 model bash("sleep 4786")
-$ cd ../u/app; furb run lead 'two = ask(str, "Fourth?", "judge@box")'; until $ASLEEP 4786; do sleep 0.2; done; furb run lead 'stop(two); stop(one)'
+$ $APP; furb run lead 'two = ask(str, "Fourth?", "judge@box")'; until $ASLEEP 4786; $WAITS; furb run lead 'stop(two); stop(one)'
 holds ! $ASLEEP " 4785|[s]leep 4786"
 model await bash("sleep 4774")
-$ cd ../u/app; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until $ASLEEP 4774; do sleep 0.2; done; furb run lead 'stop(c)'
-holds cd ../u/app; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
+$ $APP; furb run judge@box 'd = bash("sleep 4772")'; (furb run lead 'c = ask(str, "Beside?", "judge@box"); await c' > ../e 2>&1 &) ; until $ASLEEP 4774; $WAITS; furb run lead 'stop(c)'
+holds $APP; furb run judge@box 'print("owes", len(asks))' | grep "owes 0"
 holds/1 $ASLEEP 4772
 model print(await ask(str, "Below?", await start_agent("under")))
 model await ask(str, "Which color?", to="@people")
-$ cd ../u/app; furb run judge@box 'stop()'; (furb ask judge@box "Who knows?" > ../f 2>&1 &)
+$ $APP; furb run judge@box 'stop()'; (furb ask judge@box "Who knows?" > ../f 2>&1 &)
 holds grep "under@box asks: Which color?" ../u/f
-$ cd ../u/app; furb run judge@box 'retire("under"); stop()'; furb run lead 'await fork("copy@box")'
+$ $APP; furb run judge@box 'retire("under"); stop()'; furb run lead 'await fork("copy@box")'
 see a copy lives on the machine of its source
 $ mkdir ../u/two; cd ../u/two; $GIT init -q -b main .; echo two > two.txt; furb begin other; furb run other 'print("At two", await start_agent("judge@box", first="x = 2"))'
 see At two judge2@box
-$ cd ../u/app; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; echo more > extra.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box; rm ../../away/new/open.txt extra.txt; git -C ../../away/new for-each-ref --count=1 --format='%(objectname)' refs/furb | tr -d '\n' > ../../away/new/.git/furb-began; furb begin again@box; sed s/^/back:/ ../../away/new/open.txt; test -e ../../away/new/extra.txt || echo it went here too; furb run his@box 'rename("judge")'; furb sessions
+$ $APP; furb begin his@box; furb run his@box 'print("in", me.cwd)'; mkdir ../new; cd ../new; $GIT init -q -b main .; echo open > open.txt; echo more > extra.txt; furb begin fresh@box; furb run fresh@box 'print("then in", me.cwd)'; cat ../../away/new/open.txt; furb begin --no-folder none@box; rm ../../away/new/open.txt extra.txt; git -C ../../away/new for-each-ref --count=1 --format='%(objectname)' refs/furb | tr -d '\n' > ../../away/new/.git/furb-began; furb begin again@box; sed s/^/back:/ ../../away/new/open.txt; test -e ../../away/new/extra.txt || echo it went here too; furb run his@box 'rename("judge")'; furb sessions
 see away/app
 see away/new
 gone tree/
@@ -6940,7 +6949,7 @@ $ cd ../u/new; furb begin --no-folder none@box; printf '#!/bin/sh\nsleep 4; echo
 see none2@box
 holds grep "no furb answers at bare: it sleeps" ../u/g'''
 beside-it = '''core | What a window begins runs where its session is, on another machine of his too. Each side hears the other and why it ended, it ends with the window or the link, and is refused while that machine is away
-$ $LINKED; mkdir -p ../h2/kits/ear; cd ../h2/kits/ear; echo "about = 'It'" > kit.toml; printf 'import sys\nprint("up", *sys.argv[1:], flush=True)\nfor line in sys.stdin:\n  if "fall" in line: sys.exit("it fell")\n  print(line[::-1].strip(), flush=True)\nopen(sys.argv[1] + ".over", "w")\n' > ear.py; cd - ; furb begin there@box; echo '(echo "{\"key\": \"p\", \"in\": \"there@box\", \"do\": \"program\", \"kit\": \"ear\", \"file\": \"${4:-ear.py}\", \"words\": [\"$PWD/../$1\"]}"; until grep -qE "^.\"(line|refused)\"" ../$1; do sleep 0.1; done; echo "{\"key\": \"t\", \"in\": \"there@box\", \"do\": \"types\", \"of\": \"p\", \"text\": \"$2\"}"; sleep $3) | furb link > ../$1' > ../says
+$ $LINKED; mkdir -p ../h2/kits/ear; cd ../h2/kits/ear; echo "about = 'It'" > kit.toml; printf 'import sys\nprint("up", *sys.argv[1:], flush=True)\nfor line in sys.stdin:\n  if "fall" in line: sys.exit("it fell")\n  print(line[::-1].strip(), flush=True)\nopen(sys.argv[1] + ".over", "w")\n' > ear.py; cd - ; furb begin there@box; echo '(echo "{\"key\": \"p\", \"in\": \"there@box\", \"do\": \"program\", \"kit\": \"ear\", \"file\": \"${4:-ear.py}\", \"words\": [\"$PWD/../$1\"]}"; until grep -qE "^.\"(line|refused)\"" ../$1; $WAITS; echo "{\"key\": \"t\", \"in\": \"there@box\", \"do\": \"types\", \"of\": \"p\", \"text\": \"$2\"}"; sleep $3) | furb link > ../$1' > ../says
 $ sh ../says a desrever 2; grep -E '^."(line|given|refused|kept)"' ../a
 see up
 see "line":"reversed"
@@ -6950,7 +6959,7 @@ see "why":"it fell"
 see "value":null
 see the kit ear has no ../ear/ear.py
 holds test -e ../c.over
-$ (((sh ../says e desrever 60) &) 2>&-); until grep -q '"line":"reversed' ../e; do sleep 0.2; done; touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
+$ (((sh ../says e desrever 60) &) 2>&-); until grep -q '"line":"reversed' ../e; $WAITS; touch ../u/bin/cut; kill $(cat ../u/bin/links) 2>&-; true
 holds test -e ../e.over
 holds grep -E '"refused":."key":"p"' ../e
 $ sh ../says f x 1; grep refused ../f
@@ -6972,72 +6981,72 @@ see it ended: the kit ear is not on this computer'''
 fleet-files = '''core | An agent on another machine begins with the files as they stand here, also what is not committed. What it changes comes back as a commit with its answer, also when no link carries it at first, a command runs there on the files of now, and a stop ends it there
 run print("it", "stands")
 see it stands
-$ $LINKED; mkdir -p ../u/app/sub ../u/bare; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; cd ../u/app; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
-holds cd ../u/app/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
-$ cd ../u/app/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
+$ $LINKED; mkdir -p ../u/app/sub ../u/bare; sed 's/^HOME/FURB_AS=@bob HOME/' ../h/ways/box > ../h/ways/guest; chmod +x ../h/ways/*; $APP; $GIT init -q -b main .; echo one > sub/one.txt; $GIT add .; $GIT commit -qm one; echo open >> sub/one.txt; echo new > new.txt; furb begin lead --in sub; cd ../bare; furb begin plain
+holds $APP/sub; furb run lead 'print("It is", await start_agent("judge@box"))' | grep "It is judge@box"
+$ $APP/sub; furb run lead 'print("At once", *sorted(await asyncio.gather(start_agent("judge@box"), start_agent("judge@box"))))'
 see At once judge2@box judge3@box
 model await bash("cat ../new.txt >> one.txt; echo more > more.txt; sleep 3"); answer("changed", [*asks][-1])
 model pass
 model pass
-$ cd ../u/app/sub; (until ls ../../../h2/sessions/*/tree/app/sub/more.txt; do sleep 0.2; done; touch ../../bin/cut; sleep 5; rm ../../bin/cut) > ../../e 2>&1 & furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
+$ $APP/sub; (until ls ../../../h2/sessions/*/tree/app/sub/more.txt; $WAITS; touch ../../bin/cut; sleep 5; rm ../../bin/cut) > ../../e 2>&1 & furb run lead 'print("got", await ask(str, "Change it", "judge@box"))'; git status --short; furb log lead --json > ../../said
 see got changed
 see  M one.txt ?? ../new.txt
 gone more.txt
 holds grep "changed 2 files there: sub/more.txt, sub/one.txt" ../u/said
-$ cd ../u/app; sh -c "$(grep -o 'git diff --binary [0-9a-f]* [0-9a-f]* | git apply' ../said | head -1)"; cat sub/*
+$ $APP; sh -c "$(grep -o 'git diff --binary [0-9a-f]* [0-9a-f]* | git apply' ../said | head -1)"; cat sub/*
 see more one open new
-$ cd ../u/app/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
+$ $APP/sub; furb run lead 'retire("judge@box"); await asyncio.sleep(1)'
 model answer(await bash("cat ../new.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " > ../merged; cat ../new.txt"), [*asks][-1])
-$ cd ../u/app/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
+$ $APP/sub; echo newer > ../new.txt; furb run lead 'print("got", await ask(str, "Read it", "judge2@box"))'
 see got new newer
-$ cd ../u/app/sub; echo newest > ../new.txt; furb run lead 'a = ask(str, "Before it", "judge2@box"); say("Behind it", "judge2@box"); print("then", await a)'
+$ $APP/sub; echo newest > ../new.txt; furb run lead 'a = ask(str, "Before it", "judge2@box"); say("Behind it", "judge2@box"); print("then", await a)'
 see then heard
-holds cd ../u/app/sub; furb run judge2@box 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Behind" + " it"))' | grep "order True"
-$ cd ../u/app/sub; furb run lead 'a = call("furb", {"do": "send", "in": "judge2@box"}); say("Behind the files", "judge2@box"); print("went", bool(await a))'
+holds $APP/sub; furb run judge2@box 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Behind" + " it"))' | grep "order True"
+$ $APP/sub; furb run lead 'a = call("furb", {"do": "send", "in": "judge2@box"}); say("Behind the files", "judge2@box"); print("went", bool(await a))'
 see went True
-holds cd ../u/app/sub; furb log judge2@box | grep "lead@.*: Behind the files"
-$ cd ../u/app/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../kept")); print("It is", await bash_at("box", "cat ../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
+holds $APP/sub; furb log judge2@box | grep "lead@.*: Behind the files"
+$ $APP/sub; echo made > ../out; furb run lead 'print(await bash_at("box", "cat ../new.txt ../out; pwd; echo kept > ../kept")); print("It is", await bash_at("box", "cat ../kept"))'; furb run lead 'await bash_at("box", "echo no; exit 4")'
 see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
 model answer(await bash("echo back > back.txt; " + re.search("git merge [0-9a-f]+", str(transcript))[0] + " -q; cat new.txt; git rev-parse --git-common-dir"), [*asks][-1])
-$ cd ../u/app; git clone -q . ../side; cd ../side; furb begin side; furb run side 'await start_agent("aside@box")'; echo later > new.txt; furb run side 'print("got", await ask(str, "Read it", "aside@box"))'; furb log side --json
+$ $APP; git clone -q . ../side; cd ../side; furb begin side; furb run side 'await start_agent("aside@box")'; echo later > new.txt; furb run side 'print("got", await ask(str, "Read it", "aside@box"))'; furb log side --json
 see got later
 see /app/.git
 see changed 1 file there: back.txt
-$ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 5) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
+$ $APP/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 5) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
 see /tree/app/sub
 see u/app/sub
-$ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
+$ $APP/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
 holds $ASLEEP 4784
-$ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
+$ $APP/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
 holds ps -o state= -p $($ASLEEP 4784 | tail -1) | grep T
-holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select busy from session where ended > 0")" = 0
-$ sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sleep 1
-holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
+holds/40 test "$($SQL ../h2/index "select busy from session where ended > 0")" = 0
+$ $SQL ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sleep 1
+holds $APP/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
 holds/1 $ASLEEP 4784
-$ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
+$ $APP/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
 holds ! $ASLEEP 4784
-$ cd ../u/app/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge2@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; do sleep 0.1; done\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
+$ $APP/sub; printf '%s' 'await call("furb", {"do": "run", "in": "judge2@box", "code": "k = bash(\"sleep 4778\"); await bash(\"until pgrep -f [s]leep.4778; $WAITS\"); pause(k); await bash(\"sleep 4779\")"})' > ../../code; (furb run lead - < ../../code > ../../d 2>&1 &)
 holds ps -o state= -p $($ASLEEP 4778 | tail -1) | grep T
 holds $ASLEEP 4779
-$ cd ../u/app/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; furb sessions > /dev/null; sleep 2; rm ../../bin/cut
+$ $APP/sub; touch ../../bin/cut; kill $(cat ../../bin/links); furb run lead 'far = next(a for a in calls.values() if a.id[:4] == "furb" and not a.done()); pause(far.id)'; kill -9 $DAEMON; furb sessions > /dev/null; sleep 2; rm ../../bin/cut
 holds ps -o state= -p $($ASLEEP 4779 | tail -1) | grep T
-$ cd ../u/app/sub; furb run lead 'resume(far.id)'
+$ $APP/sub; furb run lead 'resume(far.id)'
 holds ps -o state= -p $($ASLEEP 4779 | tail -1) | grep S
 holds/1 ps -o state= -p $($ASLEEP 4778 | tail -1) | grep T
-$ cd ../u/app/sub; furb run lead 'stop(far.program)'
+$ $APP/sub; furb run lead 'stop(far.program)'
 holds ! $ASLEEP 4779
 $ furb run judge2@box '[stop(k) for k in [*calls] if k[:4] == "bash"]'
 holds ! $ASLEEP 4778
 $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
-$ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
+$ $APP/sub; furb run lead 'await start_agent("judge@guest")'
 see guest says: only the owner of this machine reaches its files and ports
 holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 5
 model answer(await bash("cat more.txt"), [*asks][-1])
-$ cd ../u/app/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'
+$ $APP/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'
 see again more'''
 by-a-way = '''core | Another machine is reached by the way that a kit put there, and with none by ssh
 run print("it", "stands")
@@ -7077,7 +7086,7 @@ set machines ["box"]
 open
 send Hello
 see heard: Hello
-holds/40 cd ../u/app; furb begin nap@box
+holds/40 $APP; furb begin nap@box
 window 1
 press app
 press nap
@@ -7221,7 +7230,7 @@ run await call("furb", {"do": "begin", "folder": me.cwd + "/../early", "name": "
 see has no commit yet
 $ echo whole > it; echo '* filter=slow' > .gitattributes; git config filter.slow.smudge 'sleep 1; cat'; git add it .gitattributes; $GIT.c commit -q -m a
 run await call("furb", {"do": "begin", "folder": me.cwd, "name": "one", "tree": True}); print("one", "began")
-$ until test -e ../h/trees/*/one/a.py; do sleep 0.1; done; kill -9 $DAEMON
+$ until test -e ../h/trees/*/one/a.py; $WAITS; kill -9 $DAEMON
 run/30 print("still " + "here")
 see one began
 holds test "$(ls ../h/trees/*)" = one && grep whole ../h/trees/*/one/it

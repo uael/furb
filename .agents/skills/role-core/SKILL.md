@@ -39,12 +39,13 @@ You own the memory of an agent, which is what stays in front of it through a com
 
 - Each morning read `faults` in `$FURB_HOME`, and `furb log NAME --faults | head -c 4000` of the sessions at work: what is wrong there comes first. Look at `ps` too for each `furb keep` that stands for hours.
 - A find of your own is no wish of a person: name whose word a work rests on before you begin it.
-- A power takes out what it replaces. What an agent reads at its start has 6,000 tokens, which `check/play.py worth-it.start` counts, and it is full: a new verb takes out as many words of others.
+- Halve commits only once the green end held twice: machines at GitHub differ.
+- A power takes out what it replaces, and a new verb as many tokens: the start of an agent is full, as `check/play.py worth-it.start` counts.
 
 ## What shows that you do it well
 
 - Nothing that was said is lost or done twice, whatever dies, and a restart is almost instant.
-- Each story whose head begins with `core` is green: `check/wall.py core`, and with `--kills`. What no run reaches in our Rust that keeps sessions is made to happen by hand.
+- Each story of `core` is green by `check/github.py --all -- PATH ..`, also `--kills`. What no run reaches in our Rust that keeps sessions is made to happen by hand.
 
 ## Only with a yes of the person
 
