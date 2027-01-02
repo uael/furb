@@ -194,18 +194,18 @@ def turns_card(key_):
   if late: return
   note("card", key_ * (key_ != was)); opens("side helps"); one("Beside").at = f"project {key_}"
   opens("side card", (lambda: turns_card(key_)) if key_ != was else None)
-def few(those):
+def few(those, key_):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
-  if len(those) <= 5: return those
-  most, late = max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
+  all_, most, late = not those[5:], max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
   if any(map(late, those)): again(1)
   works_ = [s for s in those if busy(s) or late(s)][:most]
-  return [s for s in those if needs(s) or s in works_ or is_here(s)]
+  shown_ = aside.kits.setdefault(key_, set()); shown_.update(s["id"] for s in those if all_ or needs(s) or s in works_ or is_here(s))
+  return [s for s in those if s["id"] in shown_]
 def list_at(): return f"near {view.id}" if breadth() else one("Beside").at  # where he is in the list
 def list_rows(wide):
   """The rows of the list as (row, its session or those of a closed card), by card."""
   made, at, out, firsts = [], list_at(), int(not breadth()), {}  # over the page the sheet has the margin
-  if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}  # under his pointer each card keeps its form
+  if not (before(aside.goes) if aside.goes else me.rests): aside.kits = {}  # under his pointer each card keeps its form and rows
   names = min(max((measured(called(s)) for s in stands.values() if awake(s)), default=0) + 4, 14 if wide < 44 else 18)
   for key_, those in places().items():
     open_, card = card_open(key_), f"project {key_}"
@@ -215,7 +215,7 @@ def list_rows(wide):
     half = lambda top: (rim(top, wide + 2 + 2 * out, of(on := card * (top or not open_)), left=1 - out, on=on), None)
     rows = [cell(x, None if n else () if open_ else (*those,)) for n, x in enumerate(card_of(key_, those, wide, open_, firsts))]
     if open_:
-      kept_ = few(helps := [s for s in those if begun(s) is not s])
+      kept_ = few(helps := [s for s in those if begun(s) is not s], key_)
       left = [s for s in helps if s not in kept_]
       row_ = lambda s: cell(session_row(s, wide, names), (s,))
       rows += [cell(text("")), *(row_(s) for s in those if s not in left)]
