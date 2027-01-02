@@ -21,16 +21,15 @@ def link(found):
 sides = lambda data: [1 + int.from_bytes(data[at:at + 3], "little") for at in (24, 27)]  # of a WebP
 size = lambda data: 'width="{}" height="{}"'.format(*sides(data))  # so that a picture keeps its place while it loads
 
-def picture(name, own=""):
-  """The one that the README of this kit shows, with its words, or that in kits/ here for one that comes with furb. A press opens it alone, where a phone can go near."""
-  here = pathlib.Path(__file__).with_name("kits") / f"{name}.webp"
-  if own and not here.exists(): return ""
+def picture(name, own=False):
+  """The one that the README of this kit shows, with its words. A kit of its `own` lies in the folder kits beside docs. A press opens it alone, where a phone can go near."""
   def taken(file):
+    if own: return (docs.parent / "kits" / name / file).read_bytes()
     try: return urllib.request.urlopen(KIT.format(name) + file, timeout=30).read()
     except OSError as why: sys.exit(f"{KIT.format(name)}{file}: {why}. The page Kits shows each kit as its repository does")
-  if not (shows := ["", own] if own else re.search(r'<img src="window.webp"[^>]* alt="(.*?)"', taken("README.md").decode())): return ""
+  if not (shows := re.search(r'<img src="window.webp"[^>]* alt="(.*?)"', taken("README.md").decode())): return ""
   (out / "kits").mkdir(exist_ok=True)
-  (file := out / "kits" / f"{name}.webp").write_bytes(data := here.read_bytes() if own else taken("window.webp"))
+  (file := out / "kits" / f"{name}.webp").write_bytes(data := taken("window.webp"))
   wide, high = sides(data)
   return f'<a class="shot" href="kits/{file.name}"><img src="kits/{file.name}" {size(data)} style="max-width: {640 * wide // high}px" loading="lazy" alt="{shows[1]}"></a>'  # none is higher than a screen
 
@@ -39,7 +38,7 @@ def kit(row):
   own, to = re.fullmatch(r"\[(.+)\]\((.+)\)", name).groups()
   line = "" if to.startswith(BLOB) else "/install " + to.removeprefix("https://github.com/").removeprefix("uael/furb-")  # one that comes with furb stands in its folder
   title = f'<a href="{to.replace("/blob/", "/tree/")}">{html.escape(own)}</a>'
-  return f'<li><div><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</div>" + (picture(line.split()[1]) if line else picture(to.split("/")[-1], f"furb with the kit {own}")) + "</li>"
+  return f'<li><div><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</div>" + (picture(line.split()[1]) if line else picture(to.split("/")[-1], own=True)) + "</li>"
 
 def lay(name, title, about, inner, image="share.png", draft=False):
   """One page in the frame of the first one, with what a shared link of it shows. No search engine lists a draft."""
