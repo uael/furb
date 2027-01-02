@@ -177,7 +177,7 @@ def main():
   for one in reds[:22]: print(f"{one.hour} {one.who} {one.name}: {'with kills, ' * bool(kills)}{why[one.name][0][:150]}")
   fcntl.flock(turn := open(kept.with_suffix(".lock"), "w"), fcntl.LOCK_EX)
   last = json.loads(kept.read_text()) if kept.exists() else {}  # another wall may have ended meanwhile
-  kept.write_text(json.dumps({name: got for name, got in last.items() if name not in {one.name for one in those} and name.partition(".")[0] not in map(play.named, kits)} | {one.name: why[one.name] for one in reds}, indent=1))
+  (new := kept.with_suffix(".new")).write_text(json.dumps({name: got for name, got in last.items() if name not in {one.name for one in those} and name.partition(".")[0] not in map(play.named, kits)} | {one.name: why[one.name] for one in reds}, indent=1)); new.replace(kept)  # a wall that is killed leaves it whole
   if part: (play.root / "target/took.json").write_text(json.dumps({name: round(seconds, 1) for name, seconds in took.items()}))
   sys.exit(bool(reds) or "RED" in held)
 
