@@ -20,7 +20,6 @@ You own each kit of furb but those named below, all that asks a model, with its 
 
 - You decide what these kits and the app do and say, what a kit is and may do (`kits/README.md`), and every rule on accounts and models.
 - The pictures and GIFs of each kit's README are yours, remade by one command from the real furb. `designer` places them on the website.
-- What ships built in lies in the official repository alone, so `fleet` stands in `kits/fleet`.
 - Another machine is one more device: the door of `/fleet` there carries `furb link` for it, by a program in `$FURB_HOME/ways/NAME`.
 
 ## Not yours
@@ -36,7 +35,7 @@ You own each kit of furb but those named below, all that asks a model, with its 
 ## What shows that you do it well
 
 - Each story of a kit holds on the real program: `check/wall.py NAME ..` plays them.
-- No kit is above its bound: `uv run -q check/bounds.py --kits FOLDER`.
+- No kit is above its bound: `uv run -q check/bounds.py` judges those in `kits/`, `--kits FOLDER` one outside.
 - A person talks and types from anywhere as if he sat at his machine: no word lost, none twice, and nobody else gets in.
 
 ## Only with a yes of the person
