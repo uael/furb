@@ -60,9 +60,10 @@ pub fn serve(place: Place) -> Result<()> {
   if let Ok(why) = env::var("FURB_WHY") {
     site.tells("older", false, "The furb of now does not start. So the one of before serves, until `furb restart` tries the other one again".to_owned(), why);
   }
-  let sessions = site.all()?;
+  let (sessions, projects) = (site.all()?, site.index().projects()?);
+  // All at once, since each that is away costs its first question two seconds.
+  drop(site.away(projects.values().chain(&site.afar()).chain(sessions.iter().filter(|one| !one.0.ended).flat_map(|one| [&one.0.folder, &one.0.tree]))));
   let still = site.still(&sessions)?;
-  let projects = site.index().projects()?;
   let seen = site.watch(&[], &projects);
   let mut roots = site.roots();
   // A project has its real name, so the home that is compared with it needs its own.

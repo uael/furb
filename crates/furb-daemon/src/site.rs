@@ -836,6 +836,9 @@ impl Site {
   /// Whether a kit lies where a disk can go away. Nobody asks for one in the home, in furb or in a copy, but `../it` leads out of these.
   fn far(&self, at: &Path) -> bool { at.iter().any(|one| one == "..") || ![&self.home.0, &self.own, &self.used].iter().any(|one| at.starts_with(one)) || at.ancestors().take(2).any(Path::is_symlink) }
 
+  /// Each known kit that can go away.
+  pub(crate) fn afar(&self) -> Vec<PathBuf> { held(&self.marks).keys().filter(|one| self.far(one)).cloned().collect() }
+
   /// Where each kit is read: in its folder or, while that does not answer, in the copy that furb keeps of it.
   pub(crate) fn near(&self, all: Vec<(String, PathBuf)>, waits: &mut Waits) -> Vec<(String, PathBuf)> {
     let away = self.away(all.iter().map(|(_, at)| at).filter(|at| self.far(at)));
