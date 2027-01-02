@@ -21,7 +21,7 @@ def removes(those):
 def archives(those):
   """One at work asks once, since its work ends with it."""
   def goes(_=None): [send("end", s["id"]) for s in those]
-  if any(map(busy, those)): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
+  if any(busy(s) or unreached(s) for s in those): asks_at(those, f"Archive {named_all(those)}? Anything still running there stops", goes)
   else: goes()
 def groups_(those):
   """Put sessions under a name of his own, or with no name back under their projects."""
@@ -48,7 +48,7 @@ def _(key_):
   return those and [(stands_in(those[0]) if key_ == spot_of(those[0]) else key_, None), ("new session there", lambda: begins_in(where(those[0]), at_of(those[0]))),
     ("go on with all" if held_ else "pause all", lambda: pauses(those, held_)), ("close" if key_ in are_open() else "open", lambda: turns_card(key_))]
 def every_session():
-  those = {s["id"]: chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
+  those = {s["id"]: s if s["id"] in stands else chipped(s) for s in given("sessions", 20, folder=None, ended=True) or [] if s["id"] not in removed}
   return [*(those | {k: {**those.get(k, {}), **s} for k, s in stands.items()}).values()]
 def last_of(s): return " ".join((s.get("said") or {}).get("text", "").split())
 def top_words(top, look_, at=""): return [(basename(top) or "/", look_), (f"  {homed(top)}", "faint"), (f"  {at}" * bool(at), "dim")]

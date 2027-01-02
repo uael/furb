@@ -1209,12 +1209,6 @@ def high(node):
     case ["r", _, those]: return max(map(high, those), default=0)
     case ["b", _, one]: return high(one)
   return 0
-@law((Parts, '"], *', '"] * (not floats), *'), wide=70)
-def rests_under(h):
-  """A menu over a whole page moves no row of it."""
-  h.sends("/context")
-  was = high(h.tree); h.menu(); assert "Copy the last answer" in h.page and high(h.tree) == was > 2
-
 @law((Window, "me.next = me.was ", "pass "), (Window, "min(me.was, me.now // 1 + 1)", "me.next"), (Window, "me.late is None ", "0 "), (Window, " or me.near != me.now"), (Window, " or bool(skip) != bool(me.skip)"), (Window, ".seq - 1", ".seq"), (Window, "me.seq -= got in ", "0 and "), (Window, "me.seq -= not ", "not "))
 def at_rest(hand):
   """A window that nobody touches draws no page for the same answer, and one a second at most for others."""
@@ -1299,7 +1293,7 @@ def stops_all(hand):
   h.key("esc").press("open")
   h = hand().says("Go", "@ada"); h.done(h.replies("x = 1")); breaks(h); h.sees("No agent", no=["Done"])
 
-@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, " or unreached(s)]", "]"), (Side, "not unreached(s) and "), (Side, 'unreached(s).replace(" is", ",", 1)', "s.get('at')"), (Window, 'is_past(was["why"]', '(was["why"]'), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), wide=100)
+@law((Window, 'if "away" in s: s["does"] = "away"', "pass"), (Window, 'if x not in [w["says"] for w in me.faults]', "if 1"), (Window, "if s['away'] else", "if 0 else"), (Window, '("halted", "away")', '("halted",)'), (Side, 'if how == "away": return "waits", at', "pass"), (Side, " or unreached(s)]", "]"), (Side, "not unreached(s) and "), (Side, 'unreached(s).replace(" is", ",", 1)', "s.get('at')"), (Window, 'is_past(was["why"]', '(was["why"]'), (Stops, 'why * (not s["away"])', '""'), (Stops, ' if s.get("at") and not fault else', ' if 0 else'), (f"{Widgets}/widgets.py", "not s.got and unreached(", "0 and unreached("), (Views, " or unreached(s) for s in those"), (Views, 's if s["id"] in stands else ', ""), wide=100)
 def far_asleep(h):
   """A machine that sleeps is no session that can't go on: the card says so once, with the way home."""
   lost = lambda why: f"no furb answers at mini: {why}. furb tries again by itself"
@@ -1307,7 +1301,8 @@ def far_asleep(h):
   h.stands("far", name="far@mini", at="mini", does="works", since=h.now - 600).knows(1); h.says("Go", to="far"); h.rest(6); far(""); h.rest(6).sees("1 waiting", no=["can't go on", "Errno", "working"]).goes("far").rest(6)
   h.sees("mini is asleep or offline", "once mini is back", "Show your sessions", "Waiting", no=["Errno", "Restart", "can't go on", "Stuck", "loading"]).press("See what happened").sees("Errno 60")
   h.sessions["far"]["last"] = h.now - 9000; far("/fleet is off there"); h.sees("mini is out of reach", "/fleet is off there", no=["asleep", "None"]).sends("/sessions").rest(1).sees("far@mini  waits for mini, out of reach", no=["Waits for you", "quiet"])
-  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); h.told(faults=[{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); far(""); h.told(notice=lost("four")); h.rest(1).sees("four"); h.sessions["far"].update(does="idle", why=""); del h.sessions["far"]["away"]; h.knows(1).rest(1).sees(no=["four"]); far(""); h.goes("far")
+  h.key("esc"); h.goes("main").told(notice=lost("one")); h.told(notice=lost("two")); h.rest(1).sees("two", no=["one. furb"]); h.told(faults=[{"of": "machine", "stops": False, "says": lost("three"), "why": ""}]); h.told(notice=lost("three")); h.told(faults=[]); h.rest(1).sees("two", no=["three"]); far(""); h.told(notice=lost("four")); h.rest(1).sees("four"); h.sessions["far"].update(does="idle", why=""); del h.sessions["far"]["away"]; h.knows(1).rest(1).sees(no=["four"]); far(""); h.sessions["far"].update(does="idle", why=""); del h.sessions["far"]["away"]; h.knows(1).goes("main").sends("/sessions").key("esc")
+  far(""); h.told(notice=lost("five")); h.sends("/sessions").rest(1).sees("five").menu("goes far"); h.press("Archive").sees("Archive far").key("esc", "esc").goes("far")
   h.deaf = True; h.sends("Still here?").rest(1).sees("waits for mini", no=["sending"]); h.deaf = False
   h.stands("new", name="new@mini", at="mini", does="halted", why=lost("x"), away="").knows(1).goes("new").rest(1).sees("mini is asleep", no=["What should we work on"])
 
@@ -1371,12 +1366,13 @@ def to_and_fro(hand):
   h.place.key = keys[3]; h.key("back"); assert h.place.key == keys[6] and h.view.id == "kid"
   h = hand().stands("kid").key("f1").types("pal").goes("kid").key("f1").types("wheel").key("esc", "esc", "back").shows("pal", no=["wheel"])
 
-@law((Window, 'keys.on == "Menu" and what != "picks"', "0"), (Input, 'if keys.on == "Menu": hand.down = None; return one("Menu").ends()', "pass"))
+@law((Window, 'keys.on == "Menu" and what != "picks"', "0"), (Input, 'if keys.on == "Menu": hand.down = None; return one("Menu").ends()', "pass"), (Parts, '"], *', '"] * (not floats), *'), wide=70)
 def beside(h):
-  """A press beside an open menu closes it and does nothing else, in his draft too."""
+  """A press beside an open menu closes it and does nothing else, in his draft too. Over a whole page it moves no row."""
   h.types("abc").menu()
   h.press("opus").sees(no=["swift"])
   h.menu().step(["caret", 0, "down"]).types("x"); assert h.draft == "abcx" and "Copy the last answer" not in h.page
+  h.clears().sends("/context"); was = high(h.tree); h.menu(); assert "Copy the last answer" in h.page and high(h.tree) == was > 2
 
 # What fills the context.
 
@@ -1468,12 +1464,6 @@ def inks_what_it_binds(hand):
   assert next(p.said for p in parts if p.name == "bash8") == "1%\n2%\u241b[1m Each"  # what a terminal writes over or hides, the model reads
   h.gives["context"][1:] = [part_in("bash7", "history.append(['bash7', ''])")]; h.state(used=22000).rest(4); [own["said_of"](p) for p in own["parts_read"]()]; h.clicks("kind Results").rest().sees("no words in it")
 
-@law((Window, " view.id != ", " view.id and not "))
-def says_what_comes_back(h):
-  """His terminal hears which session stands in the window, and anew once he goes to another one."""
-  h.goes("kid")
-  assert [one["opens"] for one in h.asked("act") if "opens" in one] == ["main", "kid"]
-
 @law((News, "said is sight.above and bisect.bisect(unknown, first_) < bisect.bisect(unknown, at) or "), (News, "me.drawn = -1.0", "pass"))
 def stays_above(h):
   """His words above the page stay behind an answer that no frame measured whole, and go once they stand on it."""
@@ -1482,19 +1472,14 @@ def stays_above(h):
   h.speaks(two[1], by=one, line=40); h.tells().step(far=0.2); assert above()
   h.lays(0, [[key, 3] for key, _ in nodes(h.tree, "f")[0][2]], 0.01); assert not above()
 
-@law((News, 'me.falls or '), (Window, "any(falls)", "0"), (Parts, 'not setting("motion", True)', 'False'))
-def closes_over(hand):
-  """While the page closes over the empty rows of an end that got shorter each picture of it comes at once, and with no motion wanted it closes in one."""
-  h = hand().says("Go").says("Good", "main"); h.lies()
-  assert not h.falls(False) and h.falls(True) and h.falls(True) and not h.falls(False) and not h.feed["calm"]
-  h.me.settings[:] = [{"key": "motion", "value": False}]; h.falls(True); assert h.feed["calm"]
-
-@law((Parts, ' or rows > 0 and me.falls'), (Parts, "(running() or me.falls)", "running()"), (Parts, "up=sight.up, "), (News, "sight.up = None, False", "_ = None, 0"))
+@law((News, 'me.falls or '), (Window, "any(falls)", "0"), (Parts, 'not setting("motion", True)', 'False'), (Parts, ' or rows > 0 and me.falls'), (Parts, "(running() or me.falls)", "running()"), (Parts, "up=sight.up, "), (News, "sight.up = None, False", "_ = None, 0"))
 def holds_as_it_closes(h):
-  """A turn of the wheel up while the page closes over empty rows holds it where he reads, though it was shorter than they are. The next session follows what is said."""
+  """A turn of the wheel up while the page closes over empty rows holds it where he reads, though it was shorter than they are. The next session follows what is said. Each picture of it comes at once, and with no motion wanted it closes in one."""
   h.says("Go", "@ada"); one = h.replies("say(it)"); h.speaks("\n\n".join(f"Part {n}" for n in range(60)), by=one); h.tells().done(one)
   h.lies(3); h.key("ctrl+end"); h.falls(True); assert not h.feed["stay"]; h.wheels("up"); h.falls(True); h.falls(False); assert h.feed["stay"] and h.feed["up"]
   h.goes("kid").says("a", to="kid").lies(3); assert not h.feed["stay"]; h.falls(True); h.wheels("up"); assert h.feed["stay"], h.feed; h.wheels("down"); assert not h.feed["stay"]
+  h.falls(False); assert h.falls(True) and h.falls(True) and not h.falls(False) and not h.feed["calm"]
+  h.me.settings[:] = [{"key": "motion", "value": False}]; h.falls(True); assert h.feed["calm"]
 
 @law((News, "tall[-1 - each[0]] > foot", "each[0] <= at"), (News, '(words_', '(said.text'), (Window, 'letters(inline', 'str('), (Window, "part if n % 2 else "), (Window, "(?!\\w+__)"), (News, '[:2]'))
 def asked_there(h):
@@ -1921,10 +1906,11 @@ def calls_late(hand):
     else: h.tells().state()
     h.rest(6); assert h.called() == ["furb is done: The roof is blue"] * (not held)
 
-@law((Window, 'keys.on == "Sessions"', "0"))
+@law((Window, 'keys.on == "Sessions"', "0"), (Window, " view.id != ", " view.id and not "))
 def leaves_the_list(h):
-  """The list of sessions is over once he goes to one beside it, and lies over no talk to which he returns."""
+  """The list of sessions is over once he goes to one beside it, and lies over no talk to which he returns. His terminal hears each that stands in the window."""
   h.goes("blue").sends("/sessions").goes("main").goes("blue").sees(no=["Search sessions"])
+  assert [one["opens"] for one in h.asked("act") if "opens" in one] == ["main", "blue"] * 2
 
 @law((Input, " offered[1]()"), (Input, "not draft.text and (offered"), (Input, 'or now_of(in_view())[0] == "works"'))
 def twice_esc(h):
@@ -2244,12 +2230,6 @@ def older_half(h):
   for last in 1, 2, 3: h.pages(h.rows["main"][-last:], first=last > 2)
   h.tells().shows("1  a = 1", "2  b = 2", "make"); assert h.view.talk.heard == 6
 
-@law((Work, " and b.words[1:]"))
-def look_early(h):
-  """A look of a kit that the window hears of before its row draws as any other work."""
-  one = h.begin(); runs = h.working
-  h.state(runs=[*runs, runs[0] | {"name": "look99", "by": one, "text": "providers"}]).rest(2)
-
 @law((Window, "600)", "1e9)"), (Window, "me.spent = 0 ", "pass "), (Window, " or alone_"), (Window, "me.now > me.began + 2", "1"), (Window, " and acts_here()"), (Side, ', "strikes"'))
 def untouched(hand):
   """A window untouched for ten minutes, an app too, draws less often the more a frame takes. A question and his acts show at once."""
@@ -2259,12 +2239,12 @@ def untouched(hand):
     h.rest(610); at = me.told; h.state(said={"who": "main", "text": "Done", "at": h.now}); assert me.told == at and "seen.main" not in me.notes
     h.key("down"); assert me.told > at and "seen.main" in me.notes
 
-@law((Work, 'late ', 'no '))
+@law((Work, 'late ', 'no '), (Work, " and b.words[1:]"))
 def mended_late(h):
-  """A check that went green counts as green too where its call comes with an older page than its end."""
+  """A check that went green counts as green too where its call comes with an older page than its end. A look heard before its row draws too."""
   one = h.replies("await bash('make')"); h.ends(h.bash("make", one), code=0, value="ok").done(one); t = h.view.talk; t.__init__("main"); rows = h.rows["main"]; at = next(n for n, r in enumerate(rows) if r["did"] == "ended")
   for some in rows[at:], rows[:at]: h.pages(some)
-  assert t.greens
+  assert t.greens; two = h.begin(); h.state(runs=[*h.working, {**h.working[0], "name": "look99", "by": two, "text": "providers"}]).rest(2)
 
 @law((Input, ' and got[0][0] != word()[1]'), (Input, ') and not found(True) ', ') '), (Input, ' "", was', ' 1, was'))
 def whole_word(h):
