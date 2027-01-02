@@ -211,6 +211,7 @@ def follows(w):
 @law("holds(written[0].parent) == began", "stood is None", "door.py")
 @law(" or any(one.carries for one in [*links.values()])", "", "door.py")
 @law("any(one.carries for", "any(1 for", "door.py")
+@law("one.kill(); one.wait()", "0", "door.py")
 def lends(w):
   """A request of another computer of his goes on while a newer furb is laid here. A door that holds something else waits for its end, and for no daemon that is only linked"""
   slow = w.home / "ports/slow"
@@ -238,6 +239,8 @@ def lends(w):
   idle = w.gets("/link?w=idle", node=MINI)
   stays("three", "fleet", "door.py", "sleep(0.2)", "sleep(0.21)")
   w.until(lambda: began() != was, 15, "the newer door never begins")
+  time.sleep(1)
+  w.steps(f"holds ! ps -A -o ppid=,state= | grep -q \"^ *$(pgrep -of '{w.home}/remote/kit/[d]oor.py') *Z\"")
 
 @law("by > 0", "by < 0")
 @law("if (touch.moved) return", "")

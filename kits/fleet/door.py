@@ -3,7 +3,7 @@
 /out?as=page&at=0&s=SESSION gives the lines, X-Window its window. A cut line comes again by &w= and &at= of the first byte that it lacks. Where X-At names another one, `["lacks"]` brings all parts anew. What it says goes to /in?w=&page=&n=, once for each n. `{"opens": ..}` is an address, or a file that /file?w=&at= brings, and a line that is no JSON is for him.
 
 It shares only files with look.py, in $FURB_HOME/remote: `on` says how it runs, `devices/` has a file for each one by its id at Tailscale, and `open` says what is so here."""
-import contextlib, fcntl, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, ssl, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
+import contextlib, fcntl, gc, http.server, json, mimetypes, os, pathlib, re, secrets, select, signal, socket, socketserver, ssl, struct, subprocess, sys, tempfile, termios, threading, time, types, urllib.parse
 import notices, shares
 from look import AGENT, KEPT, handed, kept, may, needs, opens, place, points, puts
 from way import Shut, asks, status, tailscale
@@ -281,7 +281,7 @@ if __name__ == "__main__" and ON:
     at = KEPT / "bin" / name
     at.write_text('#!/bin/sh\nexec curl -s --data-raw "$1" "$OPENS"\n')
     at.chmod(0o755)
-  # A restart of this machine begins this door, and the first look at his sessions begins furb: what was at work goes on, and what is due comes
+  # After a restart, furb begins by `sessions`: work goes on and what is due comes
   for one, words in (near.serve_forever, ()), (stays, ()), (sessions, ()), (notices.follows, (site, windows)), (shares.follows, (site,)): threading.Thread(target=one, args=words, daemon=True).start()
   began, same, stood, told, at = holds(HERE), True, None, None, 0
   # Another text runs once no window is open and no request or file is on its way. A daemon joins again by itself
@@ -298,6 +298,7 @@ if __name__ == "__main__" and ON:
   for one in [*windows.values()]: one.ends()
   (KEPT / "open").unlink(missing_ok=True)
   notices.calling.acquire()  # a call on its way is noted first, or the next door makes it again
+  for one in [*filter(lambda one: isinstance(one, subprocess.Popen), gc.get_objects())]: one.kill(); one.wait()  # or the next door keeps them dead
 if __name__ == "__main__":
   if not text(): time.sleep(3)  # an update takes the text away for a moment
   if text(): os.execv(sys.executable, points())
