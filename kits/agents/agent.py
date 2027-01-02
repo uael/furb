@@ -2,7 +2,7 @@
 import shlex
 COMMANDS = {"rename": "Give this session another name", "recap": "What each session did, as /recap 2h, or who works on something, as /recap login page", "btw": "Ask a side question while the work goes on"}
 async def FIRST(): yield "# The machine\nmachine, known_models = await asyncio.gather(bash('uname -srm'), models())\nmachine\nknown_models"
-vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "there": {}, "full": False} | vars(me))
+vars(me).update({"began": [], "deep": 0, "by": "", "looked": 0, "wish": "unknown", "spoke": 0, "paused": [], "long": [], "there": {}} | vars(me))
 
 def _furb(do, who="", **words):
   a = call("furb", {"do": do, "in": who, **words})
@@ -44,12 +44,10 @@ async def _busy(asked):
   said = await asked
   return float(re.search(r"\d+[.,]\d+", said)[0].replace(",", ".")), int(said.split()[-1])
 
-async def _lent(): return (await _furb("settings"))["machines"]
-
 async def bash_at(machine, command, timeout=600):
   """bash() there, on your files of now, for a build or a test. "" takes the one of all his machines with the most free. A new file stays."""
   if not machine:
-    asks = {asyncio.ensure_future(_busy(_there(one, _LOAD, 20, False) if one else bash(_LOAD))): one for one in ["", *await _lent()]}
+    asks = {asyncio.ensure_future(_busy(_there(one, _LOAD, 20, False) if one else bash(_LOAD))): one for one in ["", *(await _furb("settings"))["machines"]]}
     done, late = await asyncio.wait(asks, timeout=20)  # one that sleeps holds up nothing
     for one in late: one.cancel()
     busy = {asks[one]: one.result() for one in done if not one.exception()}  # who says no load gets no work
@@ -170,16 +168,6 @@ async def _late():
       tell("agents", f"{', '.join(new)} has run for 15 minutes. $TMPDIR/../jobs/{new[0]}/out holds what it wrote. Is that right?", "reply")
     if over := me.by and 0 < settings["rest"] <= quiet and not waits and not asks and not any(job["due"] for job in getattr(me, "jobs", {}).values()): _furb("end")
     if over or not me.by and not runs: _more.clear()
-
-@on("done")
-async def _full(id, *_):
-  """Who builds here while this machine is full hears once that another one can do it."""
-  a = calls.get(id)
-  if id[:4] != "bash" or not a or not a.program or me.full or loop.time() - a.at < 60 or not (names := await _lent()): return
-  busy, all_ = await _busy(bash(_LOAD))
-  if busy < all_ or me.full: return
-  me.full = True
-  tell("agents", f"This machine is full, {busy:.0f} for {all_} cores, so {id} took {loop.time() - a.at:.0f} s. `await bash_at(\"\", command)` runs a build or a test where most is free, of here and {', '.join(names)}")
 
 _more = asyncio.Event()
 for kind in "say", "call": on(kind)(lambda *_: _more.set())

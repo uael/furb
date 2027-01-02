@@ -119,7 +119,7 @@ fn began(row: &Row) -> Option<i64> {
 
 /// A page of a log for a face: at most `most` rows before one, down to `until` in any case.
 /// `size` is what the face has already of the 1 MB at which a page ends, and grows by what this one holds.
-fn page_on(log: &Log, before: i64, most: usize, until: i64, size: &mut usize) -> Result<(Vec<Row>, bool)> {
+pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64, size: &mut usize) -> Result<(Vec<Row>, bool)> {
   let mut had = *size;
   log.before(before, most, until, |entry| {
     let row = row(&entry, false, log)?;
@@ -129,17 +129,15 @@ fn page_on(log: &Log, before: i64, most: usize, until: i64, size: &mut usize) ->
   })
 }
 
-pub(crate) fn page(log: &Log, before: i64, most: usize, until: i64) -> Result<(Vec<Row>, bool)> { page_on(log, before, most, until, &mut 0) }
-
 /// The page with which a face opens a session: its last rows, and on to where the first of their programs began, while the page has room for that.
 /// A face gives the work of a program its place and its title by the row that began it, so one with no such row draws them otherwise than one that saw it.
 pub(crate) fn last(log: &Log, before: i64, most: usize) -> Result<(Vec<Row>, bool)> {
   let mut size = 0;
-  let (mut rows, mut first) = page_on(log, before, most, i64::MAX, &mut size)?;
+  let (mut rows, mut first) = page(log, before, most, i64::MAX, &mut size)?;
   let Some(mut top) = rows.first().map(|one| one.row) else { return Ok((rows, first)) };
   let least = top - WHOLE;
   while let Some(from) = rows.iter().filter_map(began).filter(|from| (least..top).contains(from)).min() {
-    let (mut more, all) = page_on(log, top, usize::try_from(top - from).unwrap_or_default(), i64::MAX, &mut size)?;
+    let (mut more, all) = page(log, top, usize::try_from(top - from).unwrap_or_default(), i64::MAX, &mut size)?;
     let came = more.len();
     more.retain(|one| one.row >= from);
     if more.first().is_none_or(|one| one.row > from) {

@@ -10,6 +10,7 @@ from way import Shut, asks, status, tailscale
 
 ON, MOST, windows, links, lock = kept("on"), 1 << 18, {}, {}, threading.Lock()
 PORT, HERE = ON.get("port"), pathlib.Path(__file__).parent
+PARTS = [at.name for at in HERE.glob("*.py") if at.stem in {*sys.modules, "door"}]
 site = types.SimpleNamespace(id="", owner="", login="", url="", why="", near=0, over=False, apart={})
 sys.excepthook = lambda *why: (puts("open", {"why": f"The page for your devices fell: {why[1]}"}), sys.__excepthook__(*why))
 
@@ -172,7 +173,7 @@ class Site(http.server.BaseHTTPRequestHandler):
     """The daemon here for a furb on another machine of his: all that it says, as long as that line holds and the device may come."""
     self.came(True)
     with subprocess.Popen([ON["furb"], "link"], cwd=pathlib.Path.home(), stdin=-1, stdout=-1, start_new_session=True) as one:
-      one.device, one.hand, one.took, row = self.node.id, threading.Lock(), 0, True
+      one.device, one.hand, one.took, one.carries, row = self.node.id, threading.Lock(), 0, False, True
       links[self.said["w"]] = one
       try:
         self.heads(200, Content_Type="application/octet-stream", Connection="close")
@@ -187,7 +188,7 @@ class Site(http.server.BaseHTTPRequestHandler):
     if not one or one.device != self.node.id: return self.says(410, "the line to it ended")
     with one.hand:
       if not body: one.stdin.close()  # the answer still comes until it ends
-      elif (n := int(self.said["n"])) > one.took: one.took = n; one.stdin.write(body); one.stdin.flush()
+      elif (n := int(self.said["n"])) > one.took: one.took, one.carries = n, one.carries or body[:6] == b'{"git"'; one.stdin.write(body); one.stdin.flush()
     self.says(204)
   def out(self, _):
     self.came()
@@ -257,6 +258,9 @@ def stays():
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as x: site.url, site.why = "", str(x) if isinstance(x, Shut) else f"Tailscale does not say who is signed in here: {type(x).__name__} {x}"
     time.sleep(30 if site.url else 2)
 
+def holds(at):
+  """What the modules of this door hold in that folder, so a newer furb with the same ones cuts no line."""
+  return {one.name: one.read_bytes() for one in at.glob("*.py") if one.name in PARTS}
 def text():
   """Where this text lies and when it was written, or 0 once he turned this kit off, or took it or his furb away."""
   with contextlib.suppress(OSError, KeyError, StopIteration):
@@ -279,14 +283,15 @@ if __name__ == "__main__" and ON:
     at.chmod(0o755)
   # A restart of this machine begins this door, and the first look at his sessions begins furb: what was at work goes on, and what is due comes
   for one, words in (near.serve_forever, ()), (stays, ()), (sessions, ()), (notices.follows, (site, windows)), (shares.follows, (site,)): threading.Thread(target=one, args=words, daemon=True).start()
-  began, stood, told, at = text(), None, None, 0
-  while (written := text()) and kept("on") == ON and (windows or written == began):  # a new text runs once no window is open
+  began, same, stood, told, at = holds(HERE), True, None, None, 0
+  # Another text runs once no window is open and no request or file is on its way. A daemon joins again by itself
+  while (written := text()) and kept("on") == ON and (same or windows or any(one.carries for one in [*links.values()])):
     for one in [*windows.values()]:
       if not may(one.device) or one.left and time.time() - one.left > 3600: one.ends()
     for one in [*links.values()]: may(one.device) or one.terminate()
     now = {**vars(site), "here": sorted({one.device for one in [*windows.values()] if not one.left})}
     with contextlib.suppress(OSError, KeyError, StopIteration):  # his furb was deleted in this moment
-      if written != stood: points(); stood = written
+      if written != stood: points(); same, stood = holds(written[0].parent) == began, written
       if now != told or time.time() - at > 2: puts("open", now); told, at = now, time.time()
     time.sleep(0.2)
   site.over = True  # first, or a new window begins furb again

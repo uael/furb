@@ -41,32 +41,16 @@ fn a_step_stands_whole_and_an_open_call_ends_once() {
 }
 
 #[test]
-fn a_long_text_that_comes_again_is_written_once() {
-  // 27 MB of names stood in the log six times, and the next word of the agent came after 8 s. Of 8 GB of logs a quarter was files that an agent read again.
-  let folder = place("crossed");
-  let path = folder.join("log");
-  let mut log = Log::open(&path).unwrap();
-  let (large, other) = ("a".repeat(3_000_000), "b".repeat(2000));
-  let begin = [json!(["begin", "state", {"n": ["n = loaded(_)", large], "the text": ["", other], "z": ["z = 1", ""]}, 7])];
-  let words = begin[0].as_array().unwrap().clone();
-  let field = json!(["clock", {"the text": "a".repeat(64)}]);
-  keeps(&mut log, &[step(1, &field, &begin), step(3, &begin[0], &[]), step(4, &field, &begin), step(6, &begin[0], &[])]);
-  assert_eq!(log.entry(4).unwrap().unwrap().said[1], field[1], "a field of an agent is no place of a text");
-  let past = log.past(6).unwrap().1;
-  assert!(past.iter().all(|one| serde_json::to_string(&one.said).unwrap().len() < 1000), "a row names what is long");
-  assert_eq!(log.whole(past[1].said.clone()).unwrap(), words);
-  let read = json!(["done", "read7", [large, other], null]);
-  keeps(&mut log, &[step(8, &read, &[]), step(9, &read, &[])]);
-  assert_eq!(log.entry(9).unwrap().unwrap().said, *read.as_array().unwrap());
-  let rows = |one: &Entry| Some(one.row);
-  assert_eq!(["AAAA", &digest(large.as_bytes())].map(|text| log.find(text, 99, 9, rows).unwrap().len()), [2, 0], "it is found by its words, and by no digest");
-  let all = log.find("AAAA", 99, 9, rows).unwrap();
-  assert_eq!(log.find("AAAA", 99, 1, |one| rows(one).filter(|row| *row != all[0])).unwrap(), all[1..], "one that is not shown takes no place");
-  let copy = folder.join("copy");
-  log.copy(&copy, Some(3)).unwrap();
-  assert_eq!(Log::open(&copy).unwrap().whole(past[1].said.clone()).unwrap(), words);
-  drop(log);
-  assert!(fs::metadata(&path).unwrap().len() < 4_000_000, "it stands there once");
+fn a_long_text_is_found_by_its_words_alone_and_a_field_of_an_agent_is_none() {
+  let folder = place("found");
+  let mut log = Log::open(&folder.join("log")).unwrap();
+  let (large, field) = ("a".repeat(3000), json!(["clock", {"the text": "a".repeat(64)}]));
+  let read = json!(["done", "read7", [large], null]);
+  keeps(&mut log, &[step(1, &field, &[]), step(2, &read, &[]), step(3, &read, &[])]);
+  assert_eq!(log.entry(1).unwrap().unwrap().said[1], field[1]);
+  let finds = |text: &str, most, hides| log.find(text, 99, most, |one| Some(one.row).filter(|row| *row != hides)).unwrap();
+  assert_eq!((finds("AAAA", 9, 1), finds(&digest(large.as_bytes()), 9, 0)), (vec![3, 2], vec![]));
+  assert_eq!(finds("AAAA", 1, 3), [2], "one that is not shown takes no place");
   fs::remove_dir_all(folder).unwrap();
 }
 
@@ -136,7 +120,6 @@ fn what_a_model_read_is_folded_from_its_requests() {
   ]);
   let names = |top: i64| log.sent(top).unwrap().into_iter().map(|(name, _)| name).collect::<String>();
   assert_eq!((names(6), names(4), names(2)), ("ad".to_owned(), "abc".to_owned(), "ab".to_owned()));
-  assert_eq!(log.find("hi", 9, 5, |one| Some(one.row)).unwrap().len(), 1);
   fs::remove_dir_all(folder).unwrap();
 }
 

@@ -16,7 +16,7 @@ fn log(site: &Site, info: &Info) -> Result<Log> { Log::reads(&site.folder(&info.
 pub(crate) fn opened(site: &Site, info: &Info, after: Option<i64>, most: usize, row: i64, commands: i64) -> (Page, Option<Value>) {
   let read = || -> Result<_> {
     let log = log(site, info)?;
-    let (rows, first) = after.map_or_else(|| view::last(&log, row + 1, most), |after| view::page(&log, row + 1, 0, after + 1))?;
+    let (rows, first) = after.map_or_else(|| view::last(&log, row + 1, most), |after| view::page(&log, row + 1, 0, after + 1, &mut 0))?;
     Ok((Page { session: info.id.clone(), rows, first: first && after.is_none() }, log.entry(commands)?.and_then(|one| one.said.get(1).cloned())))
   };
   // A session that is being born has no log yet.
@@ -62,7 +62,7 @@ fn asked(site: &Site, of: &Of, line: &Line) -> Result<Value> {
   let from = if matches!(line.what, What::Paths { folders: false, .. }) { &info.folder } else { cwd };
   match &line.what {
     What::Past { before, most, until } => {
-      let (rows, first) = view::page(&log(site, info)?, *before, *most, until.unwrap_or(i64::MAX))?;
+      let (rows, first) = view::page(&log(site, info)?, *before, *most, until.unwrap_or(i64::MAX), &mut 0)?;
       Ok(json!(Page { session: info.id.clone(), rows, first }))
     }
     What::Whole { row } => {

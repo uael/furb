@@ -9,7 +9,7 @@ mod git;
 mod link;
 mod page;
 use link::{Link, tells};
-use std::{env, ffi::OsString, fmt::Display, fs, io::{self, BufRead as _, BufReader, IsTerminal as _, Read as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, thread};
+use std::{env, ffi::OsString, fmt::Display, fs, io::{self, BufRead as _, BufReader, IsTerminal as _, Read as _, Write as _}, os::unix::process::CommandExt as _, path::{self, Path, PathBuf}, process, sync::mpsc, thread};
 
 /// A coding agent that replies in Python.
 #[derive(Parser)]
@@ -182,12 +182,12 @@ fn whole(folder: &Path) -> Result<PathBuf> { if at().is_some() { Ok(folder.to_ow
 #[expect(clippy::exit, reason = "a git elsewhere has all, and the daemon goes on saying what no one reads")]
 fn passes() -> Result<()> {
   let (place, linked) = (Place::found()?, hangs());
-  let (mut mouth, mut ears) = join(&place, true)?;
+  let ((mut mouth, mut ears), (busy, carries)) = (join(&place, true)?, mpsc::channel());
   drop(linked);
-  thread::spawn(move || {
+  let hears = thread::spawn(move || {
     let (mut from, mut first) = (BufReader::new(io::stdin()), String::new());
     from.read_line(&mut first)?;
-    if let Some(words) = git::asked(&first).filter(|_| at().is_none()) {
+    if let Some(words) = git::asked(&first).filter(|_| at().is_none()) && busy.send(()).is_ok() {
       git::serves(&words, from);
       process::exit(0);
     }
@@ -195,6 +195,10 @@ fn passes() -> Result<()> {
   });
   while let Some(line) = ears.line() {
     says(line.trim_end());
+  }
+  // What it carries needs no daemon, so it goes on while a newer furb takes over, and ends this process by itself.
+  if carries.try_recv().is_ok() {
+    drop(hears.join());
   }
   Some(ears.ends()).filter(|why| !why.is_empty()).map_or(Ok(()), |why| Err(Fault(format!("the link is lost: {why}"))))
 }

@@ -3,7 +3,7 @@
 uv run -q --no-project -p 3.14 --with pyte,playwright python -B kits/fleet/tests/devices.py [--faults] [law or part ..]     It wants Google Chrome.
 
 `--safari` plays the page in that engine, which forgives less. `python -m playwright run-server --port 4791` gives it, outside of the door."""
-import array, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
+import array, base64, concurrent.futures, contextlib, faulthandler, filecmp, http.client, http.server, json, os, pathlib, re, shutil, signal, socket, socketserver, ssl, subprocess, sys, tempfile, threading, time, traceback
 from playwright.sync_api import Error, sync_playwright
 KIT, LAWS, FAULTS, SAFARI, MAC = pathlib.Path(__file__).resolve().parents[1], {}, "--faults" in sys.argv, "--safari" in sys.argv, sys.platform == "darwin"
 sys.path.insert(0, str(KIT.parents[1] / "check"))
@@ -150,6 +150,9 @@ class Desk(World):
   def ends_(self, *of):
     self.until(lambda: not self.left(f"{self.home}/remote/kit/door.py", f"{self.at}/u/Library", *of), 15, "its way in stands")
   def strikes(self, how): subprocess.run(f"pkill {how} -P $(pgrep -f '{self.home}/remote/kit/[d]oor.py')", shell=True)  # a signal to each furb behind the door
+  def opens_(self):
+    """Whether another computer of his gets in."""
+    with contextlib.suppress(OSError, http.client.HTTPException): return self.asks_("/now", node=MINI) == 200
   def dies(self, how="-9"): subprocess.run(["pkill", how, "-f", f"{self.home}/remote/kit/door.py"])
   def falls(self):
     """The door dies, and what begins it again brings the phone back to where it was."""
@@ -176,32 +179,68 @@ def law(old, new, name="page.html", here=True):  # not here: this machine, or th
     return f
   return put
 
+MINI = {"StableID": "nmini", "ComputedName": "mini", "User": 1}
+def newer(w, name, kit="fleet", file="door.py", old="", new=""):
+  """Lays a copy of furb as an update does, and waits until the door looks at it"""
+  at, link, on = w.at / name, w.at / "now", w.home / "remote/on"
+  shutil.copytree(w.kit, lies := at / "kits" / kit)
+  (lies / file).write_text((lies / file).read_text().replace(old, new))
+  if kit == "fleet": shutil.copytree(KIT.parent / "remote", at / "kits/remote", symlinks=True)
+  if first := not link.is_symlink(): w.real = w.kept("on")["furb"]
+  (furb := at / "furb").write_text(f'#!/bin/sh\nexec "{w.real}" "$@"\n')
+  furb.chmod(0o755)
+  link.unlink(missing_ok=True)
+  link.symlink_to(furb)
+  if first:
+    on.write_text(json.dumps({**w.kept("on"), "furb": str(link)}))
+    shutil.rmtree(w.home / "kits/fleet", ignore_errors=True)
+  w.until(lambda: (w.home / "remote/kit/door.py").resolve() == (lies / "door.py").resolve(), 15, f"the door does not go over to {name}")
+
 @law(".resolve(True)", ".absolute()", "look.py")
 @law('[ -e "$3" ] && ', "", "look.py", MAC)
 def follows(w):
   """A newer furb lies in another folder: his devices stay in, and the way begins again from there after its end, once the older one is gone. Who takes furb from this machine ends it"""
   w.pairs()
-  on, link, own = w.home / "remote/on", w.at / "now", w.home / "kits/fleet"
-  held = w.kept("on")
-  for name in "one", "two":
-    shutil.copytree(w.kit, w.at / name / "kits" / (was := "remote" if name == "one" else "fleet"))
-    if name == "one": (old := w.at / "one/kits/remote/look.py").write_text(old.read_text().replace('("fleet", "remote")', '("remote",)'))  # one from before its new name knows no other
-    else: shutil.copytree(KIT.parent / "remote", w.at / "two/kits/remote", symlinks=True)
-    (furb := w.at / name / "furb").write_text(f'#!/bin/sh\nexec "{held["furb"]}" "$@"\n')
-    furb.chmod(0o755)
-    link.unlink(missing_ok=True)
-    link.symlink_to(furb)
-    if name == "one":
-      on.write_text(json.dumps({**held, "furb": str(link)}))
-      shutil.rmtree(own, ignore_errors=True)
-    w.until(lambda: (w.home / "remote/kit/door.py").resolve() == (w.at / name / "kits" / was / "door.py").resolve(), 10, f"the door does not go over to {name}")
+  newer(w, "one", "remote", "look.py", '("fleet", "remote")', '("remote",)')  # one from before its new name knows no other
+  newer(w, "two")
   shutil.rmtree(w.at / "one")
   w.falls()
   w.until(lambda: (w.home / "remote/kit").resolve() == (w.at / "two/kits/fleet").resolve(), 10, "the door stays at its older name")
   w.kill("window")
-  shutil.rmtree(w.at / "two"); link.unlink()
+  shutil.rmtree(w.at / "two"); (w.at / "now").unlink()
   w.dies()  # so nothing of his furb is left to end the job
   w.ends_()
+
+@law("holds(written[0].parent) == began", "stood is None", "door.py")
+@law(" or any(one.carries for one in [*links.values()])", "", "door.py")
+@law("any(one.carries for", "any(1 for", "door.py")
+def lends(w):
+  """A request of another computer of his goes on while a newer furb is laid here. A door that holds something else waits for its end, and for no daemon that is only linked"""
+  slow = w.home / "ports/slow"
+  slow.parent.mkdir(exist_ok=True)
+  slow.write_text('#!/bin/sh\nread a; echo up $a; until [ -e "$0.$a" ]; do sleep 0.1; done; echo end $a\n'); slow.chmod(0o755)
+  coded, began = lambda words: base64.b64encode(f"{words}\n".encode()).decode(), lambda: (w.home / "remote/lock").stat().st_mtime_ns
+  def says(got, words): assert any(coded(words).encode() in row for row in got), f"no {words}: {w.evidence()}"
+  def stays(name, *swap):
+    got, was = w.gets(f"/link?w={name}", node=MINI), began()
+    w.gets(f"/link?w={name}&n=1", f'{{"git":"port slow"}}\n{coded(name)}\n', node=MINI).read()
+    says(got, f"up {name}")
+    if not swap: w.kill("daemon")
+    newer(w, name, *swap)
+    time.sleep(1)  # five looks of the door, each of which could end it
+    assert began() == was, f"the door began anew under {name}"
+    slow.with_name(f"slow.{name}").touch()
+    says(got, f"end {name}")
+    return was
+  newer(w, "one")
+  time.sleep(1)
+  w.until(w.opens_, 20, "no door of one")
+  was = stays("two")
+  time.sleep(1)
+  assert began() == was, "a door that holds the same began anew"
+  idle = w.gets("/link?w=idle", node=MINI)
+  stays("three", "fleet", "door.py", "sleep(0.2)", "sleep(0.21)")
+  w.until(lambda: began() != was, 15, "the newer door never begins")
 
 @law("by > 0", "by < 0")
 @law("if (touch.moved) return", "")
@@ -442,8 +481,7 @@ def gone(w):
     (w.home / "remote/unit").write_text('"older"')
     subprocess.Popen([w.home / "remote/begin"], stdin=-3, stdout=-3, stderr=-3, start_new_session=True)
     w.until(lambda: any("systemctl --user restart" in row for row in w.left(f"{w.at}/systemctl")), 15, "nothing begins the way in again over an older one")
-  def asked():
-    with contextlib.suppress(OSError, http.client.HTTPException): return w.asks_("/now", node={"StableID": "nmini", "ComputedName": "mini", "User": 1}) == 200 and not [row for row in w.left("furb sessions --json") if str(w.at) in row]
+  asked = lambda: w.opens_() and not [row for row in w.left("furb sessions --json") if str(w.at) in row]
   w.until(asked, 30, "the way in does not stand again")
   (w.home / "lock").unlink()  # it goes file by file, while another computer asks what runs here
   w.until(asked, 30, "the way in does not answer")
@@ -907,7 +945,7 @@ def play(name):
   print(f"holds {name}, {time.time() - began:.0f} s: {f.__doc__}" if not why else f"{as_} {name}: {why}", flush=True)
   return bool(why)
 
-PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet", "settings": "settings"}  # each a story of its own
+PARTS = {"enters": "closed comes waits loads ends", "together": "both stays app", "desk": "desk", "lasts": "gone off follows lends lacks", "calls": "calls", "speaks": "speaks", "fleet": "fleet", "settings": "settings"}  # each a story of its own
 
 if __name__ == "__main__":
   if sorted(" ".join(PARTS.values()).split()) != sorted(LAWS): sys.exit("A law stands in no part, or in two")

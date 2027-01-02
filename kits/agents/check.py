@@ -62,19 +62,6 @@ def full(w):
   w.furb.says, w.heap.furb.kits["agents"]["_LOAD"] = "3\nno\n", "exit 3"
   assert "48,55 50,01" in w.go("print('' + " + run[7:-7] + ")"), w.read  # and with no load of any it runs here
 
-def told(w):
-  """Who waits for a long command on a full machine hears of the others once"""
-  w.furb.machines = ["box"]
-  ends = lambda said: w.end([one for one in w.open if one[:4] == "bash"][-1], ["bash", said, 0, 0])
-  for busy in 3, 48, 48:
-    w.do_bash = lambda *_: None
-    w.go("a = bash('make')")
-    w.go("+61")
-    ends("built")
-    w.go("+1")  # the settings answer
-    if not w.heap.furb.me.full: ends(f"load averages: {busy}.55 1.2\n14")
-    assert w.past().count("This machine is full, 49 for 14 cores") == (busy > 14), w.past()[-900:]
-
 def bounds(w):
   """Of those that an agent began twelve stand at once and no more, and one that ended makes room. One that may begin none reads who can"""
   w.go("me.cwd = '/far/wing'")
@@ -190,7 +177,7 @@ prove("kits/agents", {
   knows: ("[*those][:3]", "those"),
   far: [("finally: free.append(name)", "finally: 0"), ("free.pop() if free", "free[0] if free"), ("if code != \"0\"", "if 0")],
   consults: [("and retire(who)", ""), ('vars(me).get("of") == of', 'me.name == "main"')],
-  full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max"), ('if files else ""', 'if 1 else ""'), (', default=""', "")], told: [("me.full = True", "0"), ("if busy < all_ or", "if")],
+  full: [("max(busy, key=", "min(busy, key="), ("not (machine := max", "0 and not (machine := max"), ('if files else ""', 'if 1 else ""'), (', default=""', "")],
   bounds: [("me.by and me.deep", "0 and me.deep"), ('one["id"] == me.by', "0"), ("me.began + _new)", "me.began)"), (' if any(who == one["name"] or who.partition("@")[0] == one["name"] and f"{one.get(\'tree\') or one[\'top\']}/".endswith(f"/{who.partition(\'@\')[2]}/".replace("//", "/")) for one in open_)', ""), ("one.get('tree') or ", ""), ('f"/{who.part', 'f"{who.part')],
   fails: [('    retire(got["name"])\n', ""), ("me.name, me.by", "_, me.by"), ("got['by'] if far else ", ""), ("= {own!r}", "= {got['name']!r}")],
   pauses: ("and not name:", "and name:"),
