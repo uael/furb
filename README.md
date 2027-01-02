@@ -2,11 +2,19 @@
 
 <h1 align="center">furb</h1>
 
+<p align="center">An open-source coding agent that turns the way you work into Python functions</p>
+
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-An open-source coding agent, like Claude Code or Pi. If you want every bug fixed with a failing test first, or your open pull requests in a list beside the chat, say so. furb writes that as Python, adds it to itself, and still has it in your next session. Some of its tools it makes without being asked: it writes functions for its own work, and saves the ones it expects to need again.
+furb is a coding agent like Claude Code, Codex or Pi. You can ask it to fix a bug, and when you like how it did that, you can ask it to do every bug this way from now on. It then writes a function for it, a real one with a loop that ends when the tests pass, and it uses that function for the next bug without being told. And when you miss something in furb itself, like a list of your open pull requests next to the chat, you ask for that too, and it adds the list to its own window while you have it open. It does the same for itself: a function that it wrote for its own work and keeps using is saved, so that your later sessions have it too.
 
-It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or whatever you have in Ollama. Anthropic hasn't approved furb, though, so please read [the part about Claude](#claude) before you connect that one.
+It can do this because the model doesn't pick from a list of tools. It writes Python, and in that Python asking a model is a function like any other, so a program can run your tests, hand the output to the model in the middle, and go on with what comes back. You can type such programs yourself, in the same session.
+
+furb works with your **Claude or ChatGPT subscription**, an API key, OpenRouter, or a model on your own machine. Anthropic hasn't approved furb though, and could restrict your account, so read [the part about Claude](#claude) before you connect that one.
+
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told. In a separate session it starts five agents, and each of them fixes another bug."></picture>
+
+<p align="center"><sub>Watch what is typed after `/clear`: only a different bug, and furb calls the function that it wrote for the one before. Then another session, with an agent for each bug. Both are real, with Claude Sonnet 5.6, and the waiting is cut.</sub></p>
 
 ## Install
 
@@ -16,33 +24,34 @@ For Linux, Macs with Apple silicon, and WSL 2:
 curl -fsSL https://uael.github.io/furb/install.sh | sh
 ```
 
-No root needed, everything goes into your home folder. The same command updates furb later. Or ask the agent you have now:
+You don't need root, everything goes into your home folder, and the same command updates furb later.
 
-```
-Install furb: https://uael.github.io/furb/setup.md
-```
+> [!WARNING]
+> furb runs commands without asking you first. Commit your work before you start it in a project you care about, or use [a container](#safety). Esc twice stops everything that's running.
 
 ```sh
 cd my-project
 furb
 ```
 
-The first start asks you to connect an account. To choose models and extensions as well, type `/onboard`. If you'd rather see something first, `/demo` plays a session without one. By default furb runs commands without asking you first, so commit before you try it on something you care about, or use [a container](#safety).
+It asks you to connect an account, and `/onboard` takes you through the rest of the setup. If you just want to look at it, type `/demo`. That fixes a small bug in a project of its own while you watch, and you don't need an account for it.
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told. In a separate session it starts five agents, and each of them fixes another bug."></picture>
+You can also let the agent that you have now do it:
 
-<p align="center"><sub>First the session described below, then a separate one whose five agents don't use `tdd`, both with Claude Sonnet 5.6. Waits are cut, and some steps are slower or faster than they were.</sub></p>
+```
+Install furb: https://uael.github.io/furb/setup.md
+```
 
-## Example: a bug in humanize
+## Tell it once how you work
 
-This happened in [humanize](https://github.com/python-humanize/humanize), a Python library. The first request could go to any agent:
+This happened in [humanize](https://github.com/python-humanize/humanize), a Python library that turns numbers and dates into text. The first request is one that any agent can handle, and furb wrote a failing test, fixed the rounding and ran the tests again:
 
 ```
 naturalsize(999_999) gives "1000.0 kB". It should be "1.0 MB".
 Write a failing test first, then fix it.
 ```
 
-furb added tests, saw them fail, fixed the rounding and ran them again. A rule in `AGENTS.md` would remind the model of the test next time. A function can also check that it happened, so the second request was:
+Next week you'd have to say that again. You could put it in `AGENTS.md`, but then it's up to the model whether the test really fails first, and whether it's still the same test at the end. So the second request was this one:
 
 ```
 I want every bug in this project fixed this way. Save it as a skill of this
@@ -50,33 +59,57 @@ project with a short function tdd(bug): the new test has to fail first, and
 nobody may change it until it passes. Give up after five tries.
 ```
 
-That took 52 seconds. furb wrote the function, tried it on a small throwaway project, and added a line to the project's `AGENTS.md` that says to use it. Then came `/clear`. For the next bug, this was all that was typed:
+52 seconds later there was [this function](docs/site/tdd.py) in the project, which furb had already tried on a throwaway one, and a line in `AGENTS.md` that says to use it. Then the conversation was emptied with `/clear`, and this is all that was typed for the next bug:
 
 ```
 For a time in Los Angeles where it is still today, naturalday() says "yesterday".
 ```
 
-There's no word about tests in there. The model called `tdd`, and the function did the rest in order. It asked the model for a test and ran it. Once the test had failed it asked for the fix, checked that the test file was still the same, and ran first the new test and then the whole suite. 28 seconds after the request the bug was fixed, and the 652 tests in `tests/` passed.
+The model called `tdd` by itself. The function asked it for a test, ran that test and saw it fail, asked for the fix, made sure that the test file was still the same, and then ran the new test and all the others. After 28 seconds the bug was fixed and the 652 tests in `tests/` passed.
 
-- If the model changes the test file, the function puts it back, and that try is lost. If the new test passes before the fix, the function stops, because such a test proves nothing. It asks for a fix five times at most, then it gives up and shows what the tests said last. The new test and the last attempt stay in your files.
-- `AGENTS.md` only tells the model to call `tdd`, and a model can miss that. It did call it in both recorded sessions. To be sure, [call it yourself](#skills-as-functions).
+Only two of those steps need a model, writing the test and writing the fix. The others are code, and the model can't talk its way past them:
+
+- If it changes the test to get it to pass, the function puts the test back, and that try is lost.
+- If the new test passes before there's a fix, the function stops, because such a test proves nothing.
+- After the fifth try it gives up and shows you what the tests said last. The new test and the last attempt stay in your files.
+
+What a function can't do is make the model call it. It did in both recorded sessions, but a model can overlook a line in `AGENTS.md`. To be sure, press Ctrl+Y, which turns the message box into Python, and call it yourself: `await tdd("...")`.
+
+## Ask for what's missing
+
+```
+Show this repository's open pull requests in a list beside the chat.
+```
+
+furb's window is a Python program too, and the agent can add to it while you have it open. This list was there after 29 seconds, and furb then took another three minutes to try it out in a second window. A click on a pull request opens it in the browser. It works the same way for a command, for Snake above the message box, or for the one thing that you liked about another agent:
+
+```
+Show my test results in the top row, and run them again after every change.
+```
+
+What you get is called a kit: a folder with a little Python in it, which you can read, change or turn off in `/kits`. Tell furb to keep it, and you have it in your other sessions too.
+
+Nearly everything in furb is a kit, also what comes with it. The model providers are one, and so are Git, images, the agents that start other agents, and even the store from which you install kits. So nothing about it is fixed, and you don't have to wait for somebody to add what you need. `/kits` has those that are ready to install, such as [a browser](https://github.com/uael/furb-browser), [MCP servers](https://github.com/uael/furb-mcp), plan mode, scheduled work, or [rewind](https://github.com/uael/furb-rewind), which takes the conversation and your files back to an earlier message. [How to write a kit](kits/README.md) has the details.
+
+furb also makes tools for itself. The model writes small functions for its own work all the time, and when it has called one in four replies or more, furb looks in the next break whether a later session could use it. If so, it's saved for this project or for all of yours, and you see a line with an undo. They're plain files, so you or furb can improve them later. This part is brand new, and how much it helps hasn't been measured.
 
 ## Features
 
-- furb can change its own window while you use it: ask for your open pull requests beside the chat, and it writes that list and shows it. Commands and whole workflows work the same way
+- An agent can start others, for five bugs at the same time if you like. Each one is a session next to the chat that you can open, read and talk to. When one of them changes a file that another has read, furb tells that one what changed
+- Close the terminal, and the agents go on. A test run or a build is a process of its own, which also survives a crash or an update of furb. Type `furb` in the same folder, and you're back in the session
+- Your accounts are all connected at the same time. One session can use Claude, the next one ChatGPT, and another one a model in Ollama. F2 switches, and when your plan is at its limit, an API key or another provider can go on with the same request
+- Your computers work together, over Tailscale. `/fleet` shows the sessions of all of them in one list, also on your phone, and a laptop can use the local models of the PC at home
+- Hold the space bar and talk, after `/install dictation`. Or go for a run with your phone in your pocket and talk with your agents, after `/install voice`
+- You can look at everything that the model has in its context, message by message
+- `/rewind` takes the conversation and your files back to an earlier message, after `/install rewind`
+- It makes its own tools. When the model keeps calling a small function that it wrote for its own work, furb can save it for later sessions, and shows you a line with an undo
 - Skills can be [Python functions](#skills-as-functions), next to the usual Markdown ones
-- furb can keep [functions of its own](docs/functions.md#make-it-a-skill) without being asked. Once it has called one in four replies or more, it looks in the next break whether a later session could use it. If so, it saves it for this project or for all of yours, and you see a line with an undo. They're plain files, so you or furb can improve them later. This is new, and how much it helps hasn't been measured
-- Agents can start other agents. Each one is a session in the sidebar that you can open and talk to
-- `/fleet` opens your sessions on your phone or another computer, over Tailscale
-- A test run or a build is a process of its own. It goes on if furb is closed, updated or crashes, and the session has its output when you're back. Only a restart of the computer ends it
-- Each session can use another model, and when your plan reaches its limit, an API key can continue the same request
-- [Kits](docs/kits.md) for MCP servers, plan mode, a browser, scheduled work, voice and more, installed by name
-- `/import` if you're coming from Claude Code, Codex or Pi (hooks and permission rules don't come along)
-- On [26 tasks](#benchmark), each played twice, it cost 22% less than Pi with Claude Sonnet, and 17% less with GPT-6.2 Sol. Which of them solves more, so few tasks can't show
+- `/import` brings your instructions and skills along [from Claude Code, Codex or Pi](#coming-from-another-agent). They stay plain files that your old agent can still read
+- It cost about a fifth less than Pi with Claude Sonnet, [on 26 feature requests](#benchmark)
 
-## Why Python
+## Skills as functions
 
-Most agents give the model a set of tools, one call at a time. In furb the model writes a program, and the program can call the model back. A goal mode, for example, is a loop around a command. Asked for one, furb wrote this:
+A skill is usually a page of text, and furb reads those as well. But "run the check, fix what it finds, go back to step one" is a loop in English, and whether the model sticks to it is up to the model. Asked for a goal mode, furb wrote this loop in Python:
 
 ```python
 async def goal(check: str, task: str, most: int = 5):
@@ -96,71 +129,66 @@ async def goal(check: str, task: str, most: int = 5):
     raise Refused(f"{gave_up}\n{output}")
 ```
 
-`bash` runs a command and raises `Refused` if it fails. `ask` gives the model something to do and waits for its answer. Everything else is ordinary Python, so the loop ends when the command passes or the tries are used up, whatever the model thinks of its work.
+`bash` runs a command and raises `Refused` if it fails. `ask` gives the model something to do and waits for its answer, and the model can take as many steps for that as it needs. Everything else is ordinary Python, so the loop ends when the command passes or the tries are used up, whatever the model thinks of its work.
 
-Its first job was the README of humanize, where some of the examples no longer printed what the page said. With `python -m doctest README.md` as the check, it got there on the second of five tries, and all 62 examples are still in.
+Its first job was the README of humanize, where some of the examples no longer printed what the page said. With `python -m doctest README.md` as the check it got there on the second of five tries, and all 62 examples are still in.
 
-The model also reads files, edits them and runs commands with such programs. Each statement runs as soon as it's complete, variables stay for the rest of the session, and when a statement fails, the model gets the error and goes on from there.
-
-## Skills as functions
-
-A skill is usually a page of text: write a failing test, then the code, go back if it's still red. That's a loop in English, and whether the model sticks to it is up to the model. furb reads such skills too, but you can also write one as a function, or let furb write it. This `tdd` is shorter than the one from humanize. If the test file changes, it stops instead of putting the file back, and when it gives up, the attempted fix stays in your files. It goes by the exit code alone, so a test that fails for another reason, such as a typo, counts as failing too:
-
-```python
-async def tdd(want, test="", most=5):
-    """Test first: the test has to fail before the code is written,
-    and stays as it was until it passes."""
-    test = test or await ask(str, "Which test file fits this request? Create "
-        f"one if none does. Answer with its path alone: {want}")
-    check = await ask(str, f"Write one test in {test} that fails because this "
-        "is missing, and change nothing else. Answer with the command that "
-        f"runs that file: {want}")
-    red = await bash(check, ok=None)
-    if red.code == 0:
-        raise Refused("The new test passes already, so it proves nothing")
-    kept = str(await read(test))
-    for _ in range(most):
-        await ask(str, f"Make it pass, and leave {test} as it is:\n{red}")
-        if str(await read(test)) != kept:
-            raise Refused(f"{test} was changed to make it pass")
-        red = await bash(check, ok=None)
-        if red.code == 0:
-            return f"Done: {want}"
-    raise Refused(f"Still red after {most} tries:\n{red}")
-```
-
-The model calls it like any other function:
-
-```python
-await tdd("A discount never brings a price below zero")
-```
-
-To have it in every project, save the function as `~/.agents/skills/tdd/tdd.py` and put this beside it as `SKILL.md`:
+To have a function like this in every project, save it as `~/.agents/skills/goal/goal.py` and put this next to it as `SKILL.md`:
 
 ```markdown
 ---
-name: tdd
-description: Use before you fix a bug or add a feature.
+name: goal
+description: Use when the work is done once a shell command passes.
 metadata:
-  furb: tdd.py
+  furb: goal.py
 ---
-Call `await tdd(...)` with what the person wants.
+Call `await goal(check, task)`.
 ```
 
-[This guide](docs/functions.md) builds such a skill from the first line to a weekly run.
-
-You can also run it yourself or in CI, so that it doesn't depend on the model's choice. `shop` is the name of the session here, and the last command exits with 1 if `tdd` refuses:
+The model now finds it by itself. You can also run it from a shell or in CI, so that it doesn't depend on the model's choice. `docs` is the name of the session here, and the last command exits with 1 if `goal` gives up:
 
 ```sh
-furb begin shop
-furb run shop "$(cat ~/.agents/skills/tdd/tdd.py)"
-furb run shop 'await tdd("A discount never brings a price below zero")'
+furb begin docs
+furb run docs "$(cat ~/.agents/skills/goal/goal.py)"
+furb run docs 'await goal("python3 -m doctest README.md", "Mend the examples in README.md")'
 ```
+
+[This guide](docs/functions.md) builds another one step by step, from the first line to a job that runs every week.
+
+## Benchmark
+
+<picture>
+<source media="(max-width: 767px) and (prefers-color-scheme: dark)" srcset="docs/cost-narrow-dark.svg">
+<source media="(max-width: 767px)" srcset="docs/cost-narrow.svg">
+<source media="(prefers-color-scheme: dark)" srcset="docs/cost-dark.svg">
+<img src="docs/cost.svg" width="840" alt="What each try cost, on 26 feature requests, two tries each. Claude Sonnet 5.6: furb $0.46 a try, Pi $0.59, both solved 41 of 52. GPT-6.2 Sol: furb $0.31 a try and 35 of 52 solved, Pi $0.38 and 37 of 52.">
+</picture>
+
+furb and [Pi](https://pi.dev) each got the same 26 feature requests in 26 open-source projects, twice, with the same models at medium effort, and hidden tests decided. furb cost 22% less with Claude Sonnet and 17% less with GPT-6.2 Sol. Which of the two solves more, so few tries can't show. Earlier builds of furb were tried on the same requests, and what went wrong there was fixed, which may favor it.
+
+| Model | Agent | Solved | Cost |
+|---|---|---|---|
+| Claude Sonnet 5.6 | furb | 41 of 52 | $0.46 |
+|  | Pi | 41 of 52 | $0.59 |
+| GPT-6.2 Sol | furb | 35 of 52 | $0.31 |
+|  | Pi | 37 of 52 | $0.38 |
+
+Claude Code and Codex last ran against an older furb, on ten of these requests, and each pair solved 8 of 10. At list prices furb cost 43% less than Codex with GPT-6.3 Astra, and about 19% less than Claude Code with Claude Sonnet and an API key.
+
+<details><summary>More about these numbers</summary>
+
+- They are list prices, the average of all 52 tries before rounding. How much of a plan's limit each agent uses wasn't measured.
+- furb stops some replies early, and no provider says what those cost, so they're an estimate. At twice that estimate furb would cost 18% less with Sonnet and 11% less with Sol. With nothing in the provider's cache when a task starts, it's 20% and 14%.
+- furb is weaker on one of the requests, kombu. Over all runs with Sonnet, earlier builds included, it solved that one in 8 of 19 tries, and Pi in 8 of 8. Another try of furb was ended by a safety check of Claude and counts as not solved.
+- The older furb was 0.5.0. Claude Code ran on a subscription, where its cache lives for an hour and costs more to write, and there furb cost 34% less. The 19% are what it would have been with an API key, where the cache lives for five minutes, as it does for furb.
+
+</details>
+
+[furb-bench](https://github.com/uael/furb-bench) has every run, the versions, and the commands to repeat them.
 
 ## Safety
 
-> [!WARNING]
-> furb runs what the model writes and doesn't ask first. Commit your work before you start.
+furb runs what the model writes as your user, and doesn't ask first. That's on purpose, it's YOLO by default. On a Mac its commands can't write outside of your project and a few caches, on Linux they can, and if you want walls that hold, use a container.
 
 In a container it gets a single folder of your disk, and still has the network:
 
@@ -171,10 +199,11 @@ docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
 
 Install furb in there with the same command, then run `. ~/.profile` and `furb`. `docker start -ai furb-try` brings you back to it, with your sign-in and your sessions.
 
-- On a Mac, agents and their commands write only to your project, the temporary folders and a few caches, listed under "Where agents may write" in `/config`. They can still read your files and use the network. If you start furb in your home folder itself, that limit is off.
-- On Linux there is no such limit: a command can change every file that you can. Use the container.
-- The [furb-guard](https://github.com/uael/furb-guard) kit asks you before commands such as `git push` or `sudo`.
-- There is no telemetry. Your model provider receives what a program prints, and it can receive the value of any variable under 300 characters, so don't leave secrets where furb can read them.
+- On a Mac, `/config` lists the places under "Where agents may write": your project, the temporary folders and a few caches. Commands can still read your files and use the network. If you start furb in your home folder itself, the limit is off.
+- On Linux there's no such limit, and a command can change every file that you can.
+- Esc twice stops everything. Files that were already changed stay changed, and git or `/rewind` brings them back.
+- `/install guard` adds a [kit](https://github.com/uael/furb-guard) that asks you before commands such as `git push` or `sudo`.
+- There's no telemetry. Your model provider receives what a program prints, and it can receive the value of any variable under 300 characters, so don't leave secrets where furb can read them.
 
 ## Models and accounts
 
@@ -186,11 +215,11 @@ Install furb in there with the same command, then run `. ~/.profile` and `furb`.
 | OpenRouter | `/login openrouter` |
 | Ollama, LM Studio, llama.cpp | No sign-in, F2 lists their models, also those on your other machines. Little tested so far |
 
-You can connect several of them and choose the model for each session. When your plan reaches its limit, an API key or another provider can continue the same request.
+You can connect several of them and choose the model for each session.
 
 ### Claude
 
-Your Claude subscription works through a kit, [furb-claude-cli](https://github.com/uael/furb-claude-cli). It runs the official `claude` program on your computer, unmodified and under your own sign-in.
+Your Claude subscription works through a kit, [furb-claude-cli](https://github.com/uael/furb-claude-cli), which runs the official `claude` program on your computer, unmodified and under your own sign-in.
 
 > [!IMPORTANT]
 > Anthropic hasn't approved furb, and it's unclear whether [its terms](https://code.claude.com/docs/en/legal-and-compliance) allow this. It could restrict your account. If you don't want to take that risk, use an API key with `/login anthropic`.
@@ -207,18 +236,6 @@ Anthropic says that third-party apps [draw from the limits of your plan](https:/
 | Codex | AGENTS.md, skills, prompts, sign-in | approvals, sandbox |
 | Pi | AGENTS.md, .agents/skills | extensions |
 
-MCP servers work with the [furb-mcp](https://github.com/uael/furb-mcp) kit.
-
-## Extending furb
-
-An extension of furb is called a kit: a folder with a little Python in it. You can write one, or describe what you want:
-
-```
-Show my test results in the top row, and run them again after every change.
-```
-
-furb writes the kit and turns it on in the window you have open. `/kits` lists those you can install, such as [a browser](https://github.com/uael/furb-browser) or [rewind](https://github.com/uael/furb-rewind), which takes the conversation and your files back to an earlier message. [How to write a kit](kits/README.md) explains the rest.
-
 ## Scripts and CI
 
 `furb ask` prints the answer and nothing else:
@@ -228,34 +245,11 @@ furb begin review
 git diff | furb ask review "Find the worst problem in this change." -
 ```
 
-[Scripts and servers](docs/drive.md) covers Python, TypeScript and Rust as well.
-
-## Benchmark
-
-Twenty-six feature requests in 26 open-source repositories, two tries each. Both agents used the same models at medium effort, and the tests that judged them were hidden. The cost is the average per request at list prices.
-
-| Model | Agent | Solved | Cost |
-|---|---|---|---|
-| Claude Sonnet 5.6 | furb | 41 of 52 | $0.46 |
-|  | Pi | 41 of 52 | $0.59 |
-| GPT-6.2 Sol | furb | 35 of 52 | $0.31 |
-|  | Pi | 37 of 52 | $0.38 |
-
-- With Sol, Pi solved two more. So few tries don't show who solves more.
-- A safety check of Claude ended one try of furb after three calls. It counts as not solved.
-- furb is weaker on one of them, kombu. Over all runs with Sonnet, earlier builds included, it solved that one in 8 of 19 tries, and Pi in 8 of 8.
-- Over all 52 tries, before rounding, furb cost 22% less than Pi with Sonnet and 17% less with Sol.
-- furb stops some replies early, and no provider says what those cost, so they're an estimate. At twice that estimate furb would cost 18% less with Sonnet and 11% less with Sol.
-- With nothing in the provider's cache when a task starts, it's 20% and 14% less.
-- Earlier builds of furb were tried on the same requests, and what went wrong there was fixed. That may favor it.
-- These are list prices. How much of a plan's limit each agent uses wasn't measured.
-- Claude Code and Codex were last compared with furb 0.5.0, on ten of these requests. At list prices furb cost 43% less than Codex with GPT-6.3 Astra. With Claude Sonnet it cost 34% less than Claude Code, which on a subscription keeps its cache for an hour and pays more to write it. With an API key it keeps it for five minutes, as furb does, and furb would have cost about 19% less. Each pair solved 8 of 10.
-
-[furb-bench](https://github.com/uael/furb-bench) has every run, the versions and the commands to repeat them.
+[Scripts and servers](docs/drive.md) shows how to get JSON back, and how to do this from GitHub Actions, Python, TypeScript or Rust.
 
 ## Updating and uninstalling
 
-furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). Run the install command again to get the latest version. What it runs is [the installer](release/install.sh) of the latest release. You can read that first, or [verify that GitHub built it](docs/start.md#check-the-install-script).
+furb is new and changes often, sometimes [several times a day](https://github.com/uael/furb/releases). The install command gets you the latest version. What it runs is [the installer](release/install.sh) of that release, which you can read first, or [check that GitHub built it](docs/start.md#check-the-install-script).
 
 ```sh
 curl -fsSL https://uael.github.io/furb/install.sh | sh -s -- --remove

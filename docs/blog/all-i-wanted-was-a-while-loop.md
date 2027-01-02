@@ -85,7 +85,7 @@ I tried that on [humanize](https://github.com/python-humanize/humanize), a Pytho
 
 > I want every bug in this project fixed this way. Save it as a skill of this project with a short function `tdd(bug)`: the new test has to fail first, and nobody may change it until it passes. Give up after five tries.
 
-So that's the next script that I didn't want to write in May, and this time I only had to say what I liked about what it had just done. It wrote [the function](https://github.com/uael/furb/blob/main/docs/site/tdd.py) into a file in the project, where you can read it, change it and commit it. It asks the model for a test, runs it, and refuses to go on if that test doesn't fail. Then it asks for the fix, up to five times, and after each try it does this, where `kept` is its own copy of the test file:
+So that's the next script that I didn't want to write in May, and this time I only had to say what I liked about what it had just done. It wrote [the function](https://github.com/uael/furb/blob/main/docs/site/tdd.py) into a file in the project, where you can read it, change it and commit it. It asks the model for a test, runs it, and refuses to go on if that test doesn't fail. Then it asks for the fix, at most five times in all, and after each try it does this, where `kept` is its own copy of the test file:
 
 ```python
 if await bash(f"cat {shlex.quote(file)}", ok=None) != kept:
@@ -159,6 +159,12 @@ while not await ask(bool, "Is everything on the list done?"):
 
 (Here it's the model that decides when it's over, and it can be wrong about that. If there's a command that can tell, I take the command.)
 
+## I don't sit next to it anymore
+
+In May I sat next to a bash script and pressed Ctrl-C. Now I go running in the morning, with my phone in my pocket and my AirPods in, and talk to my agents. I tell one of them what I want, it passes that on to the others, and it tells me how things are going. They're on two MacBooks and a Windows PC that are all connected to each other. The PC also runs the model that turns my voice into text, so that part is free. And when I'm at my desk I hold the space bar and speak French, and English appears in the message box while I'm still talking.
+
+None of that is built into furb. These are kits, which is what I call the extensions, a folder with some Python in it. Git is a kit. The list of agents is a kit, and so are the providers, which is why I can have Claude, ChatGPT and OpenRouter in there at the same time. Even the thing that installs kits is a kit, and if you take them all away there's nearly nothing left. So if something about furb annoys you, you don't have to wait for me to change it. Tell it what you want, like I did with Snake.
+
 ## Is it cheaper?
 
 ![What each try cost, on 26 feature requests, two tries each. Claude Sonnet 5.6: furb $0.46 a try, Pi $0.59, both solved 41 of 52. GPT-6.2 Sol: furb $0.31 a try and 35 of 52 solved, Pi $0.38 and 37 of 52.](https://raw.githubusercontent.com/uael/furb/main/docs/cost.svg)
@@ -188,11 +194,11 @@ furb
 
 Type `/demo` first. It fixes a small bug while you watch, in a project of its own, and you don't need an account for that. After that it takes your ChatGPT plan, an API key or a local model. It also takes your Claude subscription, but Anthropic hasn't approved furb and could restrict your account for it, so [read this](https://github.com/uael/furb#claude) before you do that.
 
-There are a few things that I use all day and didn't get to:
+A few things to try once you're in:
 
 - It can start other agents. Ask for five bugs to be fixed by five agents at the same time, and you see them next to the chat, where you can open each one and talk to it.
 - You can close the terminal, and everything goes on. Type `furb` in the same folder to get back to it, or `/fleet` to have your sessions on your phone.
 - `/import` brings your instructions and skills along from Claude Code, Codex or Pi.
-- `/kits` has the extensions, such as a browser, MCP servers, plan mode, or `/rewind`, which takes you back to an earlier message with your files. And if the one that you need isn't there, ask for it, like I did for Snake.
+- `/kits` has the ones that are ready to install, such as a browser, MCP servers, plan mode, or rewind, which takes you back to an earlier message with your files. The two for talking are `/install dictation` and `/install voice`.
 
 It's new, and I'm sure that you'll find bugs that I haven't. Please [tell me about them](https://github.com/uael/furb/issues).

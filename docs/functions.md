@@ -120,7 +120,7 @@ furb.Refused: Commit your own changes first
 
 [Scripts and CI](drive.md#github-actions) has a GitHub workflow to copy, and says how to give it a key.
 
-For a longer function, look at [`tdd` in the README](../README.md#skills-as-functions). It has the model write the test too, and stops if the model changes it later to get it to pass.
+For a longer function, look at [the `tdd` that furb wrote for humanize](https://github.com/uael/furb/blob/main/docs/site/tdd.py). It has the model write the test too, and puts it back if the model changes it later to get it to pass.
 
 ## What other agents can do here
 
