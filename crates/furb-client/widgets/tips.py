@@ -36,7 +36,5 @@ def of_view(name):
   if name != "model": return "click to open it"
   (model_, level), known = model_now(), known_now()
   return in_one(model_ or "no model", level and f"effort {level}", known.get("version"), known.get("by") and f"by {known['by']}", "click to choose another one")
-def of_hour(at):
-  ago = int(me.now - float(at))
-  return in_one(when(float(at)), f"{seconds(ago)} ago" if ago >= 1 else "now")
-press("when", tip=of_hour)(lambda _: None)
+press("view", tip=of_view)(lambda name: show_view(name.capitalize()))
+press("when", tip=lambda at: in_one(when(float(at)), f"{seconds(ago)} ago" if (ago := int(me.now - float(at))) >= 1 else "now"))(lambda _: None)

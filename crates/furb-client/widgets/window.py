@@ -831,10 +831,12 @@ def edits(said, at, name, new="", *_):
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
   if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
 def typed_in(said, *key):
-  at = max(0, len(said) - keys.back)
+  said, at = edit_by(said, max(0, len(said) - keys.back), *key)
+  keys.back = len(said) - at
+  return said
+def edit_by(said, at, *key):  # kits call it
   lo, hi, new = edits(said, at, *key) or (at, at, "")
-  keys.back = len(said) - hi
-  return said[:lo] + new + said[hi:]
+  return said[:lo] + new + said[hi:], lo + len(new)
 def clock(at):
   """When something was or will be: the hour today, the weekday within six days, else the day, month and another year."""
   then, today = (time.localtime(one + me.offset) for one in (at, me.now))

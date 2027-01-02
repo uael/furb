@@ -189,12 +189,11 @@ def top(below):
 press("orders", acts=True)(lambda line: order(line))
 press("newer", tip="click to update. Running work continues")(lambda _: update())
 press("folder", tip=lambda _: f"{homed(rooted())}   click to copy it")(lambda _: copy(rooted()))
-press("view", tip=lambda name: of_view(name))(lambda name: show_view(name.capitalize()))
 
 @draws("status")
 def status(below):
   """What the tab of the terminal says, and when he looks elsewhere for what it calls him, with which words."""
-  takes_newer()
+  if me.newer and me.newer != me.tries and me.linked and (me.newer == me.root or me.may == "command") and not is_used(): me.tries = me.newer; do("anew", True)  # none twice that drew no page, and who may only read begins no daemon anew
   if those := questions(): return ["asks", (said := short(unmarked(those[0].text), 80)), those[0].key, f"furb asks: {said}"]
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 

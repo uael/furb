@@ -24,6 +24,3 @@ draws("esc twice")(lambda below: None)  # what a kit does at a second esc while 
 def is_used():
   """Whether he would see that the window begins anew: he was here half a minute ago, or something open would go with it."""
   return bool(before(max(me.touched, me.began) + 30) or is_removed() or keys.on or me.marks or draft.back or found() or any(not (each.ends or each.stands) for each in beside_it.values()))
-def takes_newer():
-  """The window takes a newer furb while nobody uses it, and none twice that drew no page. Who may only read begins no daemon anew."""
-  if me.newer and me.newer != me.tries and me.linked and (me.newer == me.root or me.may == "command") and not is_used(): me.tries = me.newer; do("anew", True)

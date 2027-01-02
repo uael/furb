@@ -660,7 +660,7 @@ def late(h):
   h.refuses("answer", "it is over", lambda: h.ends(one, False))
   h.sends("yes").enter(); assert len(h.of("say")) == 1
 
-@law((Input, 'why: notice(', '0: notice('), (Input, ", True)", ")"), (Rests, " + 30"), (Rests, ".touched", ".near"), (Rests, "or me.marks "), (Rests, "me.newer != me.tries and"), (Input, "me.tries and is_used()", "0"), (Window, ', "draft"'), ("kits/store/window.py", "me.now + 60  #", "0  #"), kits=("store",))
+@law((Input, 'why: notice(', '0: notice('), (Input, ", True)", ")"), (Rests, " + 30"), (Rests, ".touched", ".near"), (Rests, "or me.marks "), (Parts, "me.newer != me.tries and"), (Input, "me.tries and is_used()", "0"), (Window, ', "draft"'), ("kits/store/window.py", "me.now + 60  #", "0  #"), kits=("store",))
 def stays(hand):
   """A window takes the newest furb that drew a page, by itself after half a minute at rest with nothing open. Else it stays with his draft and says why."""
   h = hand().types("a long plan").key("f7"); goes = lambda: [one is True for one in h.asked("anew")]
