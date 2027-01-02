@@ -4,7 +4,7 @@
 
 <p align="center"><a href="https://uael.github.io/furb/">Website</a> · <a href="docs/start.md">Getting started</a> · <a href="docs/kits.md">Kits</a> · <a href="#benchmark">Benchmark</a></p>
 
-An open-source coding agent, like Claude Code or Pi. If you want every bug fixed with a failing test first, or your open pull requests in a list beside the chat, say so. furb writes that as Python, adds it to itself, and still has it in your next session.
+An open-source coding agent, like Claude Code or Pi. If you want every bug fixed with a failing test first, or your open pull requests in a list beside the chat, say so. furb writes that as Python, adds it to itself, and still has it in your next session. Some of its tools it makes without being asked: it writes functions for its own work, and saves the ones it expects to need again.
 
 It runs on your **Claude or ChatGPT subscription**, an API key, OpenRouter, or whatever you have in Ollama. Anthropic hasn't approved furb, though, so please read [the part about Claude](#claude) before you connect that one.
 
@@ -50,7 +50,7 @@ project with a short function tdd(bug): the new test has to fail first, and
 nobody may change it until it passes. Give up after five tries.
 ```
 
-That took 52 seconds. furb wrote the function, tried it on a small throwaway project, and added a line to the project's `AGENTS.md` that says to use it. Then came `/clear`, and another bug:
+That took 52 seconds. furb wrote the function, tried it on a small throwaway project, and added a line to the project's `AGENTS.md` that says to use it. Then came `/clear`. For the next bug, this was all that was typed:
 
 ```
 For a time in Los Angeles where it is still today, naturalday() says "yesterday".
@@ -65,6 +65,7 @@ There's no word about tests in there. The model called `tdd`, and the function d
 
 - furb can change its own window while you use it: ask for your open pull requests beside the chat, and it writes that list and shows it. Commands and whole workflows work the same way
 - Skills can be [Python functions](#skills-as-functions), next to the usual Markdown ones
+- furb can keep [functions of its own](docs/functions.md#make-it-a-skill) without being asked. Once it has called one in four replies or more, it looks in the next break whether a later session could use it. If so, it saves it for this project or for all of yours, and you see a line with an undo. They're plain files, so you or furb can improve them later. This is new, and how much it helps hasn't been measured
 - Agents can start other agents. Each one is a session in the sidebar that you can open and talk to
 - `/fleet` opens your sessions on your phone or another computer, over Tailscale
 - A test run or a build is a process of its own. It goes on if furb is closed, updated or crashes, and the session has its output when you're back. Only a restart of the computer ends it
