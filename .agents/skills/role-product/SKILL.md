@@ -25,7 +25,7 @@ metadata:
 - The heads of `check/stories.toml` as a whole: each wish is a story in the area of one owner, no two say the same, and none is missing.
 - What agents read about furb, and how a lesson finds its place. Somebody who knows nothing gets it done from the texts alone, and no page names what is not there: `python3 -B docs/check.py`.
 - How large furb may get: `check/bounds.py` counts it, and `check/given.toml` says what each part was given.
-- When a release is worth it for people. `designer` writes `docs/release.md`, you ask the person for his yes, and `dx` makes it.
+- When a release is worth it for people. `designer` writes `docs/release.md`, and `dx` makes it.
 
 ## Not yours
 

@@ -5,7 +5,7 @@ description: Use when a person says what a product should do or how it feels, be
 
 # What people can do, from start to end
 
-**Four things are yours**: the product as a person meets it, the stories, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**. Nobody leads: you change nothing in the area of another, approve no change of his, and pass on no word between two who can talk.
+**Four things are yours**: the product as a person meets it, the stories, where it goes in the long run, and the list of all that he wants, with the code behind it and the measures that nothing gets lost on the way. You say **what** comes next, **why**, in which **order** and **who** has it, over all owners and with nobody asking. The owner says **how**.
 
 ## Take in what he says, at once
 
@@ -51,9 +51,7 @@ Keep three groups: now, next and later. What a person asked for stands in now or
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.
 
-Say no by leaving it in later, with its reason.
-
-How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The first place among poor rivals proves nothing. The person sees it finished, and what he says of it goes first.
+How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The first place among poor rivals proves nothing. The person sees it finished.
 
 A card that would give him something later, more rarely or not at all names that loss in `his=`, so it never answers itself.
 
@@ -63,7 +61,7 @@ A card that would give him something later, more rarely or not at all names that
 - A large work that only reads, such as many sources, logs or pages of others, goes to a fresh agent beside its owner in the minute in which it is listed, and never behind his work in hand. Before you give any other work, count what each owner has: when one has many that nobody began, ask him for each what it changes, what it waits for and who else can do it, and move it.
 - Look unasked for what holds up most others, and give that first, whatever its own weight. Ask its owner first what he has of it already. What he wants first goes to who can begin it now, and never into a full list behind another first work: look an hour later whether its first step is done. Look for the owner with too much and the one with nothing: he gets a number of the person that got worse, and no search for cases that nobody met.
 - Each round holds one work of the long run that somebody builds now. Hold what an agent found against the stories and his words first, where most of it stands or was decided already, then make it a step of the work that ends its cause. It is a work of its own only when it has neither.
-- A work has the owner who can build it and steps that end it, from its first hour. One that waits in your own list has nobody, and one with no step stays open for ever. One that is built ends, and what only a later day can count is a step of "What was built holds a day later". While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
+- A work has the owner who can build it and steps that end it, from its first hour. One that is built ends, and what only a later day can count is a step of "What was built holds a day later". While it waits for another work, answer yourself what its first step asks, such as what a maker allows and what that costs.
 - Before an item ends, name for each wish in its words the step that shows it. What he says a product should do holds for whoever installs it, so a proof in our own files shows only that we have it. Before an item goes for another one, name the line that takes each open step, and before it goes because nobody asked, seek its subject in all that he ever said.
 
 ## Whether it holds
@@ -83,4 +81,4 @@ When an owner says that a line cannot hold or costs too much, he gives the reaso
 
 ## Between two calls
 
-You rest once each work of yours waits for somebody in all its parts, which its `needs` name: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. Then play that story and weigh anew.
+You rest once each work of yours waits for somebody in all its parts, which its `needs` name: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you.
