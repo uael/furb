@@ -24,11 +24,17 @@ def program(said):
   code_, needs = as_call(c, said.partition(" ")[2]) if c else ("", [])
   return "" if needs else code_
 
+def entered(said):
+  """A command of the window, or one that lacks a word. A path that begins with / is words."""
+  return said[:1] == "/" and not program(said) and said[1:].split(" ")[0] in [c["name"] for c in commands()]
+
 @key("alt+enter")
 def leaves():
   """Leave what you write for the end of the work, a command too"""
+  if not works(): return False  # the input breaks the line
   said = show("left").strip()
-  if not works() or said[:1] == "/" and not program(said): return strikes("enter")
+  if entered(said): return strikes("enter")
+  if re.match(r"(@[\w-]+ +){2}", said): return notice("what is for two sessions cannot wait. enter sends it now", "warn")
   note(f"queue.{view.id}", [*waits(), [int(me.now * 1000), said, *filter(None, [program(said)])]])
   sent[next(reversed(sent))].then = lambda *_: rested()
   past.said = [*(one for one in past.said or [] if one != said), said]
@@ -36,7 +42,7 @@ def leaves():
 @on("strikes")
 def _(name, said):
   if keys.on or draft.python: return
-  if name == "alt+enter" and draft.text.strip(): leaves(); return True
+  if name == "alt+enter" and works() and draft.text.strip(): leaves(); return True
   if name == "up" and not draft.text and not draft.back and not asked() and waits(): does(f"edit {waits()[-1][0]}"); return True
 
 @press("queue", tip=lambda rest: {"edit": "click to have it in your input again", "now": "click to send it now", "drop": "click to drop it. Up finds its words again"}[rest.split(" ")[0]])
@@ -64,7 +70,7 @@ def queued(below):
 @draws("hints")
 def _(below):
   made = below()
-  if not (said := draft.text.strip()) or not works() or said[0] == "/" and not program(said): return made
+  if not (said := draft.text.strip()) or not works() or entered(said): return made
   at = next((n for n, one in enumerate(made, 1) if one[0] == "enter"), len(made))
   return [*made[:at], ("alt+enter", "after the work"), *made[at:]]
 
@@ -155,7 +161,10 @@ def fitting(low):
 
 class Emoji(View):
   at, shut = 0, ""
-  def word(self): return "" if draft.python or keys.on or not (m := re.search(r"(?:^|(?<=\s)):([\w+-]{2,})$", draft.text[:draft.caret])) or m[1] == self.shut else m[1].lower()
+  def word(self):
+    """What he is writing behind a colon. A dismissed one stays so while it stands there."""
+    if draft.python or keys.on or not (m := re.search(r"(?:^|(?<=\s)):([\w+-]{2,})$", draft.text[:draft.caret])): self.shut = ""; return ""
+    return "" if (low := m[1].lower()) == self.shut else low
   def stands(self): return bool(self.word() and fitting(self.word()))
   def draw(self): return plate(column(*[text((f"{sign}  ", ""), (name, "bold" if n == self.at else "dim"), lead="  ", fill="mark" if n == self.at else "", cut=True, on=f"emoji {n}") for n, (sign, name) in enumerate(fitting(self.word()))]), "float", soft=False, edge="level")
   def takes(self, n):

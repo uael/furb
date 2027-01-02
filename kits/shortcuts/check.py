@@ -38,6 +38,12 @@ see queued ! printf
 type /compact
 key alt+enter
 see queued /compact
+type /tmp/build.log
+key alt+enter
+see queued /tmp/build.log
+key up
+gone queued /tmp/build.log
+key ctrl+u
 type Then push it
 key alt+enter
 see queued Then push it
@@ -48,7 +54,7 @@ gone/40 queued
 see/40 heard: Then push it
 name (Compacted the context.*Then push it)
 key ctrl+l
-see b42""", ('if not works() or said[:1] == "/" and not program(said)', 'if not works() or said[:1] in "/!"')),
+see b42""", ('if entered(said): return', 'if said[:1] in "/!": return')),
   "messages": (fr"""shortcuts window 2 | One key goes from each message of a person to the one before or the next, also through what is not loaded yet
 model say("First answer")
 model _ = [say(f"Note {{n}}") for n in range(240)]

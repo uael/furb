@@ -73,7 +73,7 @@ class Themes(View):
     first = min(max(0, at - most // 2), len(names) - most)
     def one_(name):
       its = colors(name, trying.plain, trying.dark)
-      return row(text((name, "bold" if name == lit() else ""), lead="  ", w=wide + 2), text((every[name][0], "dim"), right=[*[("  now", "accent")] * (name == kept()), "  ", *[icon("swatch", its[ink]) for ink in ("accent", "good", "warn", "bad", "keyword")], "  "], cut=True, grow=True), fill="mark" if name == lit() else "", on=f"theme {name}")
+      return row(text((name, "bold" if name == lit() else ""), lead=icon("done", "accent") if name == kept() else "  ", w=wide + 2), text((every[name][0], "dim"), right=["  ", *[icon("swatch", its[ink]) for ink in ("accent", "good", "warn", "bad", "keyword")], "  "], cut=True, grow=True), fill="mark" if name == lit() else "", on=f"theme {name}")
     sample = text(*python('for name in names: print(f"{name}", 42)'), ("  +12", "good"), (" −3", "bad"), ("  waits", "warn"), lead="  ", cut=True)
     return column(plate(column(text(("Colors", "bold"), right=[(f"{at + 1} of {len(names)}", "faint")]), "", *map(one_, names[first:first + most]), "", sample), "quiet", edge="bar", style="accent"), "")
   def keys(self):
