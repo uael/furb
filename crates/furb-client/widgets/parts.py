@@ -33,9 +33,9 @@ def led_to(those):
   if sight.to and sight.hit: sight.to, to = False, [sight.hit[0], "hit"]
   elif news.first: to, news.first = [news.first, "top"], ""
   elif news.opens and those: to = [news.start, "top"]
-  elif (place.key, place.skip) != app.saw: to = [place.key, "end"]
+  elif reads_at() != app.saw: to = [place.key, "end"]
   else: return
-  app.saw, app.goes = (place.key, place.skip), [app.goes[0] + 1, *to]
+  app.saw, app.goes = reads_at(), [app.goes[0] + 1, *to]
 def two_sides(left, right):
   """What stands at each side of a row: a list fills the room between them."""
   left = pieces(left)

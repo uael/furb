@@ -203,13 +203,12 @@ def ways_of(b):
 def programs_of(command):
   return [loop] if (loop := loop_of(command)) else [*dict.fromkeys(map(program_of, parts_of(plain(command))))]
 @functools.lru_cache(4000)
-def called_in(code, line): return re.findall(r"\b([a-z_]\w*)\(", (code.split("\n")[line - 1:] or [""])[0])
 @still
 def kit_words(): return {c["name"] for c in commands()}
 def by_command(b):
   """The command of a kit by which a program made a call, as /recap: what that runs for itself no person knows."""
   a = b.talk.acts.get(b.by)
-  return next((f"/{name}" for name in (called_in(a.code, b.line) if a and b.line else ()) if name in kit_words()), "")
+  return next((f"/{name}" for name in (re.findall(r"\b([a-z_]\w*)\(", (a.code.split("\n")[b.line - 1:] or [""])[0]) if a and b.line else ()) if name in kit_words()), "")
 FROM_ROOT = re.compile(r"""(?<![^\s<>=('"])~?(?:/[\w.@+*%${}-]+)+/?""")  # a path from its root, in a command
 def brief(said): return FROM_ROOT.sub(lambda m: tailed(m[0], 26), untemp(said))
 def done_by(command, failed=False):

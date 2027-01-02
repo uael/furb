@@ -13,12 +13,12 @@ def goes_back():
   if me.parts and holder().beside: keys.on = ""  # what an app shows at the side stays there
   v = holder()
   if v.name == "Menu" or v.name == "Input" and sight.seek is None and not view.was and not hides(): return v.name == "Menu" and v.ends()
-  if isinstance(v, Page) or v.name in ("Input", "Search"): view.ahead.append(stood(seek=sight.seek, at=(place.key, place.skip)))
+  if isinstance(v, Page) or v.name in ("Input", "Search"): view.ahead.append(stood(seek=sight.seek, at=reads_at()))
   if v.name not in ("Input", "Search"): keys.on = v.was
   elif sight.seek is not None: one("Search").ends()
   elif to_older(): goes_older()
   else: steps_to(view.was.pop())
-def remembers(): view.was.append(stood(at=(place.key, place.skip)))
+def remembers(): view.was.append(stood(at=reads_at()))
 def goes_ahead():
   if not view.ahead: return
   to = view.ahead.pop()

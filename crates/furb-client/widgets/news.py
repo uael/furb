@@ -79,7 +79,7 @@ def _(_): sight.place, sight.up = None, False; news.__dict__.update(NEWS)
 def _(*_):
   if me.falls or sight.above and not asked_above(): me.drawn = -1.0
   if not news.live: return  # a page of its own stands there
-  sight.hold, sight.to, sight.place = "", False, (place.key, place.skip)
+  sight.hold, sight.to, sight.place = "", False, reads_at()
   settles(); news.first, news.live = "", False
   if view.talk.come and page(): news.opens = False
   looked()

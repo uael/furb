@@ -379,7 +379,7 @@ def two_crews(h):
   assert [one["in"] for one in h.of("say")] == ["a", "b"]; h.state("main", does="waits", on="log@side").rest(1); assert re.search("Waiting .*for log@side", h.page), h.page
   h.state("main", tree="/home/ada/side", on="log@room").rest(1); assert re.search("Waiting .*for log@room", h.page), h.page; h.state("main", tree="").rest(1).show_view("Sessions"); h.shows("log@room", "log@side", no=["tui@"])
 
-@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'needs(s) or '), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, '  if me.parts: return key_', '  if 0: return key_'), (Side, '  if me.parts: return turns', '  if 0: return turns'), (Side, 'aside.late = set()\n', 'pass\n'), (Side, 'aside.goes else me.rests', 'aside.goes else 0'), (Side, 'aside.kits = {}  #', 'pass  #'), (Side, 'setdefault(key_,', 'setdefault(me.now,'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'), (Side, '(*p, least=8', '(*p, least=99'))
+@law((Side, 'or spot', 'or top'), (Side, 'f"begins {key_}"', '"begins /"'), (Side, 'those if needs(s))', 'those if 0)'), (Side, 'me.now - aside.turned < STOOD: return  #', '0: return  #'), (Side, '{was, *aside.late} & above', 'set()'), (Side, '  if late: return\n'), (Side, '  if me.parts: return key_', '  if 0: return key_'), (Side, '  if me.parts: return turns', '  if 0: return turns'), (Side, 'aside.late = set()\n', 'pass\n'), (Side, 'aside.goes else me.rests', 'aside.goes else 0'), (Side, 'aside.kits = {}  #', 'pass  #'), (Side, 'setdefault(key_,', 'setdefault(me.now,'), (Side, '+ 0.6 * (not name)', '+ 0.6'), (Side, 'min(at, at + len(parts[all_.index(aside.shows)]) - high)', '0'), (Side, 'called(s).removesuffix(f"@{s.get(\'at\')}")', 'called(s)'), (Side, 'called(him).removesuffix(f"@{at}")', 'called(him)'), (Side, "'stuck'}\"", "'is stuck'}\""), (Side, 'key_ * (key_ != was)', 'key_'), (Side, '(*p, least=8', '(*p, least=99'))
 def each_place(hand):
   """Each folder and each worktree is a card, closed it says who asks there. One is open at a time, and what closes above it waits until his pointer left the side. What opens low comes whole into sight. The second press of a double click does nothing. In an app all stand open but what he folds."""
   h = hand(); room, side = "project /home/ada/room", "project /home/ada/side"; h.stands("kid", by="main").stands("wing", tree="/home/ada/side", by="kid"); [h.stands(f"k{n}", by="main", since=h.now - 60) for n in range(6)]
@@ -392,17 +392,17 @@ def each_place(hand):
   inside(side).clicks(side).rest(); assert open_() == [] and not h.notes["card"]; h.clicks(room).rest().clicks(side).rest().clicks(room).rest(); assert open_() == ["wing"]  # a press folds it at once
   h.stands("far", name="far@mini", at="mini", folder=(long_ := "/home/ada/" + "long" * 30)).knows(1).clicks(f"project mini{long_}").rest(); assert h.page.count("mini") == 1 and re.search(r"\n +mini  ….*\n.*\n +far  ", h.page), h.page
   h.stands("lonely", name="lonely@mini", at="mini", does="halted", why="No model", folder=long_).knows(1).sees("lonely stuck"); assert not re.search("lonely@mini(?! can)", h.page)
-  out().rest().clicks(room).state("k0", does="works").rest(); inside(room).state("k0", does="rests", since=h.now).rest(12).sees(" k0")
+  out().rest().clicks(room).state("k0", does="works").rest(); inside(room).state("k0", does="rests", since=h.now).rest(12).sees(" k0").state("k1", does="works").rest().sees("more  1 working ▸", no=[" k1"]).state("k2", does="asks", question="Which?").rest().sees(" k2"); out().rest().sees(" k1")
   h = hand(**APP); h.stands("wing", tree="/home/ada/side").knows(1); shut = lambda: [one["key"] for one in h.parts()["side"] if one["shut"]]; assert not shut(); h.clicks(side).rest(1); assert shut() == [side[8:]]
   h = hand(wide=130).stands("wing", tree="/w").knows(1); h.brings(git='@draws("card")\ndef _(below, s, *x): return [("✕ Builds for macOS on each push.", "bad")] * s.get("open", 1)').rest().sees("✕ Builds for macOS"); says = lambda n: h.state("main", open=n).rest() and str(h.tree).count(room); had = says(1)
   for n in 0, 1: h.sessions["main"]["open"] = n; h.step(["rest", room, 119, 9], ["told", {"state": h.sessions["main"]}]); assert says(n) == had - 2 * n; out().rest(); assert says(n) == had - 2 + 2 * n
   h = hand(high=30); [h.stands(f"p{n}", folder=f"/p/f{n}", project=f"p{n}", born=n) for n in range(20)]; h.knows(1).wheels("down", "tell side", 99).sees("f5  ", "↑ 15 more").clicks("project /p/f0").rest().sees("f0  now  ▾", "p0  ", "New agent", "↑ 16 more", no=["f5  "]).rest().clicks("project /p/f1").key("esc"); assert h.notes["card"] != "/p/f1"
 
-@law((Side, '.get("on", "").removeprefix("tell ")))]', '.get("on", "")))]'), (Side, 'next((f"project {key_}" for key_, in_it in places().items() if any(map(is_here, in_it))), those[0])', 'those[0]'), (Side, 'aside.goes, aside.turned = me.now, 0  #', 'aside.goes = me.now  #'), (Side, '("enter", "open", lambda: strikes_at(self.at))', '("enter", "open", lambda: None)'))
+@law((Side, '.removeprefix("tell ")\n', '\n'), (Side, 'if on in those), those[0])', 'if 0), those[0])'), (Side, 'aside.goes, aside.turned = me.now, 0  #', 'aside.goes = me.now  #'), (Side, 'self.ends() or presses(self.at)', '0'), (Side, 'me.width - 39), *NEW', 'me.width - 39)'))
 def list_by_keys(hand):
   """In a narrow window the list begins at the card of the session in view, or at its row once that card is open. The arrows go over each card and row, enter opens one and leads to the other, tab shows the usage."""
   h = hand(wide=70, high=55); h.stands("other", folder="/home/ada/zoo", since=h.now + 9).stands("kid", by="main").knows(1); h.state("kid")
-  h.key("ctrl+b").rest().sees("zoo", "room  now  ▸").key("enter", "down", "enter").rest().sees("← kid")
+  h.key("ctrl+b").rest().sees("+ New", "zoo", "room  now  ▸").key("enter", "down", "enter").rest().sees("← kid")
   h.key("ctrl+b").rest().key("tab").rest().sees("Everything", no=["New agent"]).key("tab").rest().sees("room  now  ▾", "   main", "New agent").step(["key", "down"], ["key", "enter"]).rest().sees("← main", no=["Usage"])
 @law((Side, ' or not awake(up)'), (Side, 'filter(awake, stands.values()),', 'stands.values(),'), (Views, " and awake(by_)", ""), (Views, "lambda: renames(s)", 'lambda: renames(stands[s["id"]])'), (Side, '(opened_ := key_ in marks_of("helps"))', "(opened_ := 0)"), (Side, 'opens("side helps", (', 'opens("side helps", 0 and ('), (Side, ' opens("side helps");', ""))
 def takes_its_place(hand):
@@ -649,7 +649,7 @@ def rows_keep_places(hand):
       h.grows(one, line, at); at += len(line.encode())
       if first in h.page and "You read" in h.page: seen_.add(h.page.index(first) < h.page.index("You read"))
     assert seen_ == {True} and h.page.find("steps=") in (-1, max(h.page.find("steps="), h.page.index("You read"))), (code, h.page)
-  h = hand(); one = h.replies('old_ = 1\nawait bash("sleep 9")\n'); run = h.bash("sleep 9", one, 2); two = h.begin(); h.grows(two, f'stop("{one}")\nnew_ = await bash("ls")\n').rest()
+  h = hand(); one = h.replies('old_ = 1\nawait bash("sleep 9")\n'); h.bash("sleep 9", one, 2); two = h.begin(); h.grows(two, f'stop("{one}")\nnew_ = await bash("ls")\n').rest()
   was = h.page.index("new_ =") < h.page.index("old_ ="); h.halts(two, line=1, words=[one]); h.tells().rest(); assert (h.page.index("new_ =") < h.page.index("old_ =")) == was, h.page
 
 @law((Window, 'bool(not q.takes or q.form.get("stops")) and ', ""), ("kits/questions/window.py", 'choice.up = ""  #', "#"), (Input, "draft.asked * (draft.asked != q.key)", '""'), (Input, 'draft.asked in ("", q.key)', "1"), (Input, 'draft.asked, choice.asked = choice.asked, ""', "0"), kits=["questions"])
@@ -950,7 +950,7 @@ def offers_what_fits(hand):
 def rows_have_room(hand):
   """In a window of each width from 30 to 160 columns the head of a list, that of a question, the row of the input and the foot hold no more than their room, and what matters most stands there first, with names in Japanese too."""
   long, japan = "acp/opencode/opencode/deepseek-v4.1-flash-free-of-charge", "日本語の長い名前のエージェント"
-  h = hand(model=long); h.told(accounts=[{"name": "ada", "limits": [], "who": "ada"}]); none = hand(); none.gives["models"] = []; none.told(accounts=[]).rest(70); far = hand(model=long).machines("box"); asks = hand(); one = asks.begin(); wide_ = h.measured; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
+  h = hand(model=long); h.told(accounts=[{"name": "ada", "limits": [], "who": "ada"}]); none = hand(); none.gives["models"] = []; none.told(accounts=[]).rest(70); far = hand(model=long).machines("box"); asks = hand(); asks.begin(); wide_ = h.measured; whole = lambda node: "".join(p[0] for row in drawn(node) for p in row)
   for text in ["Which color should the door of the room have?", japan + "はどれですか", "Which port?"] * 3: asks.asks(text, "red", "blue")
   asks.rest(2)
   for wide in range(30, 161):
@@ -1097,7 +1097,7 @@ def tells(h):
   assert [piece[2] for piece in h.inline('See ~/it/Makefile, ~/it/, ~/ and @"~/it/a.md b.md" or /it/Makefile') if piece[2:]] == ["file ~/it/Makefile", "file ~/it/"]
   hour = next(piece[1] for row in drawn(h.tree) for piece in row if piece[1].startswith("tell when")); assert re.search(r"\d\d:\d\d:\d\d   \d+s ago", said := foot(hour))
   assert re.search(r"\d\d:\d\d:\d\d   exit 1: 1 failed   click to open it", said := foot(f"open {one}|2"))
-  assert (said := foot("view model")).startswith("opus   effort high   Opus 9   by ada   click to")
+  assert foot("view model").startswith("opus   effort high   Opus 9   by ada   click to")
   long = foot("file " + "a_folder/" * 9 + "plan.md"); assert long.startswith("…") and long.endswith("/plan.md") and "click" not in long
   h.brings(way='@draws("standing")\ndef _(below): return [("Go on", "accent", "view model")]\n'); assert foot("view model").startswith("Go on   opus   ")
   h.brings(way='@draws("hints")\ndef _(below): return [("ctrl+x", "models", "view model")]\n'); assert "click" not in foot("view model")
@@ -1286,7 +1286,7 @@ def typed_paths(h):
 @law((Side, "as many agents"), (Stops, "not card and "), (Stops, 'kept_back.later != q.key', "1"), (Side, 'r.get("stuck")', "0"), (Stops, '.get("does")', '["does"]'), (Parts, 'w["stops"] and w["why"] ', "0 "), (Input, 'not q.form.get("stops") and '), (Input, " stops_here() or"))
 def stops_all(hand):
   """What stops several agents stands once over his input: whom, since when and why. What stops this one is a card with his ways."""
-  h = hand(wide=100); why = "a: OAuth token has expired. /login claude a"; names = [f"kid{n}" for n in range(4)]; begun = [h.begin("reply", to=name) for name in names if h.stands(name, by="main") and 1]
+  h = hand(wide=100); why = "a: OAuth token has expired. /login claude a"; names = [f"kid{n}" for n in range(4)]; [h.begin("reply", to=name) for name in names if h.stands(name, by="main") and 1]
   for name in names: h.sessions[name]["why"] = why
   h.stands("late", does="works", why="as many agents work as the settings allow")
   h.begin(); h.stuck(why).state(why=why).knows(6).sees("doesn't answer", "kid3, kid2 and 2 more wait too", "1  /login claude a", no=["can't go on"])
@@ -1352,7 +1352,7 @@ CLEARS = "clear()"
 def begins_anew(hand):
   """After /clear a new talk stands at once, but for what runs on. One step back leads to the old one, one forward to now."""
   h = hand(wide=150, high=50).says("Blue", "@ada")
-  one = h.replies("make()"); run = h.begin("run", CLEARS, "@ada", "")
+  one = h.replies("make()"); h.begin("run", CLEARS, "@ada", "")
   h.says("Green it is")
   h.key("back").sends("red").shows(no=["Blue"])
   h.state(cuts=[[h.row, h.now]]).key("f4").press("Earlier contexts").press("until").press("until").shows("Green", no=["Blue"])
@@ -1743,10 +1743,11 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
-@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '("side first", False) if fresh() and not (stays_ or knows("does") == "halted") else '), (Side, 'if fresh() and not (', 'if is_first() and not ('), (Side, ' or knows("does") == "halted"'), (Side, ' first"', '"'), (Side, 'int(side_at() == "left")', '0'), (Side, 'stays_ or k', 'k'), (Side, 'view.talk.come or not aside.now', '1'), (Parts, 'view.since', 'me.began'))
+@law((Side, 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else")), (Side, 'left_ else "', 'not left_ else "'), (Settings, 'value != "hidden"', "True"), (Settings, 'many and', '0 and'), (Side, 'show("side at") or '), (Side, 'breadth() and show("side at")', '0'), (Window, 'show("side at") or', ""), (Side, '"side first" if fresh() and not (aside.now == "side" and open_) else '), (Side, 'if fresh() and not (', 'if is_first() and not ('), (Side, ' or open_ and knows("does") == "halted"'), (Side, 'int(side_at() == "left")', '0'), (Side, ' and not (aside.now == "side" and open_)'), (Side, 'if view.talk.come: aside', 'if 1: aside'), (Side, 'open_ and knows', 'knows'), (Parts, 'view.since', 'me.began'))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and a setting hides it, for him alone. At the left it stands one column further from the talk. Beside the logo it begins closed, also once a lost link is back, and never where no model answers."""
-  hand(wide=150, notes={}).state(does="halted", why="No model").rest().shows("Sessions")
+  hand(wide=150, notes={}).state(does="halted", why="No model").rest().shows("Sessions").goes("new").rest().shows("What should we", no=["Sessions"])
+  hand(wide=150, notes={"side": False}).state(does="halted", why="No model").rest().shows("No model", no=["Sessions"])
   h, late, _ = to_box(hand, wide=150, notes={}); held = h.holds("open"); h.begun(late[-1]); assert held and "Context" not in h.page
   del h.hears; [h.step(["told", one]) for line in held for one in h.hears(line)]; h.shows("red door", "Work continues after", no=["Context"])
   h = hand(wide=150, notes={}).rest(); beside_ = lambda: "Context" in h.page; h.step(["lost", "gone"]).rest(5); h.links(); assert [beside_(), *[h.press("◨").rest() and beside_() for _ in "ab"], h.says("Go").rest() and beside_(), (h.goes("new"), beside_())[1]] == [False, True, False, True, True], h.page

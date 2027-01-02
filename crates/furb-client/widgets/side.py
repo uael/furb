@@ -1,4 +1,4 @@
-aside = types.SimpleNamespace(first=0, seen="", late=set(), kits={}, goes=0, turned=0, shows="", now=None, had=False)  # seen: the row for which it turned last. late: the cards that still fold, and goes: when. kits: which cards keep their row. turned: when he pressed a card.
+aside = types.SimpleNamespace(first=0, seen="", late=set(), kits={}, goes=0, turned=0, shows="", now="")  # seen: the row for which it turned last. late: the cards that still fold, and goes: when. kits: which cards keep their row. turned: when he pressed a card.
 
 def breadth():
   return next((wide for least, wide in ((180, 48), (140, 40), (110, 34)) if me.wide >= least), 0) if view.id and not me.parts and (show("side at") or not is_hidden()) else 0
@@ -199,11 +199,14 @@ def turns_card(key_):
   opens("side card", (lambda: turns_card(key_)) if key_ != was else None)
 def few(those, key_):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
-  all_, most, late = not those[5:], max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
+  most, late = max(3, me.height // 12), lambda s: s["does"] == "rests" and me.now - s.get("since", 0) < 10
   if any(map(late, those)): again(1)
   works_ = [s for s in those if busy(s) or late(s)][:most]
-  shown_ = aside.kits.setdefault(key_, set()); shown_.update(s["id"] for s in those if all_ or needs(s) or s in works_ or is_here(s))
+  shown_ = aside.kits.setdefault(key_, {s["id"] for s in those if not those[5:] or s in works_ or is_here(s)})
+  shown_.update(s["id"] for s in those if needs(s))
   return [s for s in those if s["id"] in shown_]
+NEW = [("  ", ""), ("+ New", "accent", "orders /new")]
+def on_of(x): return x[1].get("on", "").removeprefix("tell ")
 def list_at(): return f"near {view.id}" if breadth() else one("Beside").at  # where he is in the list
 def list_rows(wide):
   """The rows of the list as (row, its session or those of a closed card), by card."""
@@ -231,11 +234,11 @@ def _(below, wide, high=0):
   """What does not fit turns under the wheel."""
   high = max(5, high or me.height - 22) - 1
   parts, at_ = list_rows(wide), list_at()
-  head = text(("Sessions", "bold"), *counted(alive(), wide - 18), right=[("  ", ""), ("+ New", "accent", "orders /new")], cut=True, on="view sessions")
+  head = text(("Sessions", "bold"), *counted(alive(), wide - 18), right=NEW, cut=True, on="view sessions")
   rows = [x for part in parts for x in part]
   if len(rows) <= high: aside.first = 0; aside.seen = at_; return column(head, *[node for node, _ in rows])
   high -= 1
-  if aside.seen != at_ and (own := [n for n, (x, _) in enumerate(rows) if x[1].get("on", "").removeprefix("tell ") == at_]): aside.seen, aside.first = at_, max(own[-1] - high + 2, min(aside.first, max(0, own[0] - 1)))
+  if aside.seen != at_ and (own := [n for n, (x, _) in enumerate(rows) if on_of(x) == at_]): aside.seen, aside.first = at_, max(own[-1] - high + 2, min(aside.first, max(0, own[0] - 1)))
   if aside.shows in (all_ := [*places()]):  # what it opens is in sight with its head
     at = nth([x and x[1].get("on") for x, _ in rows], f"project {aside.shows}", 0)
     aside.first, aside.shows = max(aside.first, min(at, at + len(parts[all_.index(aside.shows)]) - high)), ""
@@ -337,9 +340,10 @@ class Changes(Page):
 @menu("changed")
 def _(path): return [("open it", lambda: opens_changed(path)), ("see what changed in it", lambda: changes(path)), ("mention it in your message", lambda: adds(f"@{inside(path)} ")), copies(path, "its path")] if path else []
 def read_at(a): return a.get("told") and me.now - a["told"] > 1800 and a["told"]  # when its limits were read
+def worth(share, old, calm=""): return "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else calm
 def ends_(a, until):
   share, old = fullest(a)[1], read_at(a)
-  return [(until and f"  {f'as of {clock(old)}' if old else clock(until)}" or "", "faint"), (f"{min(share, 1):>6.0%}", "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "")]
+  return [(until and f"  {f'as of {clock(old)}' if old else clock(until)}" or "", "faint"), (f"{min(share, 1):>6.0%}", worth(share, old))]
 def fullest(a): return max(a.get("limits") or [], key=lambda each: (each[1], each[1] >= 1 and each[2] or 0), default=None)
 HOURS = {"h": 1, "day": 24, "week": 168}
 def pace_of(limit):
@@ -351,7 +355,7 @@ def pace_of(limit):
   return gone, f"{unit} {int(gone * count) + 1} of {count}, {gone:.0%} of the {'week' if name == 'week' else 'time'} is over"
 def limit_bar(a, wide, on, limit=None):  # on: what a press on its row does, which its mark does too
   limit, old = limit or fullest(a), read_at(a); share = limit[1]
-  return gauge(bar([(share, "faint" if old else "bad" if share >= 1 else "warn" if share > 0.8 else "accent")], wide), wide, 0 if old else pace_of(limit)[0], f"pace {a.get('of')} {a['name']}\t{limit[0]}\t{on}")
+  return gauge(bar([(share, worth(share, old, "accent"))], wide), wide, 0 if old else pace_of(limit)[0], f"pace {a.get('of')} {a['name']}\t{limit[0]}\t{on}")
 draws("limit bar")(lambda below, *how: text(*limit_bar(*how)))
 @press("pace", tip=lambda name: next((pace_of(limit)[1] for a in me.accounts for limit in a.get("limits") or [] if [f"{a.get('of')} {a['name']}", limit[0]] == name.split("\t")[:2]), ""))
 def _(name): presses(name.split("\t", 2)[2])
@@ -394,11 +398,11 @@ def accounts_part(wide):
   name_ = ["  ", *mark_of(a.get("of")), (short(a["name"], wide // 3), "dim")] if a else []
   until, old, runs_ = a and till(a), read_at(a), most and not says
   said_ = [(f"  {most[0]}", "faint")] * (measured(name_) + measured(most[0]) + 18 <= wide) + ends_(a, 0)[1:] if runs_ else [(f"  until {clock(until)}", "bad")] if until else [*says[2], *(says[1].get("right") or ())] if says and not mends else [] if a else [(str(sum(bool(fullest(a) or show("account", a, wide)) for a in me.accounts)), "faint")]
-  on_ = f"account {a['name']}" if lone else "drawer accounts"
+  own_ = f"account {a.get('name')}"; on_ = own_ if lone else "drawer accounts"
   when = (f"until {clock(until)}", "bad") if until else (f"as of {clock(old)}" if old else f"resets {clock(most[2])}" if runs_ and most[2] else "", "faint")
   foot = [text(*limit_bar(a, wide, on_), cut=True, on=on_), *[text((pace_of(most)[1].partition(",")[0] * bool(most[2] and not old), "faint"), right=when, cut=True, on=on_)] * bool(when[0])] if runs_ else []
-  if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=f"account {lone['name']}"), *foot)
-  return drawer("accounts", "Accounts", [x for x in those if x not in mends and not (foot and x[1].get("on") == f"account {a['name']}")], *name_, said_, stays=mends, foot=foot)
+  if lone: return column("", text(("Accounts", ""), *name_, right=said_, cut=True, on=on_), *foot)
+  return drawer("accounts", "Accounts", [x for x in those if x not in mends and not (foot and x[1].get("on") == own_)], *name_, said_, stays=mends, foot=foot)
 @press("drawer", tip=lambda name: f"click to {'fold' if is_open(name) else 'open'} it")
 def turns_drawer(name):
   drawers.open = [n for n in drawers.open if n != name] + [name] * (not is_open(name))
@@ -440,16 +444,16 @@ def _(below):
   return column(*[near_(cornered(text("")))] * (not heads_), *[near_(x) if name in ("fleet", "work") else x for name in frame["beside"] if (x := made.get(name))], w=breadth(), on="tell side")
 class Beside(Sheet):
   about = "Sessions"
-  def here(self): return [*dict.fromkeys(on for part in list_rows(me.width) for x, _ in part if (on := x[1].get("on", "").removeprefix("tell ")))] if self.about == "Sessions" else []
+  def here(self): return [*dict.fromkeys(on for part in list_rows(me.width) for x, _ in part if (on := on_of(x)))] if self.about == "Sessions" else []
   def head(self):
     way = lambda name: (name, "bold" if name == self.about else "dim", f"about {name}")
-    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*counted(alive(), me.width - 32) * (self.about == "Sessions")), "  "], cut=True)
+    return text(way("Sessions"), "   ", way("Usage"), lead="  ", right=[*way_out(*[*counted(alive(), me.width - 39), *NEW] * (self.about == "Sessions")), "  "], cut=True)
   def draw(self):
     if breadth(): keys.on = ""; return None
     return super().draw()
   def lies(self):
     inner, most, those = me.width - 8, me.height - 2 - me.around, self.here()
-    if those and self.at not in those: self.at = own if (own := f"near {view.id}") in those else next((f"project {key_}" for key_, in_it in places().items() if any(map(is_here, in_it))), those[0])
+    if those and self.at not in those: self.at = next((on for on in (f"near {view.id}", *(f"project {key_}" for key_, in_it in places().items() if any(map(is_here, in_it)))) if on in those), those[0])
     if not those:
       made = column(*filter(None, [show("accounts", inner), show("filling", inner, True), (x := show("fleet", inner)) and column("", x)]))
       return column(self.head(), "", box(made, most=max(3, most - 2), named="usage", **BARE | {"from": self.past}), "", show("foot"))
@@ -459,20 +463,16 @@ class Beside(Sheet):
     else: self.past = read_on("usage", self.past, by)
   def keys(self):
     other = "Usage" if self.about == "Sessions" else "Sessions"
-    return [*[("enter", "open", lambda: strikes_at(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: self.shows(other)), *self.closing("")]
+    return [*[("enter", "open", lambda: self.at[:5] == "near " and self.ends() or presses(self.at)), *self.turning()] * (self.about == "Sessions"), *self.turning(up=-1, down=1, pageup=-99, pagedown=99) * (self.about != "Sessions"), ("tab", other.lower(), lambda: self.shows(other)), *self.closing("")]
   def type(self, name, said):
     if name == "type" and self.about == "Sessions": show_view("Sessions", sought=said)
   def shows(self, about): self.past *= about == self.about; self.about = about
   def ends(self): keys.on = ""
-def strikes_at(on_):
-  if on_[:5] == "near ": keys.on = ""
-  if on_: presses(on_)
 press("about", tip="click to show it")(lambda name: one("Beside").shows(name))
 def side_now():  # beside the logo a window begins with it closed, and one that stands stays as he goes to a new session
-  if view.talk.come or not aside.now:
-    stays_ = aside.had and aside.now == ("side", True) and me.notes.get(*aside.now)
-    aside.now, aside.had = ("side first", False) if fresh() and not (stays_ or knows("does") == "halted") else ("side", True), view.talk.come
-  return aside.now
+  open_ = me.notes.get("side", True)
+  if view.talk.come: aside.now = "side first" if fresh() and not (aside.now == "side" and open_) else "side"
+  return aside.now or "side", aside.now != "side first" or open_ and knows("does") == "halted"
 def is_hidden(): return not me.notes.get(*side_now())
 def shows_side():
   shown = is_hidden()

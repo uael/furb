@@ -198,6 +198,7 @@ def status(below):
   return ["works" if any(shown(a) or a.kind == "reply" for a in running()) else "rests", view.talk.name or basename(me.folder) or "furb", *over()]
 
 place = state("place", key="", skip=0, seen=0, met="", high=0, top=[])  # the last row that he sees, none at the end, and its rows below. seen: up to where he saw all. met, high: where the new began, its rows. top: where the screen began then
+def reads_at(): return place.key, place.skip
 sight = types.SimpleNamespace(place=None, top=0, hold="", opened="", drawn={}, folds={}, last="", keys=[], up=False, seek=None, waits=0, hit=None, to=False, none="", left=0.0, parts={}, over=None, above=None, low=0, first=0, below=0, turned=0.0)  # below: the rows that a list under the input of the first page can take. turned: the logo, by him. hold: the row that he pressed. low: a draft begun before the session stood. over: what lies over the end. above: whose words lie over the page. up: nothing is above the page that he holds
 def typed_as(code_, did=""):
   """A program of a person as he wrote it: a command as /name with its words, a press by its words."""
@@ -266,7 +267,7 @@ def room(below):
   if fresh() and not (rows and (me.parts or halts() or questions())): return column(middle(), box(show("welcome"), edge="none", left=(side_ := max(0, me.width - 84) // 2), inset=side_), middle(), grow=True)
   if not rows or news.opens and reaches(lets.most, lambda: vars(me).update(near=me.now)): return middle(text(*shine("Loading the session", "dim")) if me.now - (me.near if rows else me.began) >= 1 else again(1) or "")
   settles()
-  still_ = (place.key, place.skip) == (sight.last, me.skip)  # he did not move since the last frame
+  still_ = reads_at() == (sight.last, me.skip)  # he did not move since the last frame
   top_ = place.top[2:] if news.opens and place.top[:2] == [place.key, place.skip] else []
   at_, tall, unknown_ = heights(keys)
   if place.key and place.key not in at_:  # it went into a row with others, or is gone: the one above is still there
@@ -277,7 +278,7 @@ def room(below):
   place.skip = max(place.skip, 0) * bool(place.key)
   first, news.live, from_ = first_row(keys) * (not sight.hit), True, []  # what he found goes before what is new
   if not first and top_ and top_[0] in keys: first, *from_ = top_
-  sight.place = (place.key, place.skip) if still_ and not first else None
+  sight.place = reads_at() if still_ and not first else None
   at, skip = at_.get(first or place.key, len(rows) - 1), place.skip * (not first)
   if sight.to and sight.hit: at = at_.get(sight.hit[0], at)
   if sight.hold or sight.to or first or still_ and place.key:  # what gets shorter there can need a screen of rows below it
@@ -306,7 +307,7 @@ def room(below):
 def above_it(): return sight.keys[sight.keys.index(place.key)::-1] if place.key in sight.keys else ()
 def settles():
   """Where the painter left the page, said only when that changed: at its end it follows what comes, else it stays at his row."""
-  if (place.key, place.skip) == sight.place:
+  if reads_at() == sight.place:
     sight.up = sight.up and not me.skip
     place.key, place.skip = ("", 0) if sight.last == sight.keys[-1] and not me.skip and not sight.up else (sight.last, me.skip)
     place.top = begins_at()

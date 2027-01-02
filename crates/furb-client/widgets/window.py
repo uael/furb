@@ -609,16 +609,14 @@ class Program:
   why, ends, to = "", False, None
   def __init__(self, file, heard, *words, here=False):
     kit = inspect.unwrap(heard).__globals__["__name__"]
-    me.count += 1  # a name comes once, or it would get the end of an old one
-    self.name, self.kit, self.heard = f"{me.id}.{me.count}", kit, heard
+    self.name, self.kit, self.heard = new_key(), kit, heard
     beside_it[self.name], self.stands = self, loading != "furb"  # then it begins anew with the window
     far = file and (me.at or in_view().get("at"))
     if far and not here: self.to = whole_id(view.id); self.tells(self.name, "program", kit=kit, file=file, words=[*map(str, words)])
     else: do("start", self.name, [*(["own", kit, file] if far else ["python3", "-B", f"{me.kits.get(kit, {}).get('folder') or me.root + '/kits/' + kit}/{file}"] * bool(file)), *map(str, words)])
   def tells(self, key_, do_, **more): do("send", {"key": key_, "do": do_, "in": self.to, **more})  # send() would say it again
   def say(self, **line):
-    me.count += 1
-    do("give", self.name, line or None) if self.to is None else self.tells(f"{me.id}.{me.count}", "types", of=self.name, text=line and json.dumps(line) or "")
+    do("give", self.name, line or None) if self.to is None else self.tells(new_key(), "types", of=self.name, text=line and json.dumps(line) or "")
   end = say
 def wrote(name, line, *why):
   if not (each := (beside_it.pop if why else beside_it.get)(name, None)): return
@@ -829,7 +827,7 @@ def edits(said, at, name, new="", *_):
   """What a key does to a text: the part that goes, what comes, and the caret, or None."""
   if name in ("type", "paste"): return at, at, new
   if name in TAKES: return *sorted((at, REACHES[TAKES[name]](said, at))), ""
-  if name in REACHES: return REACHES[name](said, at), REACHES[name](said, at), ""
+  if name in REACHES: return *[REACHES[name](said, at)] * 2, ""
 def typed_in(said, *key):
   said, at = edit_by(said, max(0, len(said) - keys.back), *key)
   keys.back = len(said) - at
@@ -1394,6 +1392,8 @@ view = types.SimpleNamespace(id="", talk=Talk(""), was=[], ahead=[], older=0)  #
 news = types.SimpleNamespace(live=False, **(NEWS := dict(first="", past="", line="", start="", opens=True)))  # first: the row at the top next. past: the words to whose end he went. line: the row with the line over it. opens: he comes back
 seen = {}  # what the daemon gave last to each thing that this window asked
 sent = {}  # what was said to the daemon and has no answer yet, by its key
+def new_key():  # it comes once, or a program would get the end of an old one
+  me.count += 1; return f"{me.id}.{me.count}"
 def on_way(kind): return [s.line for s in sent.values() if s.line["do"] == kind]
 SPEAKS, PROGRAMS = {"say", "ask", "answer", "run", "back", "end", "remove", "set", "allow", "restart"}, ("reply", "run")
 
@@ -1405,7 +1405,7 @@ def told(value):
 def title_of(kit): return (me.kits.get(kit) or {}).get("title") or kit
 def some_of(those, most): return ", ".join(those[:most]) + f" and {len(those) - most} more" * (len(those) > most)
 def letters(those): return "".join(p[0] for p in those)
-def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted, kit=runs[5:].decode().rstrip("\0") or "furb")
+def waits_for_it(line, then=None, acted=True): sent[line["key"]] = types.SimpleNamespace(line=line, at=me.now, got=False, row=0, then=then, acted=acted, kit=kit_now())
 def send(do_, to=None, then=None, **words_):
   """Say a line of the protocol, kept over a lost link until then(value, why) hears its answer. Speaking for him needs a key or press."""
   if do_ in SPEAKS:
@@ -1413,8 +1413,7 @@ def send(do_, to=None, then=None, **words_):
     if me.may == "read": emit("not taken", words_, ""); return notice(f"You can only read here, so nothing was sent. {' or '.join(p['name'] for p in me.people if p['may'] == 'command')} can give you more rights", "warn")
     view.ahead.clear(); sure.of = ""
     if me.dirty: keeps_state()  # the draft he sends ends before his words arrive, so a kill between leaves no second one
-  me.count += 1
-  line = {"key": f"{me.id}.{me.count}", "do": do_, **({"in": to} if (to := view.id if to is None else to) else {}), **words_}
+  line = {"key": new_key(), "do": do_, **({"in": to} if (to := view.id if to is None else to) else {}), **words_}
   if do_ not in ("close", "here"): waits_for_it(line, then, me.acting)
   if me.linked: do("send", led(line))
 ats = {}  # the machine of a session, as long as no row says it
