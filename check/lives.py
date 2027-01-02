@@ -1,4 +1,4 @@
-"""The page of real sessions, by the widgets alone.
+"""Real sessions, by the widgets alone.
 
 uv run -q --no-project -p 3.14 python -B check/lives.py [WORD ..]    the MANY that spoke last in $FURB_HOME, or those whose name holds a word
 When all hold it plants faults. It asks for rows alone, so no session wakes or counts as read."""
@@ -16,9 +16,9 @@ LOOK = json.loads(re.search(r'const LOOK: &str = (".*");', (hands.ROOT / "crates
 def nothing(why): sys.exit(print(f"No real session was judged: {why}"))
 
 def asked(*lines):
-  """What the daemon of this person answers to these lines. An older one that knows them not holds no new furb back."""
+  """What the daemon of this person answers. An older one that knows them not holds no new furb back."""
   got, end = {}, time.monotonic() + 60
-  while len(got) < len(lines) and time.monotonic() < end:  # a daemon that goes over to a newer furb ends its links, and the next one answers within seconds
+  while len(got) < len(lines) and time.monotonic() < end:  # a daemon that goes over to a newer furb ends its links, and the next one answers
     with contextlib.suppress(OSError), subprocess.Popen(["furb", "link"], stdin=-1, stdout=-1, stderr=-3, text=True, env=os.environ | {"FURB_HOME": str(HOME)}) as link:  # its socket is shut for the commands of an agent
       late = threading.Timer(60, link.kill); late.start()
       print(*(json.dumps({**line, "key": f"lives.{n}"}) for n, line in enumerate(lines)), sep="\n", file=link.stdin, flush=True)
@@ -73,10 +73,9 @@ def views(one, page, change=()):
   except AssertionError as why: return f"/{name}: {why}"
 
 def main():
-  words = sys.argv[1:]
-  those = [one for one in asked({"do": "sessions", "folder": None, "ended": True})[0] if not words or any(word in one["name"] for word in words)]
+  those = [one for one in asked({"do": "sessions", "folder": None, "ended": True})[0] if "@" not in one["name"] and re.search("|".join(sys.argv[1:]), one["name"])]  # others can sleep
   those = sorted(those, key=lambda one: -one["last"])[:MANY]
-  pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one, since the daemon lets go of who has 16 MB unread
+  pages = [asked({"do": "past", "in": one["id"], "before": 1 << 53, "most": ROWS}, {"do": "context", "in": one["id"]}) for one in those]  # one by one: the daemon drops who has 16 MB unread
   if not pages: nothing("none is there")
   kits = [str(one.parent) for one in sorted(hands.ROOT.glob("kits/*/window.py"))]
   longest = max(pages, key=lambda page: len(page[0]["rows"]))
