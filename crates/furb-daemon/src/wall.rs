@@ -74,8 +74,16 @@ impl Site {
   }
 
   /// The setting `outside` with what an agent adds in place of `/`: its owner said yes to it, or to several, in the answer it names.
+  /// Or without what this agent got so, here or everywhere, once it is `gone`: that needs no yes, and nothing else goes by its word.
   pub(crate) fn lent(&self, info: &Info, new: &Value) -> Result<Value> {
     let [what, why, by] = ["what", "why", "by"].map(|key| text(new, key));
+    let (at, mut all, own) = (self.roots(), self.counts(info).outside(), format!(", by {}", info.name));
+    let project = at.short(&shared(&info.folder));
+    if new["gone"] == true {
+      let most = all.len();
+      all.retain(|one| one["what"] != what || !text(one, "why").ends_with(&own) || !["", &*project].contains(&&*text(one, "project")));
+      return if all.len() < most { Ok(all.into()) } else { Err(Fault(format!("{what} is nothing that {} let you into, so only he can take it away, in /config", self.owner))) };
+    }
     let answer = Log::reads(&self.folder(&info.id).join("log"))?.end(&by)?.filter(|one| one.key.as_ref().is_some_and(|key| key.starts_with(&format!("{} ", self.owner))));
     let said = answer.map_or_default(|one| json!(one.said).to_string());
     let has = |of| said.split(['"', ',']).any(|one| one.trim() == format!("{what} {of}"));
@@ -83,19 +91,17 @@ impl Site {
     if !here && !has("everywhere") {
       return Err(Fault(format!("only {} lets something in. {}", self.owner, asks(if what.is_empty() { "~/notes" } else { &what }))));
     }
-    let at = self.roots();
     if what.contains(['/', '~']) && format!("{}/", at.home.display()).starts_with(&*real(&at.real(".", what.trim_end_matches('*'))).to_string_lossy()) {
       return Err(Fault(format!("{what} holds his whole home: name the folder in it that you need")));
     }
-    let mut all = self.counts(info).outside();
     all.retain(|one| one["what"] != "/");
-    all.push(json!({"what": what, "why": format!("{why}, by {}", info.name), "project": here.then(|| at.short(&shared(&info.folder)))}));
+    all.push(json!({"what": what, "why": why + &own, "project": here.then_some(project)}));
     Ok(all.into())
   }
 }
 
 fn asks(what: &str) -> String {
-  format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}})")
+  format!("Go on in $TMPDIR or without it. If you need it, ask him once, with the smallest folder or the program that serves: a = ask(typing.Literal[\"{what} in this project\", \"{what} everywhere\", \"no\"], \"why you need it\", \"@people\"), and after his yes: await call(\"furb\", {{\"do\": \"set\", \"name\": \"outside\", \"place\": \"person\", \"value\": {{\"what\": \"{what}\", \"why\": \"..\", \"by\": a.id}}}}). Once you need it no more, give it back by the value {{\"what\": \"{what}\", \"gone\": True}}")
 }
 
 impl Lets {
