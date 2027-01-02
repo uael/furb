@@ -38,9 +38,9 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 ## Compaction
 
-**One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks. All of it in a kit (52) guards no open ask of another kit.
+**One door in the core, `forget(keep, text)`, and the policy in a kit** (90): what people said and what is open stays, whatever a kit asks.
 
-`forget()` ends no program, no call and no ask. Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88, against the old one beside the new, 60). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
+Once no program runs, the agent begins anew in a new memory, with its open calls and all that it bound, and each kit hears `begin`. What cannot cross is lost, and the agent reads which. The past then has the setup in front, as it is now and once, behind it the text of the cut, and last what stays word for word. While a program still runs, the setup runs anew before the first reply behind the cut (88, against the old one beside the new, 60). What a reply has read since the cut stays word for word, with only what is new of a later start behind it (90), and the next cut brings that to the front. The kit decides when, and asks the model what to keep.
 
 ## Other ways that were weighed
 
@@ -50,7 +50,3 @@ The statements of a reply are one program, so an `await` that waits holds back t
 | Replies that do nothing | A program that was never written before counts a quarter, one that was or a known fault a whole, a refusal two, and words alone or no answer four. At four the people are asked, with the refusal, the work and what they can say, and an agent or a script that gave the task gets the reason as the end of its ask, 90. By `stuck()` of the kernel, 86 | Each with nothing new a whole (30) ended one that tried other numbers. A refusal four (40) stops the 8 of 11 that go through at the next |
 
 The name `answer_type` is a ruling. A session keeps the engine that wrote its log until its next compact.
-
-## What proved false
-
-- **An agent that cannot go on asks who gave the whole task.** Its question names the ask of that part. Who has none either asks further up (90), or the people. What it misses outside, such as a login, is asked of nobody (90): it says so as its state and goes on once that is there.

@@ -19,7 +19,7 @@ EFFORTS = "none minimal low medium high xhigh max ultra persistent".split()
 START = "%d %f" % (os.getpid(), time.time())  # by which an agent knows its newest reply
 IMAGE = re.compile(r'''(?:^|["'])\[image ([\w-]+\.(?:png|jpeg|jpg|gif|webp))\](?=$|["'])''', re.M)
 MADE_UP = re.compile(r"history\.append\(\[|# by the hand of |# furb ended|</?(?:antml:)?(?:function|tool)_(?:result|output)|(<(?:antml:)?invoke name=)")
-IDLE = re.compile(r"[ \t]*(#\s*\w*[.!]?|pass|None|True|False|__doc__|\.+|\d|print\(\)|\w+ ?= ?(None|\d+))?\s*$|[ \t]+(\w+|print\(.{0,4}\))\s*$|[^\x00-\x7f\w]")  # a model that is done finds no end, as GPT without a tool
+IDLE = re.compile(r"[ \t]*(#\s*\w*[.!]?|pass|None|True|False|__doc__|\.+|\d|print\(\))?\s*$|[ \t]+(\w+|print\(.{0,4}\))\s*$|[^\x00-\x7f\w]")  # a model that is done finds no end, as GPT without a tool
 # What inside of a stream surely refuses the request. Any other words can tell a failure that passes, so only once they come twice it goes on without what they name
 REFUSED = r'invalid[ _]request|"(code|status)": "?4(00|04|22)\b'
 KEY = r"(?:%s|match)\b" % "|".join(keyword.kwlist[3:])
@@ -271,13 +271,13 @@ class Program:
       line = "raise Refused('You have no tools: write Python, such as await bash(command)')\n" if found[1] else "raise Refused('A result comes from the world alone: write a program')\n"
     if self.begun or found: line, self.words = "".join("# %s\n" % one for one in self.words) + line, []
     if self.text[-1:] == "\n" == line[-1:]:
-      idle = IDLE.match(line)
-      if re.match(r"[ \t]+[^\s#]", line) and not re.search(r"(?m)^[ \t].*\n\s*\Z", self.text + self.held) and "unexpected indent" in str(self.broken(self.held + line)): self.over = "made up"  # nothing from here on runs
-      elif idle and (len(re.findall(r"(?m)\S.*$|^\s{9}", self.held + line)) < 4 or self.quotes()):
+      stray = re.match(r"[ \t]+[^\s#]", line) and not re.search(r"(?m)^[ \t]+\S.*\n\s*\Z", self.text + self.held) and "unexpected indent" in str(self.broken(self.held + line))  # nothing from here on runs
+      idle = IDLE.match(line) or stray and re.match(r"\s+\w+ ?= ?(None|\d+)\s*$", line)
+      if idle and not stray and (len(re.findall(r"(?m)\S.*$|^\s{9}", self.held + line)) < 4 or self.quotes()):
         self.held += line
         return
-      elif idle: self.over = "made up"
-      if self.over and idle: return
+      if idle or stray: self.over = "made up"
+      if idle: return
     self.says(line if self.text else self.head + line)
     if self.text.count("\n") % 40 == 0 and re.search(r"(.{20,400}?)\1{15}\Z", re.sub(r"([^\w\n])\1+", r"\1", self.text[-7000:]), re.S):  # also what only grows, as a line with one star more each time
       self.over = "loop"
