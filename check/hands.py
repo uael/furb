@@ -1823,7 +1823,7 @@ def three_sizes(h):
   def has(*off): h.told(kit_list=[h.kit(name, on=name not in off, folder=f"/furb/kits/{name}") for name in comes]); h.rest()
   h.gives |= {"models": [], "providers here": {"claude": ""}, **NO_FINDS, "fleet stands": {"on": False, "devices": []}}; has()
   h.sends("/onboard").rest(9); h.press("Kits").rest().shows("Changed cart.py", "13 kits  now", "■  room  on fix-total", "Logos", "Colors that", no=["This session cost", "13 on", "dictation"])
-  h.key("down").shows("This session cost", "Changed cart.py", "/install dictation").key("up", "up").shows("image-1.png", "■  room  on fix-total", no=["Changed cart.py", "Logos", "Colors that", "dictation"])
+  h.key("down").shows("This session cost", "Changed cart.py", "Apple silicon").key("up", "up").shows("image-1.png", "■  room  on fix-total", no=["Changed cart.py", "Logos", "Colors that", "dictation"])
   h.enter(); assert {line["name"]: line["value"] for line in h.of("set")} == {f"kits.{name}.on": False for name in comes[6:]}, h.said
   h.rest().shows("How much furb"); has(*comes[6:]); h.shows(no=["How much furb"])
   h.press("Kits").rest().shows("Small").key("down", "down").enter(); assert "'guard'" in h.last("run")["code"], h.said
