@@ -3832,7 +3832,7 @@ exists = '''product count | Each setting, command, link and number that a page n
 $ python3 -B docs/check.py
 see , 0 faults'''
 safe = '''product count | It says that furb asks for no approval, and that a container is the way to be safe
-$ grep -q "runs commands without asking you first" README.md && grep -q '^In a container it gets a single folder' README.md'''
+$ grep -q "runs commands without asking you first" README.md && grep -q 'a container](docs/start.md#run-it-in-a-container)' README.md && grep -q '^## Run it in a container' docs/start.md'''
 python = '''core | On a machine with no python3 his first message is answered
 $ at=$(dirname $(readlink ../u/.cache/furb/interpreter))/python; mkdir -p $at; ln -s $at ../u/.cache/furb/python; $ALONE; printf '#!/bin/sh\nexit 1\n' > ../python3; chmod +x ../python3; export PATH=$(cd ..; pwd):$PATH; echo "PATH='$PATH'" > ../u/.profile; furb begin one; furb ask one Hello; furb run one 'print(await bash("command -v python3"))'
 see/200 heard: Hello
