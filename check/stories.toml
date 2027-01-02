@@ -8242,13 +8242,13 @@ send The far door
 gone A new name for
 see The far door
 see Message main
-see The far door now
 menu    judge
 press Archive
-gone judge now
-press ow  ▾
+# Its age beside it is now or 1m, so a name is told by how often it stands
+once judge
+press ▾
 gone The far door
-press ow  ▸
+press ▸
 see The far door
 see + New agent
 # In a narrow window the head counts them, and one key opens them over the page
