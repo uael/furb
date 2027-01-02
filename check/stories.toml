@@ -3458,6 +3458,32 @@ see Find “sess”
 key enter
 see Search sessions'''
 
+queued = '''shortcuts window 9 | One key leaves what he writes above the input for the end of the work, where he edits it, sends it at once or drops it
+model await bash("while ! test -e go; do sleep 0.1; done")\nsay("Done with this")
+open 120x40
+see/60 model.py
+type Begin
+key enter
+see/20 Running
+type Then commit
+key alt+enter
+see queued Then commit
+type And drop this
+key alt+enter
+see queued And drop this
+key up
+gone queued And drop this
+key ctrl+u
+type Then push it
+key alt+enter
+see queued Then push it
+unread Then commit
+$ touch go
+window 1
+gone/30 queued
+see/30 heard: Then commit
+see/30 heard: Then push it'''
+
 [reads-well]
 page = '''client window 1 | Markdown, thoughts and code are drawn as on a page, with no sign of the source, and a change in the colors of its language
 model say("""A **bold** word.\n\n```python\nx = 1\n```\n""" + """\n""".join(f"<details><summary>More</summary>{s}</details>" for s in ("red", "blue")))
@@ -6362,6 +6388,34 @@ type /
 see type to find one
 type clear
 see /clear Begin anew'''
+
+themes = '''theme window 9 | He moves through sets of colors with the page as the sample, enter keeps one, esc brings the old one back, and his own and those of kits stand beside them
+file ../h/kits/sunset/kit.toml title = "Sunset"\nabout = "One more theme"\n[settings.theme]\ntitle = "Sunset"\ntype = "table"\ndefault = { accent = "#ff8800" }\nabout = "Its colors"\n
+do {"do": "set", "name": "kits.theme.themes", "value": {"dawn": {"accent": "#11aa88/#007755"}}, "place": "person"}
+model say("It stands")
+open
+send Go
+see It stands
+type /theme
+key enter
+see sunset
+key up
+raw \x1b\[\d+;\d+H[^H]*38;2;17;170;136mfurb
+key up
+raw \x1b\[\d+;\d+H[^H]*38;2;255;136;0mfurb
+do {"do": "set", "name": "kits.sunset.on", "value": false, "place": "person"}
+window 1
+gone sunset
+see dawn
+key esc
+raw (?s)\x1b\[\d+;\d+H[^H]*38;2;17;170;136mfurb.*\x1b\[\d+;\d+H[^H]*38;2;191;168;255mfurb
+type /theme
+key enter
+see two-hues
+key down enter
+gone two-hues
+raw \x1b\[\d+;\d+H[^H]*38;2;203;166;247mfurb
+holds grep catppuccin $FURB_HOME/furb.toml'''
 
 [sets-it]
 each = '''core | A setting that changes acts within a second, also as a session is born, and of changes at once the last one stands

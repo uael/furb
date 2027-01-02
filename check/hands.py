@@ -758,7 +758,7 @@ def just_moved(h):
   stops(); h.key("left").sees(no=["sleep 60?"])
   stops(); stops(0.1); h.sees(no=["sleep 60?"])
 
-@law('said[:1] == "/" ', "0 ", ", slash, hint, empty ", ", _, hint, empty ", 'each.group != "Here"', "0", ' twice_ else', ' 0 else', "those.discard(id) or those or closes()", "0", "untaken(w) if w else those.discard(id)", "those.discard(id) or w and untaken(w)", "not (is_gone()", "(me.linked", 'own in (s["project"], begun(s)["project"])', 's["project"] == own', (Input, 'me.may == "command" and '), ['(state("draft").text and " ") + ', 'those.discard(id) or those or ', " or closing()", "untaken(w) if w else ", 'code_ and '])
+@law((Window, 'said[:1] == "/" ', "0 "), ", slash, hint, empty ", ", _, hint, empty ", 'each.group != "Here"', "0", ' twice_ else', ' 0 else', "those.discard(id) or those or closes()", "0", "untaken(w) if w else those.discard(id)", "those.discard(id) or w and untaken(w)", "not (is_gone()", "(me.linked", 'own in (s["project"], begun(s)["project"])', 's["project"] == own', (Input, 'me.may == "command" and '), ['(state("draft").text and " ") + ', 'those.discard(id) or those or ', " or closing()", "untaken(w) if w else ", 'code_ and '])
 def leads_out(hand):
   """A / in a list begins a command, but where a path is sought. One esc closes a list with words too. A closing window waits for furb."""
   asked = lambda: [key for key, s in h.own["sent"].items() if s.line.get("code") == "stop()"]; h = hand(commands=ALLOW()).types("wait").key("ctrl+p"); assert h.page.count("Here") == 1; h.types("/config").sees("wait /config", no=["Go to"])
@@ -1256,7 +1256,7 @@ def at_rest(hand):
   assert len({h.sessions["kid"].update(since=h.now) or h.knows().step(far=0.07).me.drawn for _ in range(25)}) < 12
   h = hand().says("a"); h.lies(); h.wheels("up"); at = h.now; h.step(["laid", [], 0, [0], 0, 34]); assert h.me.drawn == at; h.step(["laid", [], 3, [0], 0, 34], far=0.01); assert h.me.drawn == h.now
 
-@law('![\\s,:;]', '=\\w', "(0, at", "(0, 0", (Parts, '[\\s,:;]', '\\s'), [r"|(?<![\s,:;])@", '" " in name or ', "text_ = ", " if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", 's.get("project") != own.get("project"), '])
+@law('![\\s,:;]', '=\\w', (Input, "(0, at", "(0, 0"), (Parts, '[\\s,:;]', '\\s'), [r"|(?<![\s,:;])@", '" " in name or ', "text_ = ", " if sessions_named(called_ := what.rpartition(' of ')[0])[1:] else called_", 's.get("project") != own.get("project"), '])
 def words_of_a_name(h):
   """A session whose name has several words goes with its id when he picks it in a sentence, reaches whom the row under the input names, comes back whole with the arrow up, and one word that two projects have means the session of his own."""
   h.stands("z", name="review of tests").knows(1).takes("Ask @rev").types("now").enter(); assert "Ask @review of tests (session z of " in h.last()["text"], h.of("say")
@@ -1866,7 +1866,7 @@ def ended_from_elsewhere(hand):
     h.sees(no=["lead.", " in held"])
     h = hand().says("Go"); h.done(h.replies("bash('make')")).done(h.begin("run", code, "lead", "")).sees("Done", no=["Stopped"]).done(h.plays(code)).sees(code.split("\n")[0], "Done", no=["Stopped"])  # it was over already
 
-@law("me.now - b.at < 0.5:", "0:", "key_ not in me.laid: continue", "0: 0", 'key_ not in me.laid', '1', "waits_ = key_ in folded_", "pass", "key_ in folded_", "0", '" and (busy ', '" and (busy and lately(each) ', 'is_his(x) and x.row > s["row"]', "False", '"rests") ', '"") ', [' if b.lasted >= 0.3 or again(0.3)', ' or never_sure(a, t) and t[4] != "yet"'])
+@law("me.now - b.at < 0.5:", "0:", "key_ not in me.laid: continue", "0: 0", 'key_ not in me.laid', '1', "waits_ = key_ in folded_", "pass", "key_ in folded_", "0", '" and (busy ', '" and (busy and lately(each) ', 'is_his(x) and x.row > s["row"]', "False", (Side, '"rests") ', '"") '), [' if b.lasted >= 0.3 or again(0.3)', ' or never_sure(a, t) and t[4] != "yet"'])
 def no_blink(hand):
   """What is over in a moment lights no line, folds no answer and puts no word over a draft. What he said is work until its end shows."""
   lit = lambda: "live" in [one[1].get("fill") for one in nodes(h.tree, "t")]
@@ -2180,7 +2180,7 @@ def app_once(hand):
   h.bash("make", one); h.ends(one).rest(3); assert "  3s" in (said := h.in_rows()) and "door" not in said
   h = hand(**APP).says("Go"); h.done(h.replies("x"), stopped="@ada").clicks(h.parts()["head"]["stands"][0][2]); assert h.of("say")
 
-@law('e(page()', 'e(settled()[0]', 'mine and me.parts', '0', 'LINKS.sub("", said)', 'said', (Window, " or me.parts"), ["(first > 1 or not me.parts) and ", ', lead=re.match(" *", line)[0]'], **APP)
+@law(("crates/furb-client/widgets/news.py", 'e(page()', 'e(settled()[0]'), 'mine and me.parts', '0', 'LINKS.sub("", said)', 'said', (Window, " or me.parts"), ["(first > 1 or not me.parts) and ", ', lead=re.match(" *", line)[0]'], **APP)
 def app_reads(h):
   """In an app his hour stands beside his words, a quote is not paler, no number stands beside code, and a plus marks no list."""
   h.says("### Head\n\n> Told\n\n- a\n  b\n\n```python\na = 1\nb = 2\n+ c\n```", "@ada"); said = h.in_rows(); assert h.parts()["talk"]["asked"]

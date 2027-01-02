@@ -65,7 +65,7 @@ text("cargo test", lead=icon("done"), right=[("  ", ""), ("exit 1", "warn"), (f"
 | what is computed again | `cache = types.SimpleNamespace(key=None, rows=[])`, and an attribute that you put on an `Act` or a `Said`, which lives as long as the window | until the file changes |
 
 A window of a kit sets one of its settings by `send("set", name="kits.NAME.KEY", value=.., place="person")`. That takes a moment, so what he chose stands by your own state until then.
-What the agent of your kit holds, such as a mode, reaches each window by its name in `held` alone: `"plan" in view.talk.state.get("held", [])`, as the kit `plan-mode` does. It stays after a compact, and `printed` keeps only the end of a long print.
+What the agent of your kit holds, such as a mode, reaches each window by its name in `held` alone: `"plan" in view.talk.state.get("held", [])`. It stays after a compact, and `printed` keeps only the end of a long print.
 `state()` is kept once an attribute gets another value: `own.shut = [*own.shut, path]` is kept, and `own.shut.append(path)` is not.
 A dict that `@on("row")` fills is empty after each save of the file, since no row comes twice. So take what was said from `view.talk.log` and `view.talk.acts`: a page of the past brings older rows again.
 

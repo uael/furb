@@ -1,0 +1,20 @@
+title = "Theme"
+about = "Changes the colors of the window. Choose a theme with /theme, or make one of your own."
+
+[settings.colors]
+title = "Colors of the window"
+type = "text"
+default = "furb"
+about = "The theme of each window: furb, catppuccin, gruvbox, nord, rose-pine, tokyo-night, amber, two-hues, mono, or one that a kit or you add. Each has colors for a dark and for a light background, and takes those that fit your terminal. two-hues keeps blue and orange apart for eyes that mix up red and green"
+
+[settings.own]
+title = "Your own colors"
+type = "table"
+default = {}
+about = "Colors of yours over each theme, seen as you save, such as accent = \"#ff8800\", or \"#ff8800/#b04a00\" with the one for light paper behind the slash. The names are ink, accent, good, bad, warn, keyword, string, number, call, rose, link, and you for the edge beside your words, which has the accent when you leave it out"
+
+[settings.themes]
+title = "Your own themes"
+type = "table"
+default = {}
+about = "Themes that you add to the list of /theme, each a table of such colors by its name: [kits.theme.themes.dawn]. A color that you leave out comes from the nearest one or from furb"

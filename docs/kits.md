@@ -1,12 +1,12 @@
 # Kits
 
-A kit is an extension of furb. Most of what you see in furb is one: thirteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
+A kit is an extension of furb. Most of what you see in furb is one: fifteen of them [come with it](#come-with-furb) and are already on, and you can turn those off as well. The others you install by name:
 
 ```
 /install web
 ```
 
-If you add three, take Web so that it can look things up, [Guard](https://github.com/uael/furb-guard) so that it asks before `git push` or `sudo`, and [Rewind](https://github.com/uael/furb-rewind) so that you can take back what it did. If the name has two words, put a dash between them: `/install plan-mode`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
+If you add three, take Web so that it can look things up, [Guard](https://github.com/uael/furb-guard) so that it asks before `git push` or `sudo`, and [Rewind](https://github.com/uael/furb-rewind) so that you can take back what it did. If the name has two words, put a dash between them: `/install claude-cli`. `/kits` is where you turn them on and off, remove them, and find the ones other people made. `/update` updates furb and your kits.
 
 A kit can do everything you can do on your machine. The ones on this page come from the furb project and install without a question, except for Claude, because Anthropic could restrict your account for it. If you install one from somebody else, for example `/install ada/furb-weather`, furb lists what it finds in its code, such as running commands or writing files, and then asks. The list is for you to judge by: nothing holds an installed kit to it. An agent that wants to install a kit always has to ask you.
 
@@ -33,7 +33,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | Kit | What it does |
 | --- | --- |
 | [Tasks](https://github.com/uael/furb-tasks) | One list of everything you asked for. With `/goal` the agent keeps working until a command succeeds |
-| [Plan mode](https://github.com/uael/furb-plan-mode) | Ctrl+T or `/plan`, and the agent only reads and thinks until you press Ctrl+T again |
 | [Lessons](https://github.com/uael/furb-lessons) | Writes what an agent learned into your rules and skills |
 | [Spending](https://github.com/uael/furb-spending) | What each session, model and account costs. `/budget` stops an agent at a sum you choose |
 
@@ -43,7 +42,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | --- | --- |
 | [Dictation](https://github.com/uael/furb-dictation) | Hold the space bar and talk. Needs an OpenRouter account or a Mac with Apple silicon |
 | [Voice](https://github.com/uael/furb-voice) | Talk with a session from your phone, out loud, while it works |
-| [Shortcuts](https://github.com/uael/furb-shortcuts) | `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer, and a few more |
 | [Charts](https://github.com/uael/furb-charts) | Charts, sortable tables and buttons in the answers |
 | [Inspect](https://github.com/uael/furb-inspect) | Shows what the model was thinking, and what was in its variables |
 | [Threads](https://github.com/uael/furb-threads) | Comments on lines, files and commands, for everyone in the project and for the agents |
@@ -54,12 +52,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | --- | --- |
 | [Claude](https://github.com/uael/furb-claude-cli) | Claude with your subscription, through Claude Code: `/install claude-cli`. Anthropic hasn't approved this and could restrict your account |
 | [Editors](https://github.com/uael/furb-acp) | `/install acp` puts furb inside Zed and other editors that speak ACP. It also works the other way round, with Codex answering in furb |
-
-## How the window looks
-
-| Kit | What it does |
-| --- | --- |
-| [Theme](https://github.com/uael/furb-theme) | `/theme`, or your own colors |
 
 ## Come with furb
 
@@ -78,6 +70,8 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Fleet](../kits/fleet) | `/fleet` opens your sessions on your phone or another computer, over Tailscale |
 | [Logos](../kits/logos) | Each project's logo in the list of sessions, and each service's before its account |
 | [Git](../kits/git) | `/changes` shows everything that changed in your repository on one page. You can comment on lines there and have the agent commit or open a pull request |
+| [Theme](../kits/theme) | `/theme` changes the colors of the window, and you can make your own |
+| [Shortcuts](../kits/shortcuts) | Send a message when the work is done, `!` runs a command, `:` inserts an emoji, `/quote` quotes an answer |
 
 ## Make your own
 
