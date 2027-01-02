@@ -146,6 +146,10 @@ jobs:
           export SHARE="${{ matrix.share }}" OF="${{ strategy.job-total }}" SINCE="$(jq -r ".since.$RUNNER_OS" <<< "$ALL")"
           [ "${{ steps.first.outputs.gives }}" = no ] || git ls-remote origin "${CLAIMS%/*}/*" | cut -f2 | grep -v "^$CLAIMS" | xargs -r git push -q origin --delete &
           eval "$(jq -r .plays <<< "$ALL")"
+      - if: "!cancelled() && runner.os == 'Linux' && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).sets"
+        name: furb works with any set of its kits
+        env: *played
+        run: AT_ONCE=8 uv run -q --with pyte python check/sets.py --part=${{ matrix.share }}/${{ strategy.job-total }}
       - if: "!cancelled()"
         uses: actions/upload-artifact@v7
         with: { name: "took-${{ runner.os }}-${{ matrix.share }}", path: target/took.json, retention-days: 30, overwrite: true }

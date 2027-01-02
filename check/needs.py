@@ -17,6 +17,7 @@ JOBS = {  # by which paths a job turns red. `control` is the judges of `hand` on
   "app": r"apps/|release/make",  # furb alone meets it at night
   "packs": SHIPS + r"|kits/|apps/|release/|LICENSE|README\.md",
 }
+SETS = re.compile(rf"kits/(?!([\w-]+/)?(check\.py|tests/|[A-Z]+\.md))|check/(sets|play)\.py|{PROVE}$")  # by which paths a set of kits can break: check/sets.py plays them all
 WALL = "uv run -q --with pyte python check/wall.py --since=$SINCE --part=$SHARE/$OF"  # what a machine plays, but for a trial of single stories
 PLAYER = re.compile(r"check/((play|door)\.py|scripted/|deaf/)")  # each play stands on it
 WINDOW = re.compile(r"crates/furb-(client|tui)/|kits/[\w-]+/window\.py$")  # only a play with a window meets it
@@ -61,8 +62,9 @@ def asks(paths, reach, night=False):
   """What `plan` says: each job that begins, with its machines or judges. paths(job) changed since it held, None when nobody knows, and the stories of reach(job) play."""
   said = {job: (those := paths(job)) is None or any(re.match(sign, one) for one in those) for job, sign in JOBS.items()}
   judges = [name + how for how, job in (("", "hand"), (" --control", "control")) if said[job] for name in ("smooth.py", "motion.py")]
-  linux = min(5, max(-(-len(reach("linux")) // 118), bool(judges)))  # the first one gives furb to a judge too
-  return said | {"text": True, "plays": WALL, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [*range(1, 1 + (3 if night else min(2, -(-len(reach("mac")) // 40))))] or ""}
+  sets = (those := paths("linux")) is None or any(map(SETS.match, those))
+  linux = min(5, max(-(-len(reach("linux")) // 118), 3 * sets or bool(judges)))  # the first one gives furb to a judge too, and all sets take one machine four minutes
+  return said | {"text": True, "plays": WALL, "sets": sets, "crates": said["crates"] and ["ubuntu-latest"] + ["macos-26"] * night, "laws": laws(paths("laws")) or "", "hand": judges or "", "linux": [*range(1, linux + 1)] or "", "mac": [*range(1, 1 + (3 if night else min(2, -(-len(reach("mac")) // 40))))] or ""}
 
 def laws(paths):
   """The judges of the job `text` that these paths can turn red, the long ones first: by the files that each of them opens. A planted fault proves the check, so it plays where that changed, and each night, with None for the paths. So do the walks from 500 on: they alone saw 2 of 537 planted faults."""
