@@ -120,7 +120,7 @@ def blog(files, out_now):
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
   (out / "index.html").write_text(first.replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
 
-HIDDEN = {"all-i-wanted-was-a-while-loop"}  # online for who has the address, and listed nowhere, until its writer says that it is out
+HIDDEN = set()  # online for who has the address, and listed nowhere, until its writer says that it is out
 posts = [*docs.glob("blog/*.md")]
 out_now = [one for one in posts if one.stem not in HIDDEN]
 if out_now: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
