@@ -1515,7 +1515,7 @@ def shows_python(hand):
   """Each part of the context stands there under the name of what it is: a program as Python, and what somebody said with no Python around it."""
   h = filled(hand); h.known.got = None; parts = h.parts_read(); assert any("title" not in vars(p) for p in parts); [h.said_of(p) for p in parts]; h.rest()
   for p in parts: p.lang is None and ast.parse(h.said_of(p))
-  assert [p.title for p in parts][:9] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "Tools of the kit web", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
+  assert "Its x" in h.told_as("program first-x", "") and [p.title for p in parts][:9] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "Tools of the kit web", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
   h.clicks("kind Everything").shows("for name in kits: 0", "Repair the total", "/home/ada/room", no=["history.append(['@"])
 
 @law((Context, ' else NAMED_AS.sub(r"\\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2])', ""), 'name=f"said{x.row}", ', "")
