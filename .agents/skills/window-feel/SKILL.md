@@ -69,16 +69,12 @@ Go over the screen word by word. For each noun answer: what does it show when he
 
 - Each act shows its effect in the next frame, before the session confirms it. What is not confirmed yet has a quiet mark.
 - The first frame of a window comes at once, with an input that takes keys. What still loads fills in later and moves nothing.
-- Work of more than a second says **what it does now, for what, since when, and how to stop it**. When it waits, it says on whom and who can act. Four facts in one row:
-
-```
-⠹ Waiting for the limit of opus, which resets at 15:20          4m 12s   ■ stop
-```
+- Work of more than a second says **what it does now, for what, since when, and how to stop it**. When it waits, it says on whom and who can act, all in one row.
 
 - What only listens, or sleeps until an hour, is drawn as waiting with that hour, and never with a sign of work.
-- A long work names its steps as they come, with the ones that are done. A press on its spinner opens them all: done, running and left. A result that is ready shows at once, before the others.
-- One message gets one answer on the screen. While text streams, the same words never stand twice, and two answers never seem to come side by side.
-- What is there stays until the new one is ready. Never an empty frame, never a blink, never a thing that goes and comes back. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
+- A long work names its steps as they come, and a press on its spinner opens them all: done, running and left. A result that is ready shows at once, before the others.
+- One message gets one answer on the screen. While text streams, the same words never stand twice.
+- What is there stays until the new one is ready. Never an empty frame or a blink. What must come has its place, its last size and a name that says what it will become, such as image or change, from the first frame. What cannot be drawn in full in time shows first in a plain form there, such as text before its colors.
 - A loader that shows for less than 300 ms is a flash: begin it after that time. What can still turn out in two ways shows neither until then, or he sees the first one fold away. A loader ends with the work, also a stopped one, and from that frame on the thing takes a press.
 - A state that ends, such as a pause, leaves each place that shows it in one frame, with no key pressed.
 - What failed or was refused stays at its place with its reason, through time and a restart, until it is settled or he puts it away by its button. A press folds it, or a notice of furb, to one row that keeps its sign, and the next one opens it. When what failed works again, one quiet line says so and what had stopped it. A line that goes by itself is only for what he need not know.

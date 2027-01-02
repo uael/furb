@@ -404,12 +404,13 @@ def list_by_keys(hand):
   h.key("ctrl+b").rest().sees("zoo", "room  now  ▸").key("enter", "down", "enter").rest().sees("← kid")
   h.key("ctrl+b").rest().key("tab").rest().sees("Everything", no=["New agent"]).key("tab").rest().sees("room  now  ▾", "   main", "New agent").step(["key", "down"], ["key", "enter"]).rest().sees("← main", no=["Usage"])
   h.offers("main"); h.key("ctrl+b").rest().key("down", "down", "enter"); assert h.last("begin")["folder"] == "/home/ada/room"
-@law((Side, ' or not awake(up)'), (Side, 'filter(awake, stands.values()),', 'stands.values(),'), (Views, " and awake(by_)", ""))
+@law((Side, ' or not awake(up)'), (Side, 'filter(awake, stands.values()),', 'stands.values(),'), (Views, " and awake(by_)", ""), (Views, "lambda: renames(s)", 'lambda: renames(stands[s["id"]])'), (Side, '(opened_ := key_ in marks_of("helps"))', "(opened_ := 0)"), (Side, 'opens("side helps", (', 'opens("side helps", 0 and ('), (Side, ' opens("side helps");', ""))
 def takes_its_place(hand):
   """A session that goes on for one that is over stands where that one stood, as one that he began. The old one is found by a search alone."""
   h = hand(wide=150, high=44); h.stands("boss-old", does="ended").stands("boss", by="boss-old", since=h.now - 60); [h.stands(f"kid{n}", by="boss", since=h.now - 60) for n in range(6)]
-  h.knows(1).clicks("project /home/ada/room").shows("  boss", "6 more", no=["boss-old"])
-  h.sends("/sessions").shows("of boss", no=["of boss-old"]).types("boss-old").shows("boss-old  room  ended")
+  h.knows(1).clicks("project /home/ada/room").shows("  boss", "6 more", no=["boss-old"]).press("6 more").shows("kid3").key("esc").shows("New agent", no=["kid3"]).press("6 more")
+  h.rest(1).clicks(room := "project /home/ada/room").rest(1).key("esc").clicks(room).rest(1).shows("kid3")
+  h.sends("/sessions").shows("of boss", no=["of boss-old"]).types("boss-old").shows("boss-old  room  ended"); h.own["stands"].pop("boss-old"); h.key("ctrl+r").shows("A new name for boss-old"); h.goes_to("boss"); h.rest().shows("kid3")
 
 @law((Work, r"\d[\d,.]* total\Z|"), (Window, 'and a.by', 'and 0'), (Work, ' and not (b.kind == "ask" and b.what == b.talk.name)'))
 def names_all_work(h):
@@ -2083,7 +2084,7 @@ def app_beside(h):
   h.step(["holds", "Input"]); assert h.parts()["view Aside"]
   h.step(["holds", "Aside"], ["beside", "1"]).step(["leaves", "Aside"]); assert "view Aside" not in h.parts() and h.me.wide > h.me.width
 
-@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, ', next', ', 0 and next'), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'), (Views, '@press("renames")', '@press("names")'))
+@law((f"{Widgets}/parts.py", 'look_ + " found" * (n % 2)', "look_"), (Settings, '"on": bool(value)'), (Settings, 'ways_[1:]', '1'), (Settings, ', next', ', 0 and next'), (Settings, ' if self.deep else k["about"].partition(". ")[0]'), (Views, "if me.parts: made.append(self.in_app(m)); continue"), (Views, ': self.shown(m)', ': ""'), (Views, 'press("renames")', 'press("names")'))
 def app_rows(hand):
   """A row of a list in an app bears what he changes there, a switch, a menu or a button, and below its name what it does. The widgets take each press that an app names."""
   h = settled(hand, setting("motion", "Motion", "yes or no", True, about="Lights move. Or none"), setting("bars", "Bars", "wide or thin", "wide"), setting("many", "Many", "number", 7), **APP)

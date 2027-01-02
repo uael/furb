@@ -192,7 +192,7 @@ def turns_card(key_):
   above = {*order_[:nth(order_, key_)]}
   aside.late, aside.goes, aside.shows, aside.turned = {was, *aside.late} & above, 0, key_, me.now
   if late: return
-  note("card", key_ * (key_ != was)); one("Beside").at = f"project {key_}"
+  note("card", key_ * (key_ != was)); opens("side helps"); one("Beside").at = f"project {key_}"
   opens("side card", (lambda: turns_card(key_)) if key_ != was else None)
 def few(those):
   """Who of many that agents began has a row: who needs him, works or just did, or is in view."""
@@ -219,7 +219,7 @@ def list_rows(wide):
       left = [s for s in helps if s not in kept_]
       row_ = lambda s: cell(session_row(s, wide, names), (s,))
       rows += [cell(text("")), *(row_(s) for s in those if s not in left)]
-      if left: rows += [cell(text((f"{len(left)} more", "dim"), *counted(left, wide - 14), icon(" open" if is_open(name := f"agents {key_}") else " folded"), lead="   ", cut=True, on=f"drawer {name}")), *map(row_, left * is_open(name))]
+      if left: rows += [cell(text((f"{len(left)} more", "dim"), *counted(left, wide - 14), icon(" open" if (opened_ := key_ in marks_of("helps")) else " folded"), lead="   ", cut=True, on=f"helps {key_}")), *map(row_, left * opened_)]
       if key_ == spot_of(those[0]): rows.append(cell(text(("+  ", "accent aside"), ("New agent", "dim"), cut=True, on=f"begins {key_}")))
     made.append([half(True), *rows, half(False)])
   return made
@@ -241,6 +241,9 @@ def _(below, wide, high=0):
   out_ = [s for _, of in over_ + under if of for s in of if asks_now(s)]
   end = text(icon("more" if under else "less"), (f"{sum(of is not None for _, of in under or over_) or ''} more".strip(), "faint"), *([(f"  {len(out_)} ask{'s' * (len(out_) == 1)} you", "warn", f"near {out_[0]['id']}")] if out_ else []), left=2, on="tell side")  # a card cut in two has its name in sight
   return column(head, *[node for node, _ in rows[aside.first:aside.first + high]], end)
+@press("helps", tip="click to show or hide them")
+def turns_helps(key_):
+  turns_marks("helps", key_); opens("side helps", (lambda: turns_helps(key_)) if key_ in marks_of("helps") else None)
 press("project", tip=lambda key_: f"{homed(key_)}   click to {'close' if key_ in are_open() else 'open'} it")(turns_card)
 @press("sees", tip=lambda rest: f"click to see the {rest.split()[0]} there")
 def _(rest):

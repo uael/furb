@@ -43,8 +43,8 @@ How a window begins anew, after a build, another text, a fault or a kill, on a r
 
 | Question | Decision | Weight |
 |---|---|---|
-| Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more  5 working  3 waiting`, which a press opens in place: `few` and `list_rows` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
-| What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side, and twelve times the same model |
+| Which of many agents have a row | Up to five each. From six on who needs him, then a few that work, and one row counts the rest, `93 more  5 working  3 waiting`, which a press opens in place, in each session and window of his: `few` and `list_rows` | 85. The first ones and a row that opens another list (50): he sees neither who asks nor how many work |
+| What a row says | One row for each: its sign, its name, what it does or the first words that he has not read, and since when. The pointer brings its model, who began it and what for into the foot | 88. Two rows while an agent asks or works (70): twelve agents filled the side |
 | What the side lists | A card for each folder, since the session is the folder, and one open at a time. What he presses most acts on a closed one too | 92. A heading above all its sessions (60): the second folder stood out of sight, and branch, tasks and machines needed three more lists |
 | When a session works | While its model answers or something runs for it, and one second more, so that its row does not flap between two replies. With an open request alone it says what it waits for, and no count of who works has it | 92. While an ask of it is open (60): `main` seemed at work for hours while it only waited for others |
 | What a press on a session does | The room shows its work alone, messages go to it, and `alt+left` or the arrow at the top goes back. `esc` does not: who pressed it to close a list sent his next command to another session | 84. The work of all in one room (62) |
@@ -64,9 +64,3 @@ The first page of another session waits for what that session itself answers, up
 | Where the border to another face goes | Below the layout for a terminal, which gets cells. Above it for an app: `parts.py` says what stands there, as a talk, a list, a card or the draft, each by its name and only what changed, and the app draws it with the parts of its system. What stands, what it says and what a press does is made once, in the widgets | 88. One page of cells for all (90 before an app was seen): it drew each row right, and was still a terminal, with no list, menu, trackpad or reader of the screen as the system has them |
 | What draws the one of macOS | SwiftUI from macOS 26 on, and AppKit where words are marked or written | 88. AppKit by Rust with objc2 (55): each list, menu and sheet by hand, and nothing of it for the iPhone. A blank page or a stall over 100 ms in `watch` of `apps/mac/tests/Try.swift` opens this again |
 | Where the loop of the Mac window runs | In a `furb` of its own, which the app starts as a terminal does. Both say lines of JSON on its stdin and stdout, and the first one has the number of their form | 84. A thread beside AppKit (70): a newer build, another session or a fault would each begin the window anew, and an iPhone, which runs no code made at run time, would need another way |
-
-### The settings
-
-| Question | Decision | Weight, and the strongest other |
-|---|---|---|
-| How a table, such as an account, is filled in | As a form in its place: a row for each part, with what it is for until something stands there. Of a secret it takes the place alone, and what he left unsaved stays until he saves it: `Form` in `crates/furb-client/widgets/settings.py` | 90. A view of its own (55): the list goes out of sight |

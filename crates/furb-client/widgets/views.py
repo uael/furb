@@ -12,9 +12,8 @@ press("field", tip="click to choose it")(lambda n: holder().field and holder().t
 def asks_at(those, *what, **more):
   """Ask about these sessions. With no list open yet they stand there alone, and the question ends it."""
   show_view("Sessions", at=those[0]["id"], alone=[s["id"] for s in those if keys.on != "Sessions"]); one("Sessions").asks(*what, **more)
-@press("renames")  # from the menu of an app
-def renames(id):
-  s = stands[id]; asks_at([s], f"A new name for {called(s)}", lambda new: new.strip() and send("name", s["id"], name=new.strip()), text=s.get("name", ""))
+def renames(s): asks_at([s], f"A new name for {called(s)}", lambda new: new.strip() and send("name", s["id"], name=new.strip()), text=s.get("name", ""))
+press("renames")(lambda id: renames(stands[id]))  # from the menu of an app
 def named_all(those): return called(those[0]) if len(those) == 1 else f"these {len(those)}"
 def removes(those):
   asks_at(those, f"Remove {named_all(those)}, with all that was said there? Its files go to the trash", lambda _: [send("remove", s["id"]) for s in those])
@@ -33,7 +32,7 @@ def acts_on(s, chosen=()):
   those = [*chosen] or [s]
   open_, some = [each for each in those if each["does"] != "ended"], f" {len(those)}" * (len(those) > 1)
   held_ = does(s) == "paused"
-  return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s["id"]))] * (not some),
+  return [("enter", "open", lambda: (setattr(keys, "on", ""), goes_to(s["id"]))), *[("ctrl+r", "rename", lambda: renames(s))] * (not some),
     *[("ctrl+k", ("go on" if held_ else "pause") + some, lambda: pauses(open_, held_)), ("ctrl+e", "archive" + some, lambda: archives(open_))] * bool(open_),
     ("ctrl+t", ("unpin" if s["id"] in pinned() else "pin") + some, lambda: turns_marks("pins", *(x["id"] for x in those))), ("ctrl+g", "group" + some, lambda: groups_(those)), ("ctrl+x", "remove" + some, lambda: removes(those))]
 @menu("goes", "near", "acts")
