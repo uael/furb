@@ -1,6 +1,6 @@
 name: pages
 on:
-  push: { branches: [main], paths: ["docs/**"] }
+  push: { branches: [main], paths: ["docs/**", "kits/*/README.md", "kits/*/window.webp"] }
   release: { types: [published] }  # the line of the page then brings another furb
   schedule: [{ cron: "41 2 * * *" }]  # the line alone, since GitHub, a system or the installer can break it with no commit
   workflow_dispatch:
