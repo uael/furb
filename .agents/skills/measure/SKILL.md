@@ -48,9 +48,6 @@ The machine is never yours alone: at a load of 86 the same work took nine times 
 - **Have a control.** A version known to be slower must read slower. When it does not, throw the numbers away.
 - **Processor time for the work, the clock for the wait.** Processor time grew: it computes more. Only the clock grew: it waits, for the disk, a lock, a process or a core, so time each step. On a busy Mac both move, and the instructions that a process ran do not: `ri_instructions` of `proc_pid_rusage(pid, RUSAGE_INFO_V4)` stayed within 2 % while the clock went from 2.9 to 4.1 s. So a bound in a check counts them. `ri_runnable_time` there, less its processor time, is how long its threads waited for a core.
 - **What a person waits for is timed where he waits.** The same program took 12 to 22 s as a command of an agent and 8 to 10 s in a pane beside his window.
-- **A probe beside the load is the first to lose.** A recorder of the screen lost most frames of both programs. So count what the probe itself got, and let one inside the program keep its times in memory: each write of a file of its own took 40 to 300 ms at a load of 190.
-- **The disk by its blocks.** On APFS `du`, `st_blocks` and the sum of the sizes count a clone in full, so a copy that takes nothing looked like 19 MB.
-- **All the work of a span, divided by its acts**, where one process watches another. A frame is seen later than its work, so a cost taken act by act falls on the act beside it.
 - **A count before seconds**, whenever one exists: allocations, bytes, rows read, processes begun, requests. It says the same on each machine, and it can stand in a test. One that changes from run to run has no fixed end: wait for the one entry that ends the act.
 - **The build that ships.** A debug build of Rust tells nothing. `check/engine.py` runs the engine in the Python of your machine and not in the sandbox, where the same loop took 82 ms in place of 36: it tells which of two texts is slower, and never how long a person waits.
 
@@ -67,9 +64,8 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 | What is slow | Look at |
 | --- | --- |
 | The processor is busy in the system, and no program shows it | What starts processes: 100 new ones a second were 1.5 of 14 cores, at 4 ms for `bash`, 17 for `git`, 21 for `python3` and 96 for `ps`. At GitHub `strace -f -qq -e trace=execve` counts them |
-| All of it, and nobody knows why | Who has the processor, added up by the program that began it, since `top` shows a hundred small ones to nobody. Then who has the disk, by `sample PID 3`: divide the bytes by what one call reads, since many small reads hold more than one large |
+| All of it, and nobody knows why | Who has the processor, added up by the program that began it. Then who has the disk, by `sample PID 3` |
 | The work of all agents | `await where_time_goes()` of the skill improve-work, which the kit furb-lessons brings: in half a minute it says for which commands they waited with nothing else to do |
-| Free space falls, and no walk of the files finds what grows | What the walk left out at its bound of time. Then stop the suspects for three minutes, by `pause()` for the agents, and write down `df` each 20 s before, in and after it |
 | Memory grows | `footprint <pid>` on macOS and never RSS, which misses the compressed pages: its peak, and its growth over many repeats. It also holds buffers that the program freed, `MALLOC_LARGE (empty)` in `vmmap -summary <pid>`. The skill `rust-memory` says how to take an allocation away |
 
 ## 5. Tokens and the cache are a cost
@@ -82,7 +78,6 @@ Work on speed begins with two numbers: the one of now for what people wait on, a
 - The cache holds what stands before the first byte that changed. A time, a count or an order that changes near the front makes all behind it new, at each reply. Judge it by how much of the request before it a request reads again.
 - What a model read stands in its requests, and not in `furb log NAME`: that shows a write of 230,000 letters whole, of which the model got a line.
 - Fewer tokens in one reply is no gain when it takes one reply more. Count to the end of the task.
-- A rate over a mix is not that of a part: a token held 2.2 characters over all that agents read, and 3.1 in prose. Hold a number against one real total that it did not come from.
 
 ### Where agents use furb badly
 Begin with their short programs in the log of a real session, above all several in a row for one task: most often they are one longer program that nobody wrote. Count what a reply did by the calls behind it in the log, never by its code, where a def of its own hides a write or a test. Let counts choose what you read, and judge from the programs with what they printed. It ends in a change of a text or of a verb.
