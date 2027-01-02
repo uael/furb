@@ -1,11 +1,12 @@
 """The pages Start, Functions and Kits of the website, made from start.md, functions.md and kits.md, and its blog, made from blog/ beside them, in the frame of index.html: python3 pages.py DOCS OUT, with the folder docs of furb and the library markdown."""
-import json, datetime, html, pathlib, re, shutil, sys
+import json, datetime, html, os, pathlib, re, shutil, sys, urllib.request
 import markdown
 from inks import code, field, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
 first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
 frame = lambda name: re.search(rf"<{name}>.*?</{name}>", first, re.S)[0]
 BLOB = "https://github.com/uael/furb/blob/main/"
+KIT = os.environ.get("KITS", "https://raw.githubusercontent.com/uael/furb-{}/main/")  # where a kit lies, as KITS="file:///../furb-{}/" for what is not out yet
 slug = lambda text, _="-": re.sub(r"[^\w\- ]", "", text.lower()).replace(" ", "-")  # as GitHub names a heading, so its links hold here too
 dated = lambda day: f"{int(day[8:])} {datetime.date.fromisoformat(day):%B %Y}"  # as an article says its day
 
@@ -16,12 +17,26 @@ def link(found):
   elif not re.match("https?:|#", to): to = BLOB + to.removeprefix("../") if to.startswith("../") else BLOB + "docs/" + to
   return f"]({to})"
 
+sides = lambda data: [1 + int.from_bytes(data[at:at + 3], "little") for at in (24, 27)]  # of a WebP
+size = lambda data: 'width="{}" height="{}"'.format(*sides(data))  # so that a picture keeps its place while it loads
+
+def picture(name):
+  """The one that the README of this kit shows, with its words. A press opens it alone, where a phone can go near."""
+  def taken(file):
+    try: return urllib.request.urlopen(KIT.format(name) + file, timeout=30).read()
+    except OSError as why: sys.exit(f"{KIT.format(name)}{file}: {why}. The page Kits shows each kit as its repository does")
+  if not (shows := re.search(r'<img src="window.webp"[^>]* alt="(.*?)"', taken("README.md").decode())): return ""
+  (out / "kits").mkdir(exist_ok=True)
+  (file := out / "kits" / f"{name}.webp").write_bytes(data := taken("window.webp"))
+  wide, high = sides(data)
+  return f'<a class="shot" href="kits/{file.name}"><img src="kits/{file.name}" {size(data)} style="max-width: {640 * wide // high}px" loading="lazy" alt="{shows[1]}"></a>'  # none is higher than a screen
+
 def kit(row):
   name, says = (one.strip() for one in row.strip("| ").split(" | ", 1))
   own, to = re.fullmatch(r"\[(.+)\]\((.+)\)", name).groups()
   line = "" if to.startswith(BLOB) else "/install " + to.removeprefix("https://github.com/").removeprefix("uael/furb-")  # one that comes with furb stands in its folder
   title = f'<a href="{to.replace("/blob/", "/tree/")}">{html.escape(own)}</a>'
-  return f'<li><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</li>"
+  return f'<li><div><h3>{title}</h3>{markdown.markdown(says)}' + (f'<button type="button" class="copy"><code>{line}</code><span>Copy</span></button>' if line else "") + "</div>" + (picture(line.split()[1]) if line else "") + "</li>"
 
 def lay(name, title, about, inner, image="share.png", draft=False):
   """One page in the frame of the first one, with what a shared link of it shows. No search engine lists a draft."""
@@ -45,10 +60,9 @@ def block(found):
 
 def film(found):
   """A recorded window of this repository keeps its place while it loads, and a phone gets the one that was taken narrow."""
-  size = lambda file: 'width="{}" height="{}"'.format(*(1 + int.from_bytes(file.read_bytes()[at:at + 3], "little") for at in (24, 27)))
   wide, narrow = docs / f"{found[1]}.webp", docs / f"{found[1]}-narrow.webp"
-  made = found[0].replace("<img ", f"<img {size(wide)} ")
-  return f'<picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/{narrow.name}" {size(narrow)}>{made}</picture>' if narrow.exists() else made
+  made = found[0].replace("<img ", f"<img {size(wide.read_bytes())} ")
+  return f'<picture><source media="(max-width: 700px)" srcset="https://raw.githubusercontent.com/uael/furb/main/docs/{narrow.name}" {size(narrow.read_bytes())}>{made}</picture>' if narrow.exists() else made
 
 def drawn(text):
   text = re.sub(r"> \[!WARNING\]\n", "> **Warning**\n>\n", text)

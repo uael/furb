@@ -109,6 +109,14 @@ main.doc .kits h3 { font-size: 22px; margin: 0 0 4px }
 .kits .copy { display: inline-flex; gap: 16px; align-items: center; margin-top: 12px; padding: 7px 14px; border-radius: 10px; font-size: 16px; text-align: left; background: var(--soft) }
 .kits .copy:hover { background: var(--line) }
 .kits .copy span { font-weight: 600; font-size: 15px }
+main.doc .kits:has(.shot) li { padding: 32px 0 36px }
+.kits .shot { display: block; margin-top: 20px; cursor: zoom-in }
+.kits .shot img { display: block; width: 100%; height: auto; filter: drop-shadow(0 0 .7px light-dark(#0000, #b9aee0)) }
+@media (min-width: 1251px) {
+  main.doc .kits:has(.shot) { width: calc(370px + var(--wide) / 2) }
+  .kits li:has(.shot):not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 48px }
+  .kits .shot { margin: 0 }
+}
 .post > p:first-child, .post p:has(img) + p { font-size: 16px; line-height: 1.5; color: var(--dim) }
 .post p:has(img) { margin: 36px 0 0 } main.doc .post p:has(img) + p { margin: 12px 0 36px }
 .post > p:first-child em, .post p:has(img) + p em { font-style: normal }
