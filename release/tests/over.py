@@ -44,7 +44,7 @@ with concurrent.futures.ThreadPoolExecutor(5) as pool: whys = [*pool.map(twice, 
 sys.exit("\\n".join("\\n".join([f"RED {one.name} | {one.says}", *why]) for one, why in zip(those, whys) if why) or 0)"""
 
 def published():
-  """The archive of each release that people can have, since none may lose a session. A push takes the newest and the two oldest, which lack the most, and a release with a number of its own the newest of each engine and log."""
+  """The archive of each release that people can have, since none may lose a session. A push takes the newest, each with a number of its own and the oldest from which a way leads back, and a release with a number of its own the newest of each engine and log."""
   asks = lambda *words: subprocess.run(words, stdout=subprocess.PIPE, text=True, check=True, cwd=TREE).stdout.split()
   gh = lambda *words: asks("gh", "release", *words, "-R", "uael/furb")  # a clone can have no remote
   each, seen = os.environ.get("NEWEST") == "false", set()
@@ -52,7 +52,7 @@ def published():
   if each: asks("git", "fetch", "-q", "https://github.com/uael/furb", "refs/tags/v*:refs/tags/v*")  # one came out after this tree
   for n, tag in enumerate(tags):
     held = each and str(asks("git", "rev-parse", *(f"{tag}:crates/furb-{one}" for one in ("agent/text", "agent/interpreter", "log"))))
-    if n and tag not in tags[-2:] and (not each or held in seen): continue
+    if n and tag[-2:] != ".0" and tag != tags[-2] and (not each or held in seen): continue
     seen.add(held)
     gh("download", tag, "-p", f"furb-{TARGET}.tar.gz", "-D", str(AT / "published" / tag), "--clobber")
     yield AT / "published" / tag
