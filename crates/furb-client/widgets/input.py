@@ -684,17 +684,17 @@ def why_not(line):
     if does_ and not names_: return f"nothing {does_} here"
     if w.get("type") == "effort" and known_now() and not names_: return NO_LEVELS
     if names_ and said_ not in (*names_, "yes", "no", "on", "off") and "=" not in said_: return (f"nothing that {does_} is called {said_}" if does_ else f"{said_} is no {w['name']}") + f": {', '.join(' '.join(each).strip() if does_ else each[0] for each in names_.items())}"
-def runs_it(to):
-  """What is not whole yet gets a new line."""
-  said, last = whole(slice(addressed()[1], None)), draft.text[:draft.caret].rpartition("\n")[2]
-  try: ast.parse(said); opens_ = last[:1] == " " and bool(last.strip())
-  except SyntaxError as why: opens_ = bool(re.search("never closed|expected an indented|unterminated triple|unexpected EOF", str(why)))
-  if opens_: return change(draft.caret, draft.caret, "\n" + " " * (len(last) - len(last.lstrip()) + 2 * (last.rstrip()[-1:] == ":")))
-  if not said.strip(): return
+def runs_it(to, asks=False):
+  """What is not whole yet gets a new line. asks: only whether it would."""
+  said, last = whole(slice(addressed()[1], None)).strip(), draft.text[:draft.caret].rpartition("\n")[2]
+  try: ast.parse(said); opens_ = last[:1] == " " and last.strip()
+  except SyntaxError as why: opens_ = re.search("never closed|expected an indented|unterminated triple|unexpected EOF", str(why))
+  if asks or not (opens_ or said): return opens_
+  if opens_: return puts_here("\n" + re.match(" *", last)[0] + "  " * (last.rstrip()[-1:] == ":"))
   empties(f"/run {whole().strip()}")
-  if to: [run(said.strip(), id, lambda _, why: why and notice(f"failed in {to['name']}: {why}", "bad", 30)) for id in to["says"]]; return notice(f"runs in {to['name']}")
+  if to: [run(said, id, lambda _, why: why and notice(f"failed in {to['name']}: {why}", "bad", 30)) for id in to["says"]]; return notice(f"runs in {to['name']}")
   to_end()
-  hands_on(True, said.strip())
+  hands_on(True, said)
 @on("not taken")
 def _(line_, why):
   if isinstance(said := line_.get("text"), str) and not draft.text: fills(said)
@@ -800,7 +800,7 @@ def _(row_, of):
   """Go to that share of what is here."""
   below_ = round((of - row_) / of * max(heights()[1][-1] - me.room, 0))
   to_end()
-  if below_: scroll(below_)
+  scroll(below_)
 
 class Input(View):
   """His draft. It has the keys whenever nothing else has them."""
@@ -814,7 +814,7 @@ class Input(View):
     adds = lambda to=None: change(draft.caret, draft.caret, rest()[:to])
     go = several + [("right", "", adds), *[(name, "", lambda: adds(re.match(r"\s*([^\W_]+|([^\w\s]|_)*)", rest()).end())) for name in ("alt+right", "alt+f", "ctrl+right")]] * bool(rest())
     return [("esc", ("not now" if stops_ else "keep it") if q and q.takes else "back" if q and (choice.back or q.talk.id != view.id) else "your draft" if draft.back else "close" if to_shut(at_work(), breadth()) or one("Answer").shut() else leads_to() if place.key and not at_work() else "", leaves_off),
-      ("enter", those[1] if those else ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
+      ("enter", those[1] if those else "new line" if does_ == "run" and runs_it(to, asks=True) else ({"run": "run", "answer": "choose" if stops_ else "answer", "words": "answer", "goes": "go"}.get(does_, "send") + f" {'in' if does_ == 'run' else 'to'} {short(to['name'] if to else view.talk.name or 'furb', 16)}" * bool(to or over_)) * bool(draft.text or q and picks(q) and ready(q)), sends), ("tab", "complete" if found() else f"answer {short(far_.talk.name or 'furb', 16)}" if over_ else "", takes if found() else (lambda: waits_for("tab")) if unsure(1e9) else (lambda: (by_words if could_answer(far_) else turns_to)(far_.key)) if over_ else None),
       *go, *[(name, "", lambda: puts_here("\n")) for name in ("shift+enter", "ctrl+j", "alt+enter")],
       ("up", "", lambda: moves(-1)), ("down", "", lambda: moves(1)), ("end", "", None if draft.text else to_new), ("home", "", None if draft.text else lambda: scroll(1 << 20)),
       ("ctrl+c", "", lets_go), ("ctrl+d", "", (lambda: change(draft.caret, beside(draft.text, draft.caret, 1))) if draft.text else quit),
@@ -829,14 +829,13 @@ class Input(View):
     if name in REACHES: draft.caret, draft.start = lo, None; return
     if p := picked(): lo, hi = p
     change(lo, hi, new)
-for name_ in REACHES: key(f"shift+{name_}")(functools.partial(lambda n: one("Input").type(f"shift+{n}", ""), name_))
+for name_ in REACHES: key(f"shift+{name_}")(lambda n=name_: one("Input").type(f"shift+{n}", ""))
 on("edited")(lambda said: fills(said))
 
 draws("model")(lambda below: [])  # what a kit says behind the name of the model
 def hinted(q, to):
   name = knows("name")
-  asks_for = {"text": "Type your answer", "number": "Type a number", "yes": "Or write why not"}
-  return "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and writes_own(q) else "" if q and not takes_words(q) else asks_for.get(q.form.get("kind", "text"), "" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}{', @ for files, / for commands' * bool(me.parts)}" if not fresh() and not to else "Describe a task, or ask anything"
+  return "You can only read here" if me.may == "read" else f"Python that runs in {name or 'this session'}" if draft.python else "Type your own answer" if q and writes_own(q) else "" if q and not takes_words(q) else {"text": "Type your answer", "number": "Type a number", "yes": "Or write why not"}.get(q.form.get("kind", "text"), "" if picks(q) else f"Type {q.form.get('type', 'a value')}") if q else f"Message {name or 'furb'}{', @ for files, / for commands' * bool(me.parts)}" if not fresh() and not to else "Describe a task, or ask anything"
 @draws("input")
 def typed(below):
   shown_, inks_, at, here_ = laid_out()
@@ -880,7 +879,7 @@ def pays():
 def quiet(long=True):
   """What he can bring back, at the end of the row under the input: with no room its key alone."""
   if draft.back: return [(f"{draft.back} of {len(sent_with())}", "faint")]
-  if before(hand.missed): return [("  ", ""), ("no match" if draft.text else "nothing sent yet", "faint")]
+  if before(hand.missed): return [("  no match" if draft.text else "  nothing sent yet", "faint")]
   if rest(): return [(" ", ""), (keyed("right"), "dim", "key right"), *[(" accept", "faint", "key right")] * long]
   return [(" ", ""), *[("draft saved  ", "faint", "aside")] * long, (keyed("ctrl+s"), "dim", "aside")] if draft.aside else []
 

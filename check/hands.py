@@ -454,7 +454,7 @@ def says_why(hand):
   h.state(does="halted", why=why).shows("out of ~/h", no=["What should we work on"])
   h = hand().step(["lost", why]).rest(3).sees("out of ~/h", no=["Loading"])
 
-@law("after * (at == here)", "0", '[b] == now_[-1:]', '0', 'isinstance(was[k], str)', '0', 'new["later"]', '_', '{*theirs} - {*said}', "()", '{*said} - {*theirs}', "()", '(y if at == "aside" else [y])', "[y]", (Input, ' b): return ', ' b): return 1 or '), ["any(marks.values()) and ", ' and max(marks[here].values(), default=0) <= after', 'of_killed | ', 'd["python"] if had[here] else '])
+@law("keeps(draft.beside)", "0", "after * (at == here)", "0", '[b] == now_[-1:]', '0', 'isinstance(was[k], str)', '0', 'new["later"]', '_', '{*theirs} - {*said}', "()", '{*said} - {*theirs}', "()", '(y if at == "aside" else [y])', "[y]", (Input, ' b): return ', ' b): return 1 or '), ["any(marks.values()) and ", ' and max(marks[here].values(), default=0) <= after', 'of_killed | ', 'd["python"] if had[here] else '])
 def elsewhere(hand):
   """Of two drafts that he wrote apart the one of his last act stands, also over an older line that he looks at, and the other waits one key up. An empty input takes each. A draft of furb 0.5.0 stands as he left it."""
   tells = lambda one, *to: [x.told(notes=json.loads(json.dumps(one.notes))) for x in to]
@@ -464,7 +464,7 @@ def elsewhere(hand):
   h, n = hand(), hand(); h.types("plane").rest(); tells(h, n); n.now = h.now; n.key("backspace").rest(); h.now = n.now; tells(n, h); assert h.draft == "plan"; n.now += 9; n.key("ctrl+y").rest(); h.now = n.now; tells(n, h); assert h.draft == "plan"  # a newer state of it, and no Python
   for first in 0, 1:  # sent here once it was whole, and put by there before
     h, n = hand(), hand(); first and h.key("ctrl+y"); h.types("plan").rest(); tells(h, n); n.now = h.now; n.key("ctrl+s").rest(); h.now = n.now; h.types("s ").enter().rest(); [tells(*((h, n)[::-1 if k % 2 == first else 1])) for k in range(3)]; assert not h.own["draft"].aside and not n.own["draft"].aside
-  h, n, o = hand(), hand(), hand(); o.types("early").rest(); h.now = o.now; h.types("old").key("ctrl+c", "up").rest(); tells(o, h); assert h.draft == "old"; h.key("down").drafts("early")
+  h, n, o = hand(), hand(), hand(); o.types("early").rest(); h.now = o.now; h.types("old").key("ctrl+c", "up").rest(); tells(o, h); assert h.draft == "old"; h.types("?").key("ctrl+u", "up").drafts("early")
   h.types("?").rest(); o.now = h.now; o.key("ctrl+u").types("another").rest(); h.now = o.now; h.key("left"); tells(o, h); assert h.draft == "early?" and h.key("up").draft == "another"
   h, n = hand(), hand(); h.types("old").key("ctrl+c", "up").rest(); n.now = h.now; n.types("late").rest(); tells(n, h); assert h.draft == "late"
   h = hand(notes={"window.main": {"draft": {"text": "one plan", "born": 5, "turn": 3, "aside": "put by", "other": "1 + 1", "over": {"4": 2}, "put": 4}}}); assert h.draft == "one plan"
@@ -484,7 +484,7 @@ def beside_an_older(hand):
   assert h.key("up").draft == "old"; h.key("down").key("ctrl+u").rest(); old("old"); assert not h.draft; old("old one"); assert h.draft == "old one"
   h.key("ctrl+u", "ctrl+s").drafts("one"); old("begun last", h.now + 9); assert h.draft == "begun last" and h.key("up").draft == "one"
 
-@law("keeps(draft.beside)", "0", 's.line.get("name") == f"window.{view.id}"', '0', ['line_(at, less)', '  emit("keeps")\n'])
+@law('s.line.get("name") == f"window.{view.id}"', '0', ['line_(at, less)', '  emit("keeps")\n'])
 def apart(hand):
   """Two windows on one session, whose links are cut at random: nothing that he wrote is lost, nothing that he sent comes back, and both hold the same once the links stand."""
   for seed in range(7):
@@ -1321,7 +1321,7 @@ def plays_a_game(hand):
   h.show_view("Game"); h.rest().step(far=1); assert h.me.drawn == h.now; h.step(["told", {"sessions": [h.brief("main") | {"model": "swift"}]}], far=0.05); assert 0.11 < h.me.due - h.me.drawn < 0.13
   h.show_view("Game"); h.rest(700); h.me.spent = 9e7; assert len({h.step(far=0.04).me.drawn for _ in range(50)}) < 4
 
-@law('draft.python: return puts', '0: return puts', 'thing_at(sign, p)', 'ord(sign) >= SIGN', 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN', ['"session" if m[0][1:] in names else ', "hand.down == at_ and ", "hand.down = None; ", '[1:2].isspace()', ' if kind == "paste" else "$"', " + draft.text[hi:hi + 1].isspace()"])
+@law('draft.python: return puts', '0: return puts', '"new line" if does_', '"run" if does_', 'thing_at(sign, p)', 'ord(sign) >= SIGN', 'thing_at(draft.text[n])', 'ord(draft.text[n]) >= SIGN', ['"session" if m[0][1:] in names else ', "hand.down == at_ and ", "hand.down = None; ", '[1:2].isspace()', ' if kind == "paste" else "$"', " + draft.text[hi:hi + 1].isspace()"])
 def chips(h):
   """The foot names a thing in his draft, a press opens it or makes a paste text again, and the second button removes it."""
   h.stands("kid").knows(); said = "\n".join(f"line {n}" for n in range(9)); hits = lambda at: (h.step(["caret", at, "down"]), h.step(["caret", at, "press"]))
@@ -1335,7 +1335,7 @@ def chips(h):
   hits(h.laid_out()[0].index("$review")); assert h.draft.endswith("@kid and $ it")
   hits(at("≡"))
   h.clears().step(["paste", "/tmp/door.png"]).step(["paste", "🎉 <pasted lines=\"1\">\nx\n</pasted>"]); assert "🎉" in h.draft, h.draft  # no sign of a letter is a thing
-  h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft; h.clears().key("ctrl+y").step(["paste", "if 1:" + "\n  f()" * 8]).enter(); assert h.last("run")["code"][-3:] == "f()"
+  h.clears().types("@ki🎉s").key("left", "left").rest().key("tab").rest(); assert h.draft.rstrip() == "@kid", h.draft; h.clears().key("ctrl+y").step(["paste", "if 1:" + "\n  f()" * 8]).enter(); assert h.last("run")["code"][-3:] == "f()"; h.types("if 1:").enter().types("f()").shows("enter new line").enter().shows("enter run").enter(); assert len(h.of("run")) == 2
 
 @law('"file" if re', '"" if re', '.rpartition("/")[2] and', '.strip("./") and', r"?)(?!\.)", "?)", '[/.~$]', '[/.$]', [' and path.strip("./")', '"./" * ("/" not in path) + ', r"|(?:~|\.\.?)(?!\.)"])
 def typed_paths(h):

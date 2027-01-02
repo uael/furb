@@ -5,7 +5,7 @@ description: Use before you write or change code of the window of furb, such as 
 
 # A widget of the window
 
-Begin a view from a copy of `ran/window.py` in the folder of this skill, with each door that a view needs. `kits/README.md` lists every door, part and event. Read the function that you call in `crates/furb-client/widgets/window.py`.
+Begin a view from a copy of `ran/window.py` beside this. `kits/README.md` lists every door, part and event. Read the function that you call in `crates/furb-client/widgets/window.py`.
 
 ## Where it goes
 
@@ -93,7 +93,7 @@ A row of the talk and a part of the side stand as they were until something come
 - `below()` can be `None`, and another kit can have made it something else. Look at `below()[0]` before you go into it, and give it back untouched when it is not what you know.
 - An offer that matters is short: where the foot has no room, what a kit added goes first. A word about work stands in `top` or in `standing`.
 - To change a node inside, search it by its kind and its value, as the node `"e"` whose value is the draft, and never by its place: a new frame around the input hid the words of a kit that counted places.
-- What you add to a row takes room from it: give each part to `in_room()`, what matters most first, as its forms or as `fitting(said, least=, most=)`, which is cut to its room. Named again it gets more. Never count widths of your own.
+- What you add to a row takes room from it: give each part to `in_room()`, what matters most first, as its forms or as `fitting(said, least=, most=)`, which is cut to its room. Named again it gets more.
 
 ## Its check
 

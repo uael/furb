@@ -10,9 +10,9 @@ description: Use before you begin a change of the window of furb, and before you
 1. **Say the goal in one sentence**, from the side of who looks: "He waits, and wants to know which command holds him up." Take each verb of the thing: open, change, stop, go back, and each state. Write what must be true of it, each as a yes or no, and give its judge that list.
 2. **Look at what stands there**, first at 150x60, a wide terminal, then at 70x55 and 70x28, a phone. Take a session as people have one: long, with several agents, failures, questions, programs of 30 lines and several folders of sessions. An image that he gave of what he wants lies beside each capture until every difference is meant.
 3. **Draw the whole screen** as rows of text, at 140 and at 60 columns, in each state, before any code. Take two or three designs that differ in kind, and build the one that wins with readers who know none, on a real session too: an empty one hides what a list cuts or covers.
-4. **Build it whole and rough**, then see it within seconds, and let who asked open it within an hour. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
-5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed. Go on while a round still finds a fault.
-6. **Then move**: play the flow and leave the path. Take one film of many acts in a row, since a fault often stands between two acts.
+4. **Build it whole and rough**, then see it within seconds, and let who asked open it. Finish one act with each state, press, key, hover and motion of it before you begin the next one.
+5. **Look, write, repair.** Open the image. Write down each fault before you repair the first, repair all in one go, and look again, with the image of before beside it where a part changed.
+6. **Then move**: play the flow and leave the path.
 7. **Let another judge it**: a session that did not build it gets the images, the films, these skills and the words of who asked, as they were said, and not your opinion. It answers first whether each of those words can be seen in the images, then names as a strict professional each place that looks like a draft, a technical dump or what a model draws by default. After a repair it plays each fault again: gone, still there, not seen.
 
 **Tell a poor execution from a wrong idea.** When he refused how it does it, repair each fault that was named, with no new design. When he refused what it is, or the whole a second time, begin from the empty screen: small repairs answer nothing.
@@ -121,10 +121,9 @@ Draw the states as a graph: at each state, all that he can press, type and turn.
 
 ## Beside others
 
-Put the same moment of another program beside yours, both from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself.
+Put the same moment of the best apps of this month, sought anew and never from memory, beside yours, all from a real terminal and with no name on them, a film of a scroll, a menu and a streamed answer too, and judge use, steps, feel, coherence and beauty each by itself.
 
-- **Who is in it.** The best apps of this month, sought anew before each round and never from memory.
-- No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine.
+No test or capture brings a window to the front or takes the keyboard or pointer of the person at that machine.
 
 ## Before you say that it is right
 
