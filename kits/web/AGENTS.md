@@ -13,5 +13,4 @@
 
 - A word of `Accept` can cost a page: a site answered 404 to Markdown and 200 without it, so a 404 is asked once more for HTML alone.
 - Measured on 24 December 2026 over 30 pages that people name often, with nothing set, each judged by a word that only its text holds: 28 were read, and 20 by pi-web-access 0.49, the most used tool for Pi. It asks a page as a program and has no reader before a person allows one, so Stack Overflow, PyPI, crates.io, X and a video stayed shut to it. Ours lost a shop that wants a person, and one page that was not there. A page took 0.7 s in the middle here and 1.8 s there.
-- A rename of folders wrote a path into a pattern of `web.py`, where `text/` was a kind of file, so for two hours each page of Markdown was refused. The law `reads` holds a page of that kind.
 - The Python of the `PATH` can lack a root that `curl` knows: with 3.14 of `uv` on a Mac `https://example.com` came by the reader, and `/usr/bin/python3` read it. The first line names the certificate then.
