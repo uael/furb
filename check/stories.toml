@@ -531,7 +531,7 @@ model say("It began")\n Doue = None
 model say("And ended")
 go
 see It began
-press Failed at line 2
+see Each statement above this one ran
 see And ended
 # Where a verb of a kit refused, the line is that of his program, and none of the kit
 model x = 1\ny = 2\nchoose("Which?", {"red": 90}, his="It is gone", within=9)

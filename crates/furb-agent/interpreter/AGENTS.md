@@ -8,26 +8,25 @@ Durability comes first: a program that waits goes on after a KILL, and a resume 
 
 | Option | Weight | Why |
 |---|---|---|
-| **Stock CPython as a WebAssembly interpreter in the daemon** | 84 | All that an agent is stands in one array of bytes, so a save, a copy and an undo of a step need nothing from the interpreter. No clock, chance, file or address enters but by a recorded event. An endless loop and a memory without end stop at the same place each time. The engine is real Python, and 4,582 of 4,583 programs that models wrote ran. |
+| **Stock CPython as a WebAssembly interpreter in the daemon** | 84 | All that an agent is stands in one array of bytes, so a save, a copy and an undo of a step need nothing from the interpreter. No clock, chance, file or address enters but by a recorded event. An endless loop and a memory without end stop at the same place each time. The engine is real Python. |
 | A fork of Monty, a Python written in Rust, that keeps programs that wait | 58 | Smaller, faster with text, and it survives a KILL as well. But half of the library that furb uses is missing, and a loop stops at another place each time. |
 | One native CPython process for each agent | 52 | Native speed and each package. But 16 MB for each agent at rest, a lost process runs each past program again, and its code reaches the machine. |
 
 The price is speed, 3.5 to 4 times what a native Python takes for text, JSON and regular expressions, and no compiled package such as numpy. The saved memory is mapped and not read,
-so one of 100 agents at rest takes 0.07 MB, and the story `never-lost.opens` holds what a large session may take. Weigh it again when many agents must run where no file can be mapped.
+so one of 100 agents at rest takes 0.07 MB, and the story `never-lost.opens` holds what a large session may take.
 A sandbox loads only in the interpreter that made it, so a session names its interpreter by digest and keeps it until its past is cut. Where that one is gone it moves by a
 replay from its first event, when each call comes out equal. What can be awaited has its turn as its hash, in each memory the same. A function, a class or an object of a program still goes by its place, so a loop over a set
 of these begins other calls in a memory made anew. The call `reply` holds the turns, and in them each traceback and repr in the words of
 Python. So before the interpreter moves, play real sessions that met errors on the new one: a fault that it words otherwise stops them.
 A Python after 3.15 needs the shut imports of `interpreter.c` written anew, since it targets another WASI ([PEP 816](https://peps.python.org/pep-0816/)).
 
-`crates/furb-agent/interpreter/build.sh` makes it from the source of CPython, and `interpreter.lock` beside it names the digest of all that goes in and comes out, so two builds give the same bytes. The story `never-lost.same` proves that the
-same events give the same agent.
+`crates/furb-agent/interpreter/build.sh` makes it from the source of CPython, and `interpreter.lock` beside it names the digest of all that goes in and comes out, so two builds give the same bytes.
 
 ## What one Python takes
 
 - The snapshot is mapped, so an agent pays for the pages that are written, 16 KB each on macOS. `vmmap <pid>` shows them for each file of `~/.cache/furb/made` under DIRTY, and `footprint <pid>` tells the sum. Its size and RSS say nothing.
-- Furbs of two versions run side by side for hours and share these files. A new `version` of `SNAPSHOT` let each set the file of the other aside at each start, 19 MB a time, and would make anew the memory on which living agents play their past. So a new form of the note is taken beside the old one, and what is shared bears the version in its name.
-- What stands in the snapshot and dies or is run for the first time writes its page: each kit had left a list of all commands there, whose end at the first event wrote 2.5 MB of pages. So make at the start only what stays, and ask which objects changed by comparing the memory before and after one event, word for word: `uv run --with wasmtime` plays interpreter.wasm with the imports of `exports.rs` and the events of a log, with no build.
-- A sandbox holds 1 GB at most, and an emoji anywhere in a text makes each letter of it 4 bytes, an arrow or a sign such as ⌃ 2, and a read needs its text some three times over for a moment. A program has three quarters, and its next word for more raises `MemoryError` at its line, so its agent mends it (92; a trap 60). The last quarter is open to furb alone, once `fault()` or the end of `drain()` says that it goes on, and what fills that is cut and blamed. `pack()` of `crosses.py` hears one too: it leaves the largest names behind until all that a new memory takes has room, 150 MB of plain texts or 60 MB of numbers. What fits costs the time, some 2 s for 30 MB, and a round that drops names next to none. What computes too long there goes on in the memory of before. A past that plays again is refused at the same place.
-- Python packs small objects by an allocator of its own, which its build for WASI leaves out: with `--with-pymalloc` a living agent writes 7 to 12 MB of pages in place of 9 to 16 (92).
-- A large file that is read with `fs::read` stays with the process on macOS after it is freed, as `MALLOC_LARGE (empty)`: 44 MB for each daemon. Map it.
+- Furbs of two versions share these files for hours, and living agents play their past on them. So a new form of the note is taken beside the old one, and what is shared bears the version in its name.
+- What stands in the snapshot and dies or is run for the first time writes its page, so make at the start only what stays. Which objects changed shows the memory before and after one event, word for word: `uv run --with wasmtime` plays interpreter.wasm with the imports of `exports.rs`, with no build.
+- A sandbox holds 1 GB at most, and an emoji anywhere in a text makes each letter of it 4 bytes, an arrow or a sign such as ⌃ 2, and a read needs its text some three times over for a moment. A program has three quarters, and its next word for more raises `MemoryError` at its line, so its agent mends it (92; a trap 60). The last quarter is open to furb alone, once `fault()` or the end of `drain()` says that it goes on, and what fills that is cut and blamed. `pack()` of `crosses.py` hears one too: it leaves the largest names behind until all that a new memory takes has room, 150 MB of plain texts or 60 MB of numbers. What computes too long there goes on in the memory of before. A past that plays again is refused at the same place.
+- With `--with-pymalloc`, which a build for WASI leaves out, a living agent writes 7 to 12 MB of pages in place of 9 to 16 (92).
+- A large file that is read with `fs::read` stays with the process on macOS after it is freed: map it.
