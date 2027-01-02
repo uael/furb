@@ -99,6 +99,7 @@ def main(words):
   if words == ["--commit"]: return [reads(ran("git", "show", ":" + one)) for one in ran("git", "diff", "--cached", "--name-only", "--diff-filter=d", "HEAD", "--", ".github/workflows").split()]
   if words[:1] == ["--new"]: sys.exit(max([subprocess.run([sys.executable, "-B", __file__, "--times=12", *those]).returncode for those in new(words[1])], default=0))
   mac, whole, times = "--mac" in words, "--all" in words, next((one[8:] for one in words if one[:8] == "--times="), "")
+  if int(times or 1) > 16 and "--alone" not in words: sys.exit(f"{times} at once stand still on one core and turn red by that alone: take --times=12 twice")
   kills = " --kills" * ("--kills" in words)
   words = [one for one in words if one[:6] not in ("--mac", "--all", "--time", "--alon", "--kill")]
   names, paths = (words[:words.index("--")], words[words.index("--") + 1:]) if "--" in words else (words, [])
