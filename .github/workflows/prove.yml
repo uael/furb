@@ -43,10 +43,18 @@ jobs:
           uv run -q check/bounds.py || red=1
           for one in $(git rev-list --first-parent --reverse "$BEFORE..HEAD"); do uv run -q check/bounds.py --range "$one^!" || red=1; done; exit ${red:-0}
       - run: python3 -B docs/check.py && uv run -q python check/wall.py --laws
+      - &takes
+        if: "${{ steps.has.outcome != 'success' && (github.job != 'text' || fromJSON(needs.plan.outputs.all || github.event.head_commit.message).window) }}"  # the text needs furb only for a law of a kit that plays in a window
+        timeout-minutes: 20
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          until [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=furb-$RUNNER_OS" -q .total_count)" -ge 1 ] 2> /dev/null && gh run download "$GITHUB_RUN_ID" -n "furb-$RUNNER_OS" -D "$RUNNER_TEMP"; do sleep 4; done  # it can be listed a moment before it is there
+          tar xzf "$RUNNER_TEMP/furb.tar.gz" -C ~ .cache .cargo && tar xzf "$RUNNER_TEMP/furb.tar.gz" target
       - name: The laws that the change can turn red side by side, the long ones first, or the last one has the machine for itself
         env: { PYTHONPATH: check }
         run: |
-          jq -r '.laws[]?' <<< "$ALL" | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); uv run -q --with python-minifier==3.4.0 python {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
+          [ ! -f target/debug/furb ] || uv run -q --with pyte python check/play.py work-day.thin  # it compiles the interpreter
+          jq -r '.laws[]?' <<< "$ALL" | xargs -P 4 -I {} sh -c 'said=$(mktemp); at=$(date +%s); uv run -q --with python-minifier==3.4.0 --with pyte python {} > "$said" 2>&1 && echo "holds: {}, $(($(date +%s) - at)) s" || { cat "$said"; echo "RED: {}"; exit 1; }'
   year:  # it measures time, so nothing runs beside it
     needs: plan
     if: "${{ !cancelled() && fromJSON(needs.plan.outputs.all || github.event.head_commit.message).year }}"
@@ -134,13 +142,7 @@ jobs:
       - if: steps.kept.outcome == 'success' && github.ref_name == 'main'  # no other branch finds what one saved
         uses: actions/cache/save@v6
         with: *furb
-      - &takes
-        if: steps.has.outcome != 'success'
-        timeout-minutes: 20
-        env: { GH_TOKEN: "${{ github.token }}" }
-        run: |
-          until [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=furb-$RUNNER_OS" -q .total_count)" -ge 1 ] 2> /dev/null && gh run download "$GITHUB_RUN_ID" -n "furb-$RUNNER_OS" -D "$RUNNER_TEMP"; do sleep 4; done  # it can be listed a moment before it is there
-          tar xzf "$RUNNER_TEMP/furb.tar.gz" -C ~ .cache .cargo && tar xzf "$RUNNER_TEMP/furb.tar.gz" target
+      - *takes
       - env: *played
         run: |
           export SHARE="${{ matrix.share }}" OF="${{ strategy.job-total }}" SINCE="$(jq -r ".since.$RUNNER_OS" <<< "$ALL")"
