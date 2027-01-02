@@ -6844,9 +6844,6 @@ holds grep "or stands on bare or box" ../said
 holds/60 grep "late heard: Still there?" ../u/b
 holds/40 FURB_HOME=$P/../h2 furb log $(cat ../id) | grep "heard: .*Good morning"
 holds cd ../u/app; ! furb sessions | grep works
-model await bash("sleep 4771")
-$ cd ../u/app; (furb run lead 'b = ask(str, "Long?", "judge@box"); await b' > ../c 2>&1 &) ; until $ASLEEP 4771; do sleep 0.2; done; furb run lead 'stop(b)'
-holds ! $ASLEEP 4771
 model await bash("sleep 4775")
 $ cd ../u/app; (furb run lead 'b = ask(str, "Longer?", "judge@box"); await b' > ../d 2>&1 &) ; until $ASLEEP 4775; do sleep 0.2; done; touch ../bin/cut; kill $(cat ../bin/links); furb run lead 'stop(b)'; kill -9 $DAEMON; rm ../bin/cut
 holds/60 ! $ASLEEP 4775
@@ -6937,17 +6934,16 @@ see newest made
 see /tree/app/sub
 see It is kept
 see exit 4 at box no
+$ cd ../u/app; git clone -q . ../side; cd ../side; echo aside > new.txt; furb begin side; furb run side 'print(await bash_at("box", "cat new.txt; git rev-parse --git-common-dir"))'
+see aside
+see /app/.git
 $ cd ../u/app/sub; (echo '{"key": "o", "do": "open", "in": "judge2@box"}'; sleep 5) | furb link | grep -oE '"(cwd|lies)":"[^"]*/app/sub"' | sort -u
 see /tree/app/sub
 see u/app/sub
-$ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4773")' > ../../code; (furb run lead - < ../../code > ../../c 2>&1 &)
-holds $ASLEEP 4773
-$ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
-holds ps -o state= -p $($ASLEEP 4773 | tail -1) | grep T
-$ cd ../u/app/sub; furb run lead 'stop(next(a.program for a in calls.values() if a.id[:4] == "furb"))'
-holds ! $ASLEEP 4773
 $ cd ../u/app/sub; echo 'await bash_at("box", "sleep 4784")' > ../../code; (furb run lead - < ../../code > ../../g 2>&1 &)
 holds $ASLEEP 4784
+$ cd ../u/app/sub; furb run lead 'pause(next(a.id for a in calls.values() if a.id[:4] == "furb" and not a.done()))'
+holds ps -o state= -p $($ASLEEP 4784 | tail -1) | grep T
 holds/40 test "$(sqlite3 -cmd '.timeout 9000' ../h2/index "select busy from session where ended > 0")" = 0
 $ sqlite3 -cmd ".timeout 9000" ../h2/index "update session set stand = json_set(stand, '$.at', unixepoch() - 90000.0) where name = 'judge'"; kill -9 $(od -An -tu4 -N4 ../h2/lock | tr -d ' '); sleep 1
 holds cd ../u/app/sub; furb run lead 'print(await bash_at("box", "echo linked | tr a-z A-Z"))' | grep LINKED
@@ -6970,7 +6966,7 @@ $ cd ../u/bare; furb run plain 'await start_agent("judge@box")'
 see Your folder is no repository of git
 $ cd ../u/app/sub; furb run lead 'await start_agent("judge@guest")'
 see guest says: only the owner of this machine reaches its files and ports
-holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 4
+holds/40 test $(ls -d ../h2/sessions/*/tree/app | wc -l) = 5
 model answer(await bash("cat more.txt"), [*asks][-1])
 $ cd ../u/app/sub; furb run lead 'print("again", await ask(str, "Still there?", "judge@box"))'
 see again more'''

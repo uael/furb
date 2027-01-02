@@ -35,7 +35,7 @@ A `consult` that is stopped while its agent begins leaves that agent here.
 | `/btw`: a copy answers and ends, the agent goes on, and nothing of it stays in the past | 88. The agent answers between two steps (40): it can turn the work |
 
 - That a session has no name yet is told at the first, fourth and twelfth words of a person, since the first can be a greeting. At each message (0) it left four agents waiting above his input.
-- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies, and the skill `programs` tells `give()`. Of `rename()`, `recap()` and `pause_others()`, as seldom used, the docstring of the kit alone says the call.
+- `btw()` and `give()` have no docstring, so no start holds them (88): agents called them 5 times in 30,000 replies. The skill `programs` tells `give()`, and the docstring of the kit names `rename()`, `recap()` and `pause_others()`.
 - What reads logs is asked while a machine is busy, so no query goes over all rows of one: a `min(at)` took a minute on a long session.
 - After a change of a verb here play the `check.py` of each kit that calls it, by `grep -l 'kits\["agents"\]' kits/*/*.py ../furb-*/*.py`. Play the kit crew too, which reads the name in each `begin`: an owner begins with no bound, so a copy asks for `NAME-copy` and never for the name of its source.
 - A look at all agents brings 1 kB for each that ever was, into the log too: one before each try to rest made 28 MB.

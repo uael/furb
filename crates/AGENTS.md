@@ -6,9 +6,7 @@ Load the skill `rust` before the first edit of any Rust.
 
 ## The crates
 
-A crate is for a person who reads: each is one subject, and there are few.
-
-**One for each subject that a reader looks for** (90): the name says the subject, and a crate reaches only what the contract of another one offers.
+**One for each subject that a reader looks for, and few** (90): a crate reaches only what the contract of another one offers.
 
 The `AGENTS.md` of the root says the subject of each. In the order in which to read them: `furb-machine`, `furb-log`, `furb-agent`, `furb-protocol`, `furb-daemon`, `furb-client`, `furb-tui`, `furb`. Each one uses only those above it. A crate with two parts has a public module for each, with a contract of its own.
 

@@ -17,9 +17,6 @@ You own the memory of an agent, which is what stays in front of it through a com
 | the lines and rights between daemon and face | `design-people` |
 | a setting | `design-settings` |
 | several machines | `design-rooms` |
-| a pub item, a field or an enum | `rust-contracts`, `rust-state` |
-| a thread or a wait, a copy or a hot loop, unsafe code | `rust-waits`, `rust-memory`, `rust-unsafe` |
-| a fault, a story, a number, a commit | `repair`, `testing`, `measure`, `review` |
 | words that a model reads | `model-text` |
 | a kit of yours | `kits`, `kits-scenes`, `design-kits` |
 

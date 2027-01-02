@@ -98,6 +98,12 @@ impl Tree<'_> {
   }
 }
 
+/// Where the files of a folder go on another machine: to the same repository there, and those of a clone to the one here from which it came.
+fn home(tree: &Tree, folder: &Path) -> PathBuf {
+  let from = PathBuf::from(tree.finds(&["config", "--get", "remote.origin.url"]));
+  shared(if from.is_absolute() && from.join(".git").exists() { &from } else { folder })
+}
+
 /// How many lines its first MB has.
 fn lines(path: &Path) -> Option<u64> {
   let mut first = Vec::new();
@@ -127,9 +133,10 @@ impl Site {
       let here = Info { folder: folder.clone(), ..info.clone() };
       let short = |path: &Path| self.roots().short(path);
       if let Some(tree) = self.repository(&here, &[]) {
-        let mut all = Origin { id: digest(line.key.as_bytes()).chars().take(16).collect(), top: short(&tree.at), url: tree.finds(&["config", "--get", "remote.origin.url"]), branch: tree.finds(&["symbolic-ref", "--short", "-q", "HEAD"]), head: tree.commit("HEAD"), commit: String::new(), his: info.id.is_empty() && line.by.is_empty() };
+        let his = info.id.is_empty() && line.by.is_empty();
         // One that lies in the worktree of a session is no folder of another machine: there it is the repository itself.
-        all.top = short(&shared(folder));
+        let top = short(&if his { shared(folder) } else { home(&tree, folder) });
+        let mut all = Origin { id: digest(line.key.as_bytes()).chars().take(16).collect(), top, url: tree.finds(&["config", "--get", "remote.origin.url"]), branch: tree.finds(&["symbolic-ref", "--short", "-q", "HEAD"]), head: tree.commit("HEAD"), commit: String::new(), his };
         all.commit = tree.goes(at, &all.id, &all.top)?;
         let rest = folder.strip_prefix(&tree.at).unwrap_or(Path::new("")).to_owned();
         *folder = Path::new(&all.top).join(rest);
@@ -140,7 +147,7 @@ impl Site {
       return Ok((line, String::new()));
     }
     let tree = self.repository(info, &[]).ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?;
-    let commit = tree.goes(at, &line.session, &self.roots().short(&shared(&info.folder)))?;
+    let commit = tree.goes(at, &line.session, &self.roots().short(&home(&tree, &info.folder)))?;
     // Each question says it, since one of before can have been lost with its words.
     if let What::Ask { text, .. } = &mut line.what {
       *text = format!("{text}\n\nMy files as they stand now are the commit {commit:.12} in your repository: `git merge {commit:.12}` takes them.");
@@ -213,7 +220,7 @@ impl Site {
     let [commit, base] = ["commit", "base"].map(|key| text(value, key));
     let tree = self.repository(info, &[]).ok_or_else(|| Fault("your folder is no repository of git".to_owned()))?;
     let here = format!("refs/furb/{}", name.replace(|sign: char| !sign.is_alphanumeric() && !"-_@".contains(sign), "-"));
-    tree.far(at, &self.roots().short(&shared(&info.folder)), &["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--force"], &format!("{commit}:{here}"))?;
+    tree.far(at, &self.roots().short(&home(&tree, &info.folder)), &["fetch", "-q", "--no-tags", "--no-write-fetch-head", "--no-recurse-submodules", "--force"], &format!("{commit}:{here}"))?;
     let files = tree.finds(&["diff", "--name-only", &base, &commit]);
     let many = files.lines().count();
     let some = files.lines().take(5).collect::<Vec<_>>().join(", ");
