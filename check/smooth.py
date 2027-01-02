@@ -14,7 +14,7 @@ import motion, play
 MAC = sys.platform == "darwin"
 MOST = 8.0 if MAC else 24.0  # milliseconds of a processor for one turn or menu: a display of 120 Hz shows a picture every 8.3, and a machine at GitHub is less than half as fast as the one of a person
 FIXED = 8.0  # milliseconds of slower() on most machines at GitHub
-GROWS = 1.5, 0.5 if MAC else 4.0  # how many times as much a turn may cost in the long session, and so many milliseconds more: where time counts and no instructions, the two sessions meet other moments of the machine
+GROWS = 1.5, 0.5 if MAC else 4.0  # how many times as much a turn may cost in the long session, and so many milliseconds more
 SHORT, LONG = 40, 700  # turns of a session
 AGENTS, RUNS = 12, 60  # the crowd
 SIZE = 200, 57
@@ -100,31 +100,33 @@ def opens(w):
     for name, (key, sign) in MENUS.items(): step(name, key, sign, True); step(f"the way out of {name}", "\x7f" if key.isprintable() else "\x1b", sign, False)
   return {did: statistics.median(took) for did, took in costs.items()}
 
-def played(turns, crowd, kit=""):
-  with opened(turns, kit=kit, crowd=crowd) as (world, w):
-    turned(w, 10, UP)  # what is drawn for the first time costs more
-    rounds = [turned(w, 20, UP) for _ in range(3)]
-    return min(one[0] for one in rounds), sum((one[1] for one in rounds), []), sum(one[2] for one in rounds), sum(one[3] for one in rounds), opens(w) if crowd else {}
+def played(sizes, crowd, kit=""):
+  """What the rounds of turns cost in sessions of these sizes, side by side, since a machine at GitHub changes its speed."""
+  with contextlib.ExitStack() as both:
+    windows = [both.enter_context(opened(turns, kit=kit, crowd=crowd))[1] for turns in sizes]
+    for w in windows: turned(w, 10, UP)  # what is drawn for the first time costs more
+    rounds = zip(*[[turned(w, 20, UP) for w in windows] for _ in range(3)])
+    return [([one[0] for one in of], sum((one[1] for one in of), []), sum(one[2] for one in of), sum(one[3] for one in of), opens(w) if crowd else {}) for w, of in zip(windows, rounds)]
 
-def judged(kit="", plays=((SHORT, False), (LONG, False), (SHORT, True))):
+def judged(kit="", plays=(((SHORT, LONG), False), ((SHORT,), True))):
   broken, costs = [], []
-  with concurrent.futures.ProcessPoolExecutor(3) as pool: got = [*pool.map(played, *zip(*plays), [kit] * len(plays))]
-  for (turns, crowd), (cost, went, waste, late, menus) in zip(plays, got):
+  with concurrent.futures.ProcessPoolExecutor(2) as pool: got = [*pool.map(played, *zip(*plays), [kit] * len(plays))]
+  for turns, crowd, (rounds, went, waste, late, menus) in [(turns, crowd, of) for (sizes, crowd), made in zip(plays, got) for turns, of in zip(sizes, made)]:
+    cost = min(rounds)
     if min(cost, *menus.values(), 1) <= 0: broken.append(f"blind: a cost of nothing was not measured: {cost} {menus}")
     usual = statistics.mode(went)
     print(f"  {turns} turns{f', {AGENTS} agents and {RUNS} commands' * crowd} at {SIZE[0]}x{SIZE[1]}: {cost:.1f} ms of a processor for each turn of the wheel, {usual} rows down at each, {waste} frames too many, {late} moves after the last, on a machine that takes {slower():.2f} of the usual time")
     if menus: print("  a menu there: " + ", ".join(f"{one:.1f} ms for {name}" for name, one in menus.items()))
     broken += [f"menu: {name} takes {one:.1f} ms of a processor, and {MOST:.0f} are there" for name, one in menus.items() if one > MOST]
-    if crowd:  # its spinner and its seconds move by themselves, so the laws on what moves say nothing here
-      if cost > MOST: broken.append(f"crowd: a turn takes {cost:.1f} ms of a processor beside {AGENTS} agents and {RUNS} commands, and {MOST:.0f} are there")
-      continue
-    costs.append(cost)
+    if cost > MOST: broken.append(f"{'crowd' if crowd else 'cost'}: a turn takes {cost:.1f} ms of a processor, and {MOST:.0f} are there")
+    if crowd: continue  # its spinner and its seconds move by themselves, so the laws on what moves say nothing here
+    costs.append(rounds)
     if not usual or sum(far != usual for far in went) > len(went) // 20: broken.append(f"even: the text went {sorted(set(went))} rows at a turn, and {usual} is usual")
     if waste > len(went) // 20: broken.append(f"waste: {waste} frames for {len(went)} turns came beside another")  # the session says something by itself now and then
     if late: broken.append(f"rest: the text moves {late} times after the last turn")
   if len(costs) > 1:
-    if costs[1] > MOST: broken.append(f"cost: a turn takes {costs[1]:.1f} ms of a processor, and {MOST:.0f} are there")
-    if costs[1] > costs[0] * GROWS[0] + GROWS[1]: broken.append(f"cost: a turn takes {costs[0]:.1f} ms with {SHORT} turns and {costs[1]:.1f} with {LONG}, so it grows with the past")
+    short, long = min(zip(*costs), key=lambda pair: pair[1] - pair[0] * GROWS[0])
+    if long > short * GROWS[0] + GROWS[1]: broken.append(f"cost: a turn takes {short:.1f} ms with {SHORT} turns and {long:.1f} with {LONG}, so it grows with the past")
   return broken
 
 PLANTS = {  # each fault as the window.py of a kit
@@ -137,7 +139,7 @@ PLANTS = {  # each fault as the window.py of a kit
 }
 
 def sees(law):
-  with contextlib.redirect_stdout(io.StringIO()): broken = judged(PLANTS[law], ((SHORT, law in ("crowd", "menu")), (LONG, False))[:1 + (law == "cost")])
+  with contextlib.redirect_stdout(io.StringIO()): broken = judged(PLANTS[law], [((SHORT, LONG)[:1 + (law == "cost")], law in ("crowd", "menu"))])
   seen = [one for one in broken if one.startswith(law + ":")]
   return f"{law}: " + (f"sees what was planted: {seen[0][:120]}" if seen else "NOT SEEN, what was planted")
 
