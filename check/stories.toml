@@ -3935,7 +3935,7 @@ send /rename red sun
 see to red sun
 see /rename red sun
 gone ▕ /rename'''
-built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store too, and /kits names each one
+built-in = '''kits window | All that comes with furb is on at the first start, the offers, the import of a project and the store, and /kits names each one
 open 120x50
 see Describe a task
 send /kits
@@ -3951,9 +3951,9 @@ see Fleet
 see Skills
 see Setup
 see Logos
-see 13 on
+see 14 on
 $ ls $R/kits/*/kit.toml | wc -l
-see 12'''
+see 13'''
 offers = '''engine window | It offers what stands open in his folder, a press puts one into the input, and with no account one press plays a real piece of work. There /onboard begins with the sign-in, and his first word closes it
 $ git init -q . && git config user.email a@b.c && git config user.name Ada && echo one > door.py && git add . && git commit -qm 'A door' && echo two > door.py
 $ perl -pi -e 's|^model = .*|model = "haiku"|' $TOML
@@ -6113,10 +6113,10 @@ wait
 gone/3 a new version
 see keep this
 see wrong'''
-store = '''kits window | In /kits he finds official kits, then those of others, below his own. An official one comes by its name, one of others after his yes to what it can do, and so does a newer one, with his change kept
+store = '''kits window | In /kits he finds official kits, then others, below his own. An official one comes by name, another after his yes to what it can do, and so does a newer one, with his change kept
 $ $HUB
 $ printf '[kits.hail]\non = false\n' >> $TOML
-open
+open 100x44
 wait
 type /hail
 see is a kit, and no command. /install
