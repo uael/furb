@@ -12,7 +12,6 @@ def whole(w):
   w.born()
   w.say("Hello")
   w.step("done", "other1", None, None)
-  w.end(w.last("furb"))
   w.end(w.last("look"))
   w.settle()
   past = w.past()
