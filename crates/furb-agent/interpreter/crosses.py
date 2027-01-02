@@ -238,6 +238,10 @@ def pack():
   head, *parts = (base64.b64encode(f.getvalue()[lo:hi]).decode() for lo, hi in itertools.pairwise(ends))
   return head, {"me.history": (lines, [t for t in furb.transcript if furb.me.sent or not sets_up(t)])} | {k: (tells(k, own[k]) * (k[:3] == "me."), part) for k, part in zip(own, parts)}, MARK
 
+LEFT = {}  # by an older furb, which lends none
+
+def part(k): return base64.b64decode(LEFT.get(k) or _furb.library(f" part {k}"))  # lent for this step: a memory never shrinks
+
 def unpack(state, rows):
   share()
   lines, furb.transcript[:] = rows["me.history"]
@@ -249,9 +253,8 @@ def unpack(state, rows):
   less = {"calls": one for one in LOST}
   for k, row in [*rows.items()][1:]:
     LOST.clear()
-    if isinstance(part := row[1], str): row[1] = len(part)  # of an older furb, which lends none
-    else: part = _furb.library(f" part {k}")  # lent for this step: a memory never shrinks
-    f.__init__(base64.b64decode(part))
+    if isinstance(row[1], str): LEFT[k], row[1] = row[1], len(row[1])
+    f.__init__(part(k))
     (vars(furb.me) if k[:3] == "me." else names)[k.removeprefix("me.")] = all.load()
     if LOST: less[k] = LOST[0]
   if less: furb.tell("furb", f"Your memory is new. Lost, wherever it stood: {less}", "reply" * ("Task" in str(less)))

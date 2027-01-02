@@ -448,7 +448,7 @@ def _():
 also("A def by exec() keeps its text", '"exec": runs, ', "")
 also("One line that a command wrote loses its line break", "else one, *code", "else text, *code")
 also("So does that of an older furb", "furb.Out: lambda", "0: lambda")
-also("A part that an older furb does not lend is taken where it stands", "if isinstance(part := row[1], str)", "if isinstance(part := b'', str)")
+also("A part that an older furb does not lend is taken where it stands", "LEFT.get(k) or ", "")
 also("What an agent noted on it crosses too", "x[:]), vars(x))", "x[:]))")
 also("A start shows what the last twenty programs name", "[-20:]", "")
 also("A word of a string names nothing", '"name", 0', '"value", 0')

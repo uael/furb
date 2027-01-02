@@ -31,8 +31,7 @@ def runs(code, globals=None, locals=None, **more):  # exec(), whose defs keep th
   if isinstance(code, str): code = compile(source(at := f"exec{loop.row}.{len(linecache.cache)}", code), at, "exec")
   exec(code, globals, locals, **more)
 
-class Sure(set):
-  """The names of a program by hand: what it bound, the verbs, then those of the agent."""
+class Sure(set):  # the names of a program by hand: what it bound, the verbs, then those of the agent
   def __getitem__(self, k): return (names if k in self or k not in verbs else verbs)[k]
   def __setitem__(self, k, v):
     self.add(k)

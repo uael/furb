@@ -38,7 +38,7 @@ You own the engine, the kernel and the Python that runs them.
 - What a say() claims of a check stands behind an `assert` of it.
 - A task that names files of another owner is his within minutes, and then both build it: end such a find by `task(.., to=)`, with the cause, before you build.
 - What changes for who has the last release is played on that program itself, from `gh release download`. What an older furb brings is seen by `release/tests/over.py` alone.
-- Before a name or a word that is said goes: `git grep` it in `check` and `kits`, and `'Came::set' crates/furb-daemon/src`, which fails in silence.
+- Before a name or a word that is said goes: `git grep` its bare word in `check` and `kits`, play the `check.py` of each kit that reads it, and `'Came::set' crates/furb-daemon/src`, which fails in silence.
 
 ## What shows that you do it well
 

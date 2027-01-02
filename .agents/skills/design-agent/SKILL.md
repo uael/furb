@@ -16,7 +16,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 | An answer of an ask | It ends no work. What still runs goes on, and the talk hears its end | 86. It ends what was started (40): work that was given away dies |
 | Words of a person that wait while the agent owes an ask | The turn says `a person a say()`, and a `say()` of the reply that read them answers all of them | 88. The turn names none (45): Haiku lost a question in 9 of 14 runs |
 
-**What Python cannot do here is refused with the form that works (88).** Each `[Errno ..` names the verbs that reach files. A question to the disk, as `os.path.exists()`, `glob.glob()` or `shutil.which()`, raises the same (90): its no would be wrong.
+**What Python cannot do here is refused with the form that works (88).** A question to the disk, as `os.path.exists()`, `glob.glob()` or `shutil.which()`, raises the same (90): its no would be wrong.
 
 **Nothing happens to an agent in silence (90).** What furb or a kit adds to a turn, and each change of a name or of the past, is told under the name of who did it.
 
@@ -24,7 +24,7 @@ One loop runs all of an agent, one piece at a time, so between two awaits no oth
 
 **Each statement runs as soon as it is complete, while the model still writes** (86, against the reply once it is whole, 64): commands start early, and a fault stops the rest.
 
-The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since. Each waits for the line that begins the next statement, since an `else` can follow. The event `wrote` carries its text, and is committed with the effects of its step, so no statement runs twice after a restart.
+The parser of the interpreter alone says that a statement is complete (95): furb brings the whole lines that came since. Each waits for the line that begins the next statement, since an `else` can follow.
 
 The statements of a reply are one program, so an `await` that waits holds back those after it. A fault stops the model at once (88). Before a line that is no Python all that is whole runs, and no half of a block (92). What is left stands there as a comment, since people saw it, as behind a stop or a cut. Once a reply is whole, its turn never changes: its provider holds it in the cache.
 
@@ -32,7 +32,7 @@ The statements of a reply are one program, so an `await` that waits holds back t
 
 | Question | Decision | Weight, and the strongest other |
 |---|---|---|
-| What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields. The model reads the whole engine: its words may get better in place, and no summary or guide to its verbs replaces it | 93, by the owner: nothing comes from nowhere, and it shows how one works here. |
+| What a fresh agent begins with | Programs of its own, each run by the door of a reply, with what they gave behind them: first the rest of the engine with `set_up()`, then each program that this yields. The model reads the whole engine: its words may get better in place, and no summary or guide to its verbs replaces it | 93, by the owner: nothing comes from nowhere, and it shows how one works here |
 | A program by hand that comes before the start is over | It waits for it, whoever sent it. So nothing pauses a start: what would resume it waits for its end | 88. For `first` of `start_agent()` alone (40) |
 | A kit that has a step for each beginning | It yields programs in `FIRST`, `HERE`, `MINE` or `NOW`, by how often they change, each asked for once the one before it ran | 82. All side by side (70): none can rest on the one before |
 
