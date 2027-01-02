@@ -68,7 +68,7 @@ def card(below, s, open_, *_):
 @draws("session")
 def session(below, s):
   """The branch of a session, where it is another one than the first of its repository: the same word on each row tells nothing."""
-  name = (look("branch", "branches", sorted({one["folder"] for one in stands.values() if one["does"] != "ended"}), every=30) or {}).get(s["folder"])
+  name = (s.get("git") or {}).get("branch")  # the record that the card of its folder reads too
   return [*below(), *[(f"{name}  ", "faint")] * (name not in (None, "main", "master"))]
 
 def opened():

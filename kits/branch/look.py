@@ -1,8 +1,10 @@
 """What git says of the branch of a folder, and GitHub of its pull request."""
 import hashlib, json, os, re, subprocess, sys, time
 
-def run(folder, *words, need=True, most=None, **env):
-  got = subprocess.run(words, timeout=most, cwd=os.path.expanduser(folder), capture_output=True, text=True, errors="replace", input="", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GH_PROMPT_DISABLED": "1", **env})
+END = time.monotonic() + 7  # each look is a process of its own, which furb ends after 10 seconds with no word of why
+
+def run(folder, *words, need=True, most=99, **env):
+  got = subprocess.run(words, timeout=max(0.1, min(most, END - time.monotonic())), cwd=os.path.expanduser(folder), capture_output=True, text=True, errors="replace", input="", env={**os.environ, "GIT_OPTIONAL_LOCKS": "0", "GH_PROMPT_DISABLED": "1", **env})
   if got.returncode and need: sys.exit(got.stderr.strip() or f"{words[0]} ended with {got.returncode}")
   return got.stdout
 def git(folder, *words, **more): return run(folder, "git", "-c", "core.quotePath=off", *words, **more)
@@ -16,7 +18,7 @@ def checks(rows):
   bad = [[name, page] for (_, name), (how, page) in last.items() if how not in ("PENDING", "EXPECTED", "SUCCESS", "NEUTRAL", "SKIPPED", "STALE")]
   return {"bad": bad, "run": sum(how in ("PENDING", "EXPECTED") for how, _ in last.values()), "all": len(last)}
 
-def view(folder, *which, most=None):
+def view(folder, *which, most=99):
   got = json.loads(run(folder, "gh", "pr", "view", *which, "--json", "number,title,url,state,isDraft,mergeable,headRefOid,baseRefName,statusCheckRollup", most=most))
   got["checks"] = checks(got.pop("statusCheckRollup"))
   return got
@@ -95,21 +97,6 @@ def altered(folder):
     try: return os.stat(os.path.join(top, one[0])).st_mtime
     except OSError: return 0
   return [top, [[os.path.join(top, path), *counts] for path, *counts in sorted(made, key=when, reverse=True)[:500]]]
-
-def branches(folders):
-  """The branch of each folder, read from its files, since a git for each session would be many processes."""
-  made = {}
-  for folder in folders:
-    at = os.path.expanduser(folder)
-    while at != os.path.dirname(at) and not os.path.exists(os.path.join(at, ".git")): at = os.path.dirname(at)
-    try:
-      own = os.path.join(at, ".git")
-      if os.path.isfile(own):
-        with open(own) as file: own = os.path.join(at, file.read().partition("gitdir:")[2].strip())
-      with open(os.path.join(own, "HEAD")) as file: head = file.read().strip()
-    except OSError: continue
-    if head[:16] == "ref: refs/heads/": made[folder] = head[16:]
-  return made
 
 def back(folder, at):
   """What moved here since a time, and what is not committed, or nothing."""

@@ -1,5 +1,5 @@
 """What the kit branch holds, each with its planted fault. Two of its stories stand in check/stories.toml"""
-import json, os, pathlib, subprocess, sys, tempfile
+import json, os, pathlib, shutil, subprocess, sys, tempfile
 import kit, play
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -27,7 +27,7 @@ def apart(w):
       assert why is None and got["pull"]["title"] == name, (got, why)
 
 def late(w):
-  """While GitHub gives no answer the branch stands there in time, with the pull request of before"""
+  """While GitHub gives no answer the branch stands there in time with the pull request of before, and a git that hangs is named"""
   with tempfile.TemporaryDirectory() as at:
     gh = pathlib.Path(at, "gh")
     gh.write_text("#!/bin/sh\nexec sleep 30\n")
@@ -41,6 +41,11 @@ def late(w):
     kept.write_text(json.dumps({"branch": "main", "at": 0, "pull": {"title": "before", "url": "u"}}))
     got, why = asks()
     assert why is None and got["pull"]["title"] == "before", (got, why)
+    git = pathlib.Path(at, "git")
+    git.write_text(f'#!/bin/sh\n[ "$3" = status ] && exec sleep 30\nexec {shutil.which("git")} "$@"\n')
+    git.chmod(0o755)
+    got, why = asks()
+    assert "status" in str(why) and "timed out" in str(why), (got, why)
 
 URL = "https://github.com/o/r/pull/7"
 GH = """#!/bin/sh
@@ -177,6 +182,6 @@ see/40 night-shift""", ('name not in (None, "main", "master")', 'False'))}
 
 if __name__ == "__main__":
   only = sys.argv[1:]
-  laws = {back: ('"first branch"', '"branch"'), apart: ("folder.encode()", "b'one'"), late: [("most=5)", "most=None)"), ("got = was", "got = None")], counts: [('row[:1] == "?" for', "None for"), (' + (text[-1:] not in (b"", b"\\n"))', "")], searches: [], repaired: ('one["seen"] == head', "False"), conflicts: ('me.repairing = on == "on"', "me.repairing = True"), theirs: (r'\bgh\s+pr\s+create\b', r'\bgh\s+pr\b'), merges: ('got["checks"]["bad"] or got["checks"]["run"]: sys', "False: sys")}
+  laws = {back: ('"first branch"', '"branch"'), apart: ("folder.encode()", "b'one'"), late: [("END - time.monotonic()", "40"), ("got = was", "got = None")], counts: [('row[:1] == "?" for', "None for"), (' + (text[-1:] not in (b"", b"\\n"))', "")], searches: [], repaired: ('one["seen"] == head', "False"), conflicts: ('me.repairing = on == "on"', "me.repairing = True"), theirs: (r'\bgh\s+pr\s+create\b', r'\bgh\s+pr\b'), merges: ('got["checks"]["bad"] or got["checks"]["run"]: sys', "False: sys")}
   if held := {law: fault for law, fault in laws.items() if not only or law.__name__ in only}: kit.prove(str(HERE), held)
   if held := {name: one for name, one in WINDOW.items() if not only or name in only}: play.prove(str(HERE), held)
