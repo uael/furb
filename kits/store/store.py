@@ -179,7 +179,7 @@ def newer(at):
   lines = ["```diff\n%s\n```" % "\n".join(diff[:60]).replace("```", "` ` `")] + ["%d more lines: `git -C %s diff %s %s`" % (len(diff) - 60, at, base[:9], new[:9])] * (len(diff) > 60)
   return [dict(one, said="\n\n".join(said), diff="\n\n".join(lines))]
 
-def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "HEAD", "--not", "--remotes"))
+def changed(at): return bool(git(at, "status", "--porcelain") or git(at, "rev-list", "-1", "--all", "--not", "--remotes"))
 
 def take(name, commit):
   """Run the commit that he read, with what he changed on top, or nothing of it."""

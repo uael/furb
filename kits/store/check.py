@@ -189,7 +189,7 @@ def gone(w):
 def leaves(w):
   """A kit that he takes away goes with its settings and leaves what he changed. One of no repository keeps all"""
   (mine := installs(w, True)).write_text("1")
-  for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"): git(*words, at=mine.parent)  # on his own branch
+  for words in ("switch", "-qc", "mine"), ("commit", "-qam", "Mine"), ("switch", "-q", "-"): git(*words, at=mine.parent)  # on a branch that he left
   w.sets.clear()
   w.stands.append("/a/.furb/furb.toml")
   assert "own was not installed" in w.go("/uninstall('own')") and not w.sets, w.sets
@@ -295,7 +295,7 @@ prove(f"{here} {here.parent / 'questions'}", {
   official: [('"name") or name', '"name") and name'), ('if hand.get()[:1] == "@": return said', ""), ("(?:https://(?:[^/@]+@)?|(?:ssh://)?git@)github", ".*github"), ("free=not re", "free=True or re"), ("filter(official, clones())", "()"), ("if name == at.name: raise", "if name: raise"), ('"22837557"', '"7"'), ('"official" if official(at)', '"official" if 0'), ('said.rpartition("”: ")[2]) for', 'said) for'), ('(/install |\\bkit |uael/furb-)', ''), ('one.get("free") and _picked(', '_picked(')],
   by_name: [("if alone and not ours(whose)", "if alone and not whose"), ("there(alone[1]); ", ""), ("if closed and ours(whose)", "if None"), ('if one["official"]: one', "if 0: one"), ('.lower().replace(" ", "-"): one', ": one"), ('one["name"]: one for one in those}', "}"), ('says(toml, "name") or one["full_name"]', 'one["full_name"]'), ("url.lower()", "url"), ('one["full_name"].lower()', 'one["full_name"]'), ('f"The nearest: {\', \'.join(near)}. " * bool(near)', '""')],
   gone: [("!= whose:", '== "no":'), ("if name == at.name: raise", "raise"), ('.rstrip("/"))[-2]', ")[-2]"), ("diff if alone else", "diff if True else"), ("for one in asked: await takes(one)", "await takes(asked[0])")],
-  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('f"kits.{name}.from"', '"from"'), ('f"kits.{name}.from"', 'f"kits.{name}.{what}from"'), ('"HEAD", "--not", "--remotes"', '"@{upstream}..HEAD"')],
+  leaves: [("if not changed(at)", "if True"), ('await _store("has", kit)', "pass"), ('f"kits.{name}.from"', '"from"'), ('f"kits.{name}.from"', 'f"kits.{name}.{what}from"'), ('"--all", "--not"', '"HEAD", "--not"')],
   gives: [("if wrong: raise", "if False: raise"), (' and (at.is_symlink() or not origin(at))]', ' and origin(at)]'), ('"--description", says(toml, "about")[:350], ', "")],
   furbs: [("- at < most", "- at < 0"), ("if not number(one := out.stdout)", "if not (one := out.stdout)"), ("[*map(int, found.groups()[:3])]", "[*found.groups()[:3]]"), ('one.get("free") and hand.get()[:1] == "@"', 'one.get("free")'), ("ValueError): at, one", "KeyError): at, one"), ("if out.returncode: raise Fault(out.stderr.strip()[-600:])", ""), ("not number(ROOT)", "0"), ("os.readlink(link) if os.path.islink(link) else ", "")],
   slow: [("one.join(max(0, until - time.time()))", "one.join()"), ('one.get("touched") == now and ', ""), ("and not old", "and None"), ("if old:", "if True:")],
