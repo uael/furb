@@ -9,7 +9,7 @@
 .first .scene { --x: .6; --s: 1.06 }
 .first .plate { font-size: clamp(14px, 1.15vw, 20px) }
 
-.first h1 { max-width: 8.4em; font-size: clamp(44px, min(5.15vw, 8.6svh), 92px); line-height: 1.02 }
+.first h1 { max-width: 10.6em; font-size: clamp(38px, min(4vw, 7.2svh), 76px); line-height: 1.05 }
 
 /* A sheet of the deep color, which rises over what stands before it */
 .deep { position: relative; z-index: 3; color: var(--pale); background: var(--deep); border-radius: 36px; padding: 0 calc(50vw - var(--wide) / 2) 110px; --soft: var(--deep-soft); --line: var(--deep-line); --dim: var(--deep-dim); --run: var(--deep-run); --call: var(--deep-call); --warm: var(--deep-warm); --ink: var(--pale) }
@@ -20,6 +20,8 @@
 .tape { display: flex; gap: clamp(20px, 2.4vw, 40px); align-items: center; min-height: 132px; border-bottom: 1px solid var(--line); margin-bottom: 88px }
 .tape b { font-size: clamp(56px, 6.4vw, 104px); line-height: 1; font-weight: 500; letter-spacing: -.045em; color: var(--own) }
 .tape p { font-size: clamp(18px, 1.6vw, 24px); line-height: 1.35; max-width: 25em; text-wrap: balance }
+
+/* Agents at work at once: one window, as large as a screen shows whole */
 
 /* Two runs of one function, side by side: each whole on a screen, with its words */
 .twice { display: grid; grid-template-columns: repeat(2, minmax(0, max(420px, (100svh - 200px) * .882))); justify-content: space-between; gap: 32px clamp(24px, 3vw, 56px) }
@@ -160,7 +162,7 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
   .part { padding-top: 110px } .part.try { padding: 50px 20px 0 } footer { padding: 110px 20px 48px } .cost { margin-top: 110px; padding-top: 70px }
   .wish { flex-direction: column; gap: 10px } .wish > b { display: flex; gap: 12px; align-items: baseline; text-align: left }
   .scrolls { overflow-x: visible }
-  .row { grid-template-columns: 1fr auto auto; height: auto; gap: 2px 14px; padding: 7px 0; font-size: 17px } .track { grid-column: 1 / 4; grid-row: 2 } .row strong { font-size: 20px } .boxes { height: 34px; gap: 2px } .boxes i { border-radius: 3px } .told { text-align: left; height: 52px } .told > span { margin: 0 }
+  .row { grid-template-columns: 1fr auto auto; height: auto; gap: 2px 14px; padding: 7px 0; font-size: 17px } .track { grid-column: 1 / 4; grid-row: 2 } .row strong { font-size: 20px } .boxes { height: 34px; gap: 1px } .boxes i { border-radius: 2px } .told { text-align: left; height: 52px } .told > span { margin: 0 }
   .notes { columns: 1; margin-top: 44px }
   .game { padding: 130px 8px 70px } .wanted, .game figcaption { padding: 0 12px } .wanted { margin-bottom: 32px } .game .ask { font-size: 38px } .wanted p { font-size: 18px }
   pre.w.mid { display: none } pre.w.narrow { display: block }
@@ -235,3 +237,38 @@ footer { width: auto; padding: 150px calc(50vw - var(--wide) / 2) 56px; color: v
 .w .x645 { color: #a9a1be }
 @media (max-width: 360px) { .tape, .twice figcaption { flex-wrap: wrap; row-gap: 8px } }
 .mind { text-wrap: balance }
+
+/* A recorded window, drawn as text by film.js, with a button for each of its steps */
+@font-face { font-family: Dots; src: url(fonts/dots.woff2) format("woff2"); unicode-range: U+2387, U+2800-28FF }
+.head.asks { display: block } .asks h2 { font-size: clamp(34px, 4.3vw, 62px); max-width: 21em } .asks h2 span { color: var(--own) } .asks p { max-width: 40em; margin-top: 22px }
+.film { width: min(100%, 1180px); margin: 44px auto 0 }
+.film .window { padding: 14px; box-shadow: 0 0 0 1px var(--line); overflow: hidden }
+pre.w.reeled { --cell: calc(100cqw / var(--columns)); font-family: Mono, Dots, monospace; white-space: pre; padding: 4px 0; overflow: hidden }
+.reeled > div { height: round(1.32em, 1px); line-height: round(1.32em, 1px) }
+.reeled i { font-style: normal; display: inline-block; vertical-align: top; height: 100% }
+.reel { display: flex; gap: 10px; margin-top: 18px; align-items: start }
+.step { flex: 1; min-width: 0; text-align: left; padding: 15px 4px 10px 0; font-size: 18px; line-height: 1.3; color: var(--dim); background: linear-gradient(var(--own), var(--own)) 0 0 / calc(var(--p, 0) * 100%) 3px no-repeat, linear-gradient(var(--line), var(--line)) 0 0 / 100% 3px no-repeat }
+.step:hover, .step[aria-current] { color: var(--ink) }
+.halt { flex: none; width: 44px; height: 44px; border-radius: 50%; background: var(--soft); display: grid; place-items: center }
+.halt::before { content: ""; width: 12px; height: 14px; border: solid var(--ink); border-width: 0 4px }
+.halt[aria-pressed=true]::before { width: 0; height: 0; border-color: transparent; border-width: 8px 0 8px 13px; border-left-color: var(--ink); margin-left: 3px }
+.film figcaption { margin-top: 16px; color: var(--dim) } .film figcaption a { color: var(--ink) }
+@media (max-width: 700px) { /* each step shows the columns in which it happens, at a size that one can read */
+  .film { margin-top: 28px } .film .window { padding: 10px }
+  pre.w.reeled { --cell: calc(100cqw / var(--of)); height: 400px }
+  @media (scripting: none) { pre.w.reeled { height: auto } }
+  .reeled > div { transform: translateX(calc(var(--from) * var(--cell) * -1)); width: max-content }
+  .reel { position: relative; min-height: 70px; align-items: start } .step { min-width: 0; height: 30px; font-size: 17px } .step span { display: none }
+  .step[aria-current] { flex: 2.5 } .step[aria-current] span { display: block; position: absolute; left: 0; top: 16px; width: calc(100% - 64px) }
+}
+.said { display: grid; grid-template-columns: 1.5fr 1fr; gap: 0 48px; margin: 40px 0 0 }
+.said dt { font-weight: 500; color: var(--dim); margin-bottom: 8px } .said dd { margin: 0; font-size: clamp(19px, 1.7vw, 24px); line-height: 1.45 }
+@media (max-width: 700px) { .said { grid-template-columns: 1fr; gap: 26px } }
+
+/* What no film shows, each with the command that brings it */
+.more .head { margin-bottom: 40px } .more .head a { color: var(--ink) }
+.more dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 5vw, 80px); margin: 0; border-bottom: 1px solid var(--line) }
+.more dl div { display: grid; grid-template-columns: 12.5em 1fr; gap: 20px; align-items: baseline; border-top: 1px solid var(--line); padding: 20px 0 }
+.more dt { font: 500 17px/1.4 var(--mono); white-space: nowrap } .more dd { margin: 0; font-size: 18px; line-height: 1.4; color: var(--dim) }
+@media (max-width: 1100px) { .more dl { grid-template-columns: 1fr } }
+@media (max-width: 700px) { .more dl div { grid-template-columns: 1fr; gap: 4px; padding: 16px 0 } }

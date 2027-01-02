@@ -16,10 +16,11 @@ function play(box, { end, rest, draw }) {
   if (!still) { new IntersectionObserver(now => { seen = now.at(-1).isIntersecting; begin() }, { rootMargin: "-25% 0px -25% 0px" }).observe(box); document.addEventListener("visibilitychange", begin) }
 }
 
-// Both runs begin together, once they are loaded and seen. Until then, and with no script, each picture shows its end
-if (!still) {
-  const films = all("[data-film]"), loaded = Promise.all(films.map(async it => URL.createObjectURL(await (await fetch(it.dataset.film)).blob())))
-  new IntersectionObserver(async (now, eye) => { if (now.at(-1).isIntersecting) { eye.disconnect(); (await loaded).forEach((film, n) => films[n].src = film) } }, { rootMargin: "0px 0px -35% 0px" }).observe(films[0])
+// The films of a part begin together, once they are loaded and seen. Until then, and with no script, each picture shows its end
+if (!still) for (const part of all("section:has([data-film])")) {
+  const films = all("[data-film]", part), slim = matchMedia("(max-width: 700px)").matches
+  const loaded = Promise.all(films.map(async it => URL.createObjectURL(await (await fetch(slim && it.dataset.narrow || it.dataset.film)).blob())))
+  new IntersectionObserver(async (now, eye) => { if (now.at(-1).isIntersecting) { eye.disconnect(); (await loaded).forEach((film, n) => { one("source", films[n].parentNode)?.remove(); films[n].src = film }) } }, { rootMargin: "0px 0px -35% 0px" }).observe(films[0])
 }
 
 // The skill by tests, step by step
@@ -32,7 +33,7 @@ if (!still) {
   } })
 }
 
-// Ten tasks for each agent: who pays less is done sooner. One task under the pointer shows what each agent paid for it
+// The tasks of each agent: who pays less is done sooner. One task under the pointer shows what each agent paid for it
 {
   const box = one(".chart"), rows = all(".row", box).map(row => ({ sum: one("strong", row), boxes: all("i", row), costs: all("i", row).map(it => +it.dataset.cost) })), told = one(".told", box), plain = told.innerHTML, pace = 3.4
   const end = Math.max(...rows.map(row => row.costs.reduce((a, b) => a + b))) / pace
