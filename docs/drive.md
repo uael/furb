@@ -1,8 +1,26 @@
 # Scripts and CI
 
-You can also use furb from a shell script or a CI job, with the `furb` command. It works with the same sessions as the window, which means that you can start one from a script and open it in the window later.
+`furb ask` sends a question to an agent, waits until it's done, and prints the answer. So you can use it in a script like any other command, for example to have your changes reviewed before you commit them:
 
-If the machine doesn't have furb yet, install it and sign in:
+```sh
+id=$(furb begin review | cut -d ' ' -f 2)
+trap 'furb end "$id"' EXIT
+git diff | furb ask "$id" "Find the worst problem in this change." -
+```
+
+The first line begins a session, because every question needs one to go to. `furb begin` prints the name of the session and its id:
+
+```
+review 8c3163964c66e152
+```
+
+Use the id in a script and not the name. If you already have a session called `review`, the new one is called `review2`, and a question to `review` would go to the old one without any error. The second line ends the session when the script is done, even if something fails on the way, and its history stays. And the `-` at the very end makes `furb ask` read what you pipe into it.
+
+The agent works in the folder in which you begin the session, unless you name another one with `--in path/to/project`. These are the same sessions as in the window, so you can begin one in a script and open it there later.
+
+## On a machine without furb
+
+Install it and sign in. `furb login codex` is for a ChatGPT plan, and the [other accounts](start.md#connect-a-model) work the same way, for example `furb login openrouter`:
 
 ```sh
 curl -fsSL https://uael.github.io/furb/install.sh | sh
@@ -10,49 +28,33 @@ export PATH="$HOME/.local/bin:$PATH"  # new terminals have this already
 furb login codex
 ```
 
-`furb login codex` is for a ChatGPT plan. The [other services](start.md#connect-a-model) work the same way, for example `furb login openrouter`, but in CI you use an API key instead, as shown under [GitHub Actions](#github-actions).
+In CI you can't sign in like that, so you use an API key there, as shown under [GitHub Actions](#github-actions).
 
-## Start a session
+## Waiting for an answer
 
-Each question goes to a session, so start one first and give it a name. It works in the folder you're in, unless you name another one with `--in path/to/project`:
+To try the examples below by hand, one session is enough. They use its name, which is easier to type than an id, so begin it first:
 
 ```sh
 furb begin review
 ```
 
-This prints the name and an id:
-
-```
-review 8c3163964c66e152
-```
-
-In a script you should keep the id, because the name can be taken: if there's already a session called `review`, the next one is called `review2`, and `furb ask review` would still go to the first.
-
-```sh
-id=$(furb begin review | cut -d ' ' -f 2)
-git diff | furb ask "$id" "Find the worst problem in this change." -
-furb end "$id"
-```
-
-`furb end` ends the session but keeps its history. The examples below use the name because that's easier to read and to type.
-
-## Ask it something
+`furb ask` has no time limit of its own, and some questions take an agent many minutes:
 
 ```sh
 furb ask review "Which tests take over a second?"
 ```
 
-This waits until the agent is done, however long that takes, and then prints the answer. If your script can't wait forever, put `timeout 600` in front (on a Mac it comes with `brew install coreutils`). The agent doesn't notice when your script gives up, so it goes on with the question, which also costs money, until you run `furb end review`.
+You can put `timeout 600` in front if your script can't wait that long (on a Mac it comes with `brew install coreutils`). The agent won't notice that your script has given up, though. It goes on with the question, which also costs money, until you run `furb end review`.
 
-To send a file or the output of another command along, add `-` and pipe it in:
+If you don't need an answer at all, use `furb say`, which returns right away. An agent that's in the middle of something gets the message with its next step:
 
 ```sh
-git diff | furb ask review "Find the worst problem in this change." -
+furb say review "Look at the failing build when you're done"
 ```
 
-### Get the answer as JSON
+## Getting JSON back
 
-If your script has to work with the answer, use `--type` to say what you want back:
+When the script has to work with the answer, say with `--type` what you need:
 
 ```sh
 furb ask review "Which tests take over a second?" --type "list[str]"
@@ -62,7 +64,7 @@ furb ask review "Which tests take over a second?" --type "list[str]"
 ["test_total","test_tax"]
 ```
 
-The type is written as in Python, so you can also get objects with the fields you need:
+The type is written as in Python. Names in quotes are the fields that you want, each with its own type behind it:
 
 ```sh
 git diff | furb ask review "List every problem in this change." \
@@ -73,70 +75,25 @@ git diff | furb ask review "List every problem in this change." \
 [{"file":"shop.py","line":1,"problem":"The price went from 5 to 50."}]
 ```
 
-### Send a message without waiting
+furb doesn't accept an answer of any other type. If the agent gives one, it's told what's wrong with it and has to answer again.
 
-```sh
-furb say review "Look at the failing build when you're done"
-```
+## When something goes wrong
 
-This returns right away. The agent gets the message even if it's in the middle of something.
-
-### Run Python in the session
-
-The agent works in a Python session, with functions such as `bash` and `read` to reach your files, and you can run code in there yourself. This example doesn't ask the model, so it costs nothing, while code that calls `ask` does:
-
-```sh
-furb run review 'print(await bash("git status --short"))'
-```
-
-### Use another model
-
-Pass `--model` when you start the session. After `furb login openrouter` this one uses Claude Sonnet:
-
-```sh
-furb begin second --model openrouter/anthropic/claude-sonnet-5.6
-```
-
-To look up the name of a model, run this in any session. It lists the matching models of the accounts that you're signed in to:
-
-```sh
-furb run review "print(await models('sonnet'))"
-```
-
-### Errors
-
-If something went wrong, or if the agent says that it can't do what you asked, the exit code is 1 and the reason is printed to stderr:
+If the question can't be answered, or if the agent says that it can't do what you asked, the exit code is 1 and the reason is on stderr:
 
 ```
 $ furb ask nobody "Are you there?"
 furb: no session is named "nobody"
 ```
 
-### List sessions and read their history
-
-```sh
-furb sessions --json
-furb log review --json
-```
-
-`furb log` prints the last 200 events. Add `--last 5000` if you need more.
-
-### On another machine
-
-If furb is installed on a server you can reach over SSH, put `--at` and the name of the server in front. [Your other computers](computers.md) has more on this:
-
-```sh
-furb --at my-server begin review --in my-project
-```
-
-`furb --help` lists all the commands.
+An answer that you don't like is still an answer, so a review that finds ten problems ends with 0. To fail on what the agent found, ask for a `bool` and test it, as in the second example below.
 
 ## GitHub Actions
 
 > [!WARNING]
-> furb runs commands without asking, with everything the job may do. Don't run it on pull requests from forks: they can contain instructions for the model, and your key is right there in the environment.
+> furb runs commands without asking, and in a job it can do everything that the job can. Don't let it run on pull requests from forks. They can contain instructions for the model, and your key is right there in the environment.
 
-This one reviews the pull requests from your own repository, and the answer is in the log of the job. Save it in the folder `.github/workflows`, for instance as review.yml. Your key goes into a repository secret with the name `OPENROUTER_API_KEY`. You can add that in the settings of the repository, under "Secrets and variables", then "Actions".
+This workflow reviews the pull requests from your own repository and prints the answer into the log of the job. Save it in `.github/workflows`, for instance as review.yml, and add your key in the settings of the repository, under "Secrets and variables", then "Actions", with the name `OPENROUTER_API_KEY`. A new runner has no other sessions, so here the name is safe:
 
 ```yaml
 on: pull_request
@@ -164,7 +121,7 @@ jobs:
             furb ask review "Find the worst problem in this change." -
 ```
 
-To have the job fail when the model finds something serious, ask for a `bool` and test it:
+If the job should fail when the change isn't safe, replace the lines from `git diff` on with these:
 
 ```sh
 ok=$(git diff "origin/$GITHUB_BASE_REF" |
@@ -172,13 +129,48 @@ ok=$(git diff "origin/$GITHUB_BASE_REF" |
 test "$ok" = true
 ```
 
-Other CI systems work too, because furb takes the key from the usual variable (`OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, ...). Keep the `timeout-minutes` or something like it, since furb itself never gives up on an answer.
+Keep the `timeout-minutes`. furb doesn't give up on an answer by itself, but when GitHub ends the job, the agent ends with it.
 
-To pin a version, put it into the address: `https://github.com/uael/furb/releases/download/v0.5.2490/install.sh`.
+Other CI systems work in the same way, since furb takes the key from the usual variables, such as `OPENAI_API_KEY` or `ANTHROPIC_API_KEY`. If you want every job to use the same version of furb, put that version into the address of the installer: `https://github.com/uael/furb/releases/download/v0.5.2490/install.sh`.
+
+## Other things you can do from a shell
+
+**Choose the model** when you begin the session. After `furb login openrouter`, this one uses Claude Sonnet:
+
+```sh
+furb begin second --model openrouter/anthropic/claude-sonnet-5.6
+```
+
+If you don't know what a model is called, ask any session. This is a line of Python that runs in the session, and it lists the models of the accounts that you're signed in to:
+
+```sh
+furb run review "print(await models('sonnet'))"
+```
+
+**Run other Python** in the same way. Your program has the functions that the agent uses, such as `bash` and `read`, and as long as it doesn't ask a model, it costs nothing:
+
+```sh
+furb run review 'print(await bash("git status --short"))'
+```
+
+**Look at what happened.** `furb log` prints the last 200 events of a session, or more with `--last 5000`:
+
+```sh
+furb sessions --json
+furb log review --json
+```
+
+**Use another computer.** With `--at` and the name of a server that you reach over SSH, each of these commands runs over there. [Your other computers](computers.md#from-a-shell) has more on that:
+
+```sh
+furb --at my-server begin review --in my-project
+```
+
+`furb --help` lists all commands.
 
 ## Python, TypeScript, Rust
 
-Copy `furb.py`, `furb.ts` or `furb.rs` from [furb-clients](https://github.com/uael/furb-clients) into your project. They start the `furb` on your machine.
+In these languages you don't have to call the command yourself. Copy `furb.py`, `furb.ts` or `furb.rs` from [furb-clients](https://github.com/uael/furb-clients) into your project, and it talks to the furb on your machine:
 
 ```python
 from furb import Session
@@ -188,17 +180,17 @@ for test in session.ask("Which tests take over a second?", "list[str]"):
     print(test)
 ```
 
-furb is AGPL, but [there's an exception](../KITS-EXCEPTION) for these files, so your program can have any license.
+furb itself is AGPL, but [an exception](../KITS-EXCEPTION) covers these files, so your program can have any license.
 
-For other languages there's `furb link`, which speaks JSON lines on stdin and stdout:
+For any other language there's `furb link`, which reads and writes JSON, one object per line:
 
 ```
 {"key": "1", "do": "say", "in": "review", "text": "Run the tests"}
 {"kept":{"key":"1","row":36}}
 ```
 
-It's all in [the protocol](../crates/furb-protocol/src/lib.rs), but `furb.py` is easier to read.
+[The protocol](../crates/furb-protocol/src/lib.rs) describes all of it, but `furb.py` is the easier way to see how it works.
 
-## Claude Code, Codex and others
+## From another agent
 
-They can call `furb ask` from their shell. Its answer can take many minutes, so tell them to allow for that. The session doesn't see their conversation, so the question has to name the files.
+Claude Code, Codex and other agents can call `furb ask` from their shell. Tell them two things: the answer can take many minutes, and furb doesn't see their conversation, so the question has to name the files it's about.

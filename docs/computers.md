@@ -1,46 +1,36 @@
 # Your phone and your other computers
 
-furb can show the sessions of all your computers in one list, and you can open that list on your phone. A laptop can also use the local models of the PC at home, and an agent can build or test over there.
+An agent works on your laptop, you've left the house, and now it has a question. You can answer it from your phone. You can also start work on the PC at home while you sit at the laptop, have your tests run over there, or use the local models on it.
 
-All of this goes through [Tailscale](https://tailscale.com/download), a private network between your own devices. Install it on each of them and sign in with the same account. You don't need SSH.
+All of this goes through [Tailscale](https://tailscale.com/download), which connects your own devices with each other wherever they are, so your phone also reaches them over mobile data. Install it on each device and sign in to the same account. You don't need SSH, and no device outside of that account gets in.
 
-## On your phone
+## Open your sessions on your phone
 
-Type `/fleet` in furb, which turns it on and tells you if Tailscale still needs something. Then pick "Add a phone" and point the camera of your phone at the code. Your sessions open in the browser, where you can read along, write to an agent, or answer a question that it asked. With [Dictation](https://github.com/uael/furb-dictation) you can speak there too.
+On your computer, type `/fleet` in furb. This lets your other devices reach the sessions on it, and if Tailscale still needs something for that, furb tells you what. Then pick `Add a phone` and point the camera of your phone at the code on the screen.
 
-To talk with an agent out loud, with the phone in your pocket, use [Voice](https://github.com/uael/furb-voice).
+Your sessions open in the browser of the phone, so there's no app to install. You can read what an agent is doing, write to it, and answer its questions. Press the 🔔 on that page once and allow notifications, and the phone tells you when an agent has a question, even while it's locked. On an iPhone that only works after you've added the page to your home screen. If you don't like typing on a phone, [Dictation](https://github.com/uael/furb-dictation) writes down what you say, and with [Voice](https://github.com/uael/furb-voice) you can talk with an agent while the phone is in your pocket.
 
-## On a second computer
+## Use a second computer
 
-Say you sit at your laptop and have a PC at home. Install furb on the PC too and type `/fleet` on both. They find each other, and from then on the sessions of both are in one list.
+To add a PC at home, install furb on it, type `/fleet` there, and do the same on your laptop if you haven't yet. The two find each other over Tailscale, and from then on each of them shows the sessions of both.
 
-To start a session on the PC from your laptop, pick the PC next to the folder before you write your first message, or type `/new @PC`, with the name that the PC has in `/fleet`. It can use the Claude or ChatGPT account that you signed in to on the laptop, so you don't have to sign in on the PC. Its requests then go through the laptop, which has to stay on.
+Most of the time you'll only want to borrow the PC for something heavy. So stay in your session on the laptop and write `Run the tests on PC`, with the name that the PC has in `/fleet`. furb sends your files over as they are at that moment, including what you haven't committed, and tells you what came out.
 
-You can also stay in a session on the laptop and ask the agent to use the PC, such as `Run the tests on PC`. It sends the files as they are now, including what you haven't committed. If an agent over there changes them, its changes come back as a commit.
+If a whole session should run over there, pick the PC next to the folder before you write your first message, or type `/new @PC`. You don't have to sign in on the PC for that, because the session can use the Claude or ChatGPT account of your laptop. Its requests then go through the laptop, though, which therefore has to stay on. If you want to close the laptop, sign in on the PC with `/login` and use that account.
 
-A model that runs on the PC in Ollama, LM Studio or llama.cpp is in the laptop's list of models, which `F2` opens, as `PC/qwen3:8b`.
+An agent on your laptop can also have another agent work on the PC. What that one changes comes back to your repository as a commit, and nothing is merged until the agent on your laptop takes it over, so it can't overwrite what you've edited in the meantime.
 
-## What is shared
+And when a model runs on the PC in Ollama, LM Studio or llama.cpp, you can use it from the laptop. Press F2, and it's in the list under a name like `PC/qwen3:8b`.
 
-Your settings are the same on all of them, and kits that you made yourself come along with their files. If you change one setting on two computers, the newer change counts.
+## What they share, and what stays
 
-Accounts, keys, MCP servers, memory and the folders where agents may write stay on each computer. If a setting should differ on one, name it there in `/config` under "Settings for this computer alone".
+You only have to set furb up once, because your settings and the kits that you made are the same on all your computers. If you change the same setting on two of them, the later change counts. Accounts and keys aren't copied, though, and neither are MCP servers, the memory, and the folders where agents may write, since those belong to one machine.
 
-If your other computers shouldn't use the local models of this one, turn off "Lend local models" in its `/config`. If they shouldn't start sessions on it, turn off "Sessions from your other machines".
+If one computer needs a setting of its own, open `/config` on it and name that setting under "Settings for this computer alone". There you can also decide what your other computers may do with this one. Turn off "Lend local models" if they shouldn't use its models, and "Sessions from your other machines" if they shouldn't start work on it.
 
-## From a shell
+## Keep a Windows PC reachable
 
-If furb is installed on a server you can reach over SSH, put `--at` and the name of the server in front of any command. A computer from `/fleet` works the same way, and without SSH:
-
-```sh
-furb --at my-server begin review --in my-project
-```
-
-`furb --at NAME update` updates furb over there.
-
-## Windows, after a restart
-
-furb runs in WSL there, and Windows starts WSL only when somebody opens it. To have furb back after every restart, before anyone signs in, type `/fleet` in furb and run this once in PowerShell as administrator:
+On Windows furb runs in WSL, and Windows doesn't start WSL until somebody opens it. So when the PC restarts at night to install its updates, you can't reach it in the morning. To change that, type `/fleet` in furb on the PC, and then run this once in PowerShell as administrator. It starts WSL together with Windows, before anyone signs in:
 
 ```powershell
 $start = New-ScheduledTaskTrigger -AtStartup
@@ -53,4 +43,14 @@ Register-ScheduledTask furb -Trigger $start -Principal $you `
 Start-ScheduledTask furb
 ```
 
-This also keeps WSL running when you close its last window. To undo it, run `Stop-ScheduledTask furb` and then `Unregister-ScheduledTask furb`.
+WSL then also keeps running when you close its last window. To take it back, run `Stop-ScheduledTask furb` and then `Unregister-ScheduledTask furb`.
+
+## From a shell
+
+You can send any `furb` command to another computer by putting `--at` and the name of that computer in front. That works with the names in `/fleet`. It also works with a server that isn't in there, as long as you reach it over SSH and furb is installed on it:
+
+```sh
+furb --at my-server begin review --in my-project
+```
+
+To update furb over there, run `furb --at my-server update`.

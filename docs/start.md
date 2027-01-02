@@ -1,22 +1,70 @@
 # Getting started
 
-This page assumes that furb is [installed](../README.md#install). You don't need an account for the first part, and you can wait with a project of your own until you get to [your own bug](#now-a-bug-of-your-own). If you'd rather do all of it in a container, [begin there](#run-it-in-a-container).
+You have furb [installed](../README.md#install) and a project with something in it that needs fixing, which is all you need for this page. If you don't want to let a new tool loose on your own machine yet, you can do the same [in a container](#run-it-in-a-container). And if you only want to see what it's like, [watch the demo](#watch-the-demo) first.
 
-## Watch it fix a bug
+## Open your project
 
-Start furb in any folder:
+> [!WARNING]
+> Commit before you start. furb doesn't ask before it edits a file or runs a command, and on Linux it can change everything that you can. On a Mac it can only write to the project, the temporary folders and a few caches, but it can read your other files and use the network.
 
 ```sh
+cd my-project
 furb
 ```
 
-Then type:
+The message box at the bottom is where you type, both what you want done and the commands that start with a `/`. Above it furb suggests a few things to begin with, but before it can do any of them it needs a model.
 
-```
-/demo
-```
+## Connect a model
 
-It opens a small project with a bug in it and asks furb to fix that bug while you watch. You don't need an account because what the model says was recorded beforehand, but the commands, the files and the tests are real. This is how it ends:
+Type the command for whatever you have already:
+
+| You have | Type |
+|---|---|
+| a ChatGPT plan | `/login codex` |
+| a Claude subscription | `/login claude`, but read [what that could mean for your account](../README.md#claude) first |
+| OpenRouter | `/login openrouter` |
+| an API key | `/login anthropic`, `/login groq` and so on |
+| Ollama, LM Studio, llama.cpp | nothing, as long as it's running |
+
+If you've signed in to Codex on this machine before, or if `OPENROUTER_API_KEY` is set, furb has found that by itself and you can skip this step. To see what it found, type `/login` without a name. That's also where you look if your provider isn't in the table: pick `another` in the list and type its name. Most API keys haven't been tested as much as ChatGPT and OpenRouter, so please [open an issue](https://github.com/uael/furb/issues) if yours doesn't work.
+
+The line under the message box shows which model you're about to ask, and F2 lets you choose another one. If your account gives you a choice, start with Claude Sonnet, which solved 41 of 52 tries in the [benchmark](../README.md#benchmark), for about $0.46 each at list prices. Local models are in the same list, even those on [your other computers](computers.md), and if you have Ollama but no model yet, `ollama pull qwen3:8b` gets you one to try.
+
+## Fix your first bug
+
+Describe the bug as you'd describe it to a colleague, and press enter:
+
+> @tests/test_cart.py fails since I added the discount. Find out why and fix it.
+
+With `@` you add a file to your message, and with Ctrl+V a screenshot. You don't need to add your `AGENTS.md` or `CLAUDE.md`, because furb reads those by itself.
+
+To fix it, the model writes small Python programs that run your tests, search your files and change them. You see a row for each of these programs, with the lines that it changed below. Click a row if you want to know which commands it ran and what they printed. If you notice that it's on the wrong track, write to it. It gets your message right away, and you don't have to stop it for that.
+
+If you do want to stop it, press Esc twice, and everything that's running ends. For a single command, click the `■ stop` next to it twice. Stopping doesn't undo anything, so files that were changed by then stay changed until you take them back with git or with `/rewind`, which returns both your files and the conversation to an earlier message.
+
+You can also have furb ask you before commands such as `git push` or `sudo`, by typing `/install guard`. It still won't ask about ordinary edits in your project.
+
+## Leave and come back
+
+You don't have to sit and wait. Press Ctrl+C twice to close the window, and if something's still running, furb asks whether it should go on, pause or end. It can go on without the window and even without the terminal, as long as the computer is awake. When you type `furb` in the same folder later, you're back in the same session. `/sessions` has all the others, and with `/fleet` you can [open them on your phone](computers.md).
+
+## Change what you don't like
+
+By now there's probably something that you'd want to be different, so ask for it:
+
+> Put the state of CI in the top row of my window.
+
+It takes a few minutes until furb has built that and tried it out. What you get is called a kit, which is a folder with some Python in `~/.furb/home/kits`. Before you ask for something bigger, look at [the kits that already exist](kits.md).
+
+For a job that you do again and again, like updating your dependencies, you don't need a kit. Have furb [write a function](functions.md) for it, so that it goes the same way each time.
+
+## If something's wrong
+
+Type `/doctor`, which looks for what's wrong and fixes what it can. If furb doesn't even start, `furb repair` does that from your shell. When neither helps, run `furb update`, since a newer furb may have fixed it already. And if you only can't remember a key or a command, `/help` lists all of them.
+
+## Watch the demo
+
+The demo brings a small project of its own, so you can start furb in any folder and type `/demo`. You don't need an account either, because the model's answers were recorded beforehand. Everything else is real, the commands as well as the files and the tests, and it ends like this:
 
 ```
 The test expects 45 and gets 49.9: the 10 percent was taken off as 10
@@ -32,78 +80,20 @@ Fixed: the discount is now a percentage of the price, and the test
 passes. Click a step above to see what it did.
 ```
 
-The row with the `▸` was a Python program, which furb ran while it was still writing it and then folded into this one row. If you click the row, you see every command in it with its output. Under the row are the lines that changed, followed by the answer.
+If you click the row with the `▸`, you see the program behind it, with every command and its output.
 
-The demo is a session of its own, which is what furb calls a conversation. To get back to yours, open `/sessions` and pick `main` below the name of your folder.
-
-## Connect a model
-
-For your own code furb needs a model. Type the command for the account you have:
-
-| You have | Type |
-|---|---|
-| a ChatGPT plan | `/login codex` |
-| OpenRouter | `/login openrouter` |
-| an API key | `/login anthropic`, `/login groq` and so on. If yours isn't in the list that `/login` shows, pick `another` there and type its name. So far these are less tested than the two above, so please [say so](https://github.com/uael/furb/issues) if one fails |
-| Ollama, LM Studio, llama.cpp | nothing. While it runs, its models are in the list that F2 opens. If it has none yet, get one, for instance with `ollama pull qwen3:8b`. Those on [your other computers](computers.md) are in the same list |
-| a Claude subscription | `/login claude`, but Anthropic hasn't approved furb and could restrict your account, so [read this first](../README.md#claude) |
-
-If you're already signed in to Codex, or have `OPENROUTER_API_KEY` set, you can skip this, because furb will use that. Type `/login` to see what it found. If you'd rather go through the whole setup step by step, type `/onboard`.
-
-Press F2 to pick another model. Claude Sonnet is a good one to start with: in the [benchmark](../README.md#benchmark) it solved 41 of 52 tries, for about $0.46 each at list prices.
-
-## Now a bug of your own
-
-Go to a project that has one, and start furb there:
-
-```sh
-cd my-project
-furb
-```
-
-> [!WARNING]
-> furb doesn't ask before it runs something, so commit first. On Linux it can change every file that you can. On a Mac it can only write to your project and a few caches, but it can read everything and use the network. With `/install guard` it asks before things like `git push` or `sudo`, and with `/rewind` you can take files and conversation back to an earlier message.
-
-Describe the bug as you'd describe it to a colleague, and press enter:
-
-> @tests/test_cart.py fails since I added the discount. Find out why and fix it.
-
-Use `@` to add a file and Ctrl+V to paste an image. If you have an `AGENTS.md` or a `CLAUDE.md`, furb reads it by itself.
-
-You can write to it while it's working. It gets your message as soon as you press enter, and the commands that are running go on meanwhile.
-
-To stop everything, press Esc twice. To stop a single command, click `■ stop` next to it twice. Files that were already changed stay changed, but you can get them back with git or with `/rewind`.
-
-## Leave and come back
-
-Ctrl+C twice closes the window. If something's still running, furb asks whether it should go on, pause or end. As long as the computer is awake, it can go on without the window and the terminal. When you type `furb` in the same folder you're back in the session, and `/sessions` has all the others.
-
-To open your sessions on your phone or on another computer, type `/fleet`. [This page](computers.md) says what you need for it.
-
-## Change furb itself
-
-When something is missing, ask for it:
-
-> Put the state of CI in the top row of my window.
-
-After a few minutes you get a kit, which is what furb calls an extension: a folder with some Python in `~/.furb/home/kits`. The ones that other people made are in `/kits`. [More about kits](kits.md)
-
-If there's something you do every week, you can [turn it into a function](functions.md). You'll meet three words there: a function does a job, a skill tells the agent when to use it, and a kit changes furb itself. When furb keeps calling a function that it wrote for its own work, it can save it for your next sessions, which you can undo with a click.
-
-## If something's wrong
-
-Type `/doctor`, or if furb doesn't even start, run `furb repair` in your shell. It says what's wrong and fixes what it can. To get the newest furb and its kits, run `furb update` there. Every key and command is in `/help`.
+The demo runs in a session of its own. To get back to where you were, open `/sessions` and pick `main` below the name of your folder.
 
 ## Run it in a container
 
-In a container furb only sees the folder you start it in, but since it can still change everything in there, take a fresh clone:
+In a container furb sees a single folder of your disk. It can still change everything in there, so give it a fresh clone:
 
 ```sh
 docker run -it --name furb-try -u "$(id -u)" -e HOME=/tmp \
   -v "$PWD":/work -w /work buildpack-deps:scm bash -l
 ```
 
-And then in there:
+That puts you in a shell inside the container, where you install furb and start it:
 
 ```sh
 curl -fsSL https://uael.github.io/furb/install.sh | sh
@@ -111,13 +101,13 @@ curl -fsSL https://uael.github.io/furb/install.sh | sh
 furb
 ```
 
-There's no browser in there, so `/login codex` gives you a code to type in on your own machine. If your ChatGPT account doesn't allow that, take the longer link that furb shows below the code. Your browser will end up on a page that doesn't load. Copy the address of that page and paste it into furb.
+Since there's no browser in the container, `/login codex` shows you a code to type in on your own machine. Some ChatGPT accounts don't allow that, and for those there's a longer link below the code. Open it and sign in, and your browser ends up on a page that doesn't load. That's expected: copy the address of that page and paste it into furb.
 
-The image has git, `curl` and Python. If your project needs more, use the image you already build it in, since furb needs nothing but `curl`. `docker start -ai furb-try` gets you back in. When you're done with it, `docker rm -f furb-try` deletes the container along with your sign-in and your sessions.
+Your sign-in and your sessions stay in the container when you leave it, and `docker start -ai furb-try` brings you back to them, until you delete all of it with `docker rm -f furb-try`. The image in the command above has git, `curl` and Python. If your project needs more than that, use the image that you already build it in, because furb itself only needs `curl`.
 
 ## Check the install script
 
-The install command fetches `install.sh` of the latest release and runs it. These two lines run the same script, but only if GitHub confirms that it was built there from this repository. You need the [GitHub CLI](https://cli.github.com), signed in:
+The install command downloads `install.sh` from the latest release and runs it. If you want to be sure that GitHub built this script from the repository of furb, use these two lines, which only run it once GitHub has confirmed that. You need the [GitHub CLI](https://cli.github.com) for it, signed in:
 
 ```sh
 curl -fsSLO https://github.com/uael/furb/releases/latest/download/install.sh
