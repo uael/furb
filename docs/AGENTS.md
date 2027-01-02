@@ -1,6 +1,6 @@
 # docs: what a person can do with furb, and where it goes
 
-`designer` owns what people read here, with `README.md`, the website in `docs/site` and each picture, logo and film. `product` owns `design.md`, which also says where furb goes, and this page, and weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
+`await crew("docs/PAGE.md")` says who owns a page. `design.md` says why furb is as it is and where it goes. `product` weighs what comes next over all owners: each has his next items from it, by their names and unasked. What is open stands on the list of furb, and what furb promises in `check/stories.toml`, whose head and `check/wall.py` say the rest. Load the skill `stories` before you change either.
 
 | You | Do |
 |---|---|
