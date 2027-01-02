@@ -42,10 +42,11 @@ impl Came {
   pub(crate) fn set(code: impl Into<Value>) -> Self { Self::new(Value::Array(vec!["set".into(), code.into()])) }
   pub(crate) fn kind(&self) -> &str { self.text(0) }
   pub(crate) fn text(&self, at: usize) -> &str { word(&self.said, at) }
-  /// Takes its row, which names an ask of a person too: a name guessed before stood in the past of a copy.
+  /// Takes its row, which names an ask by a line too: a name guessed before stood in the past of a copy. An `ask()` bears its row in the
+  /// log of who asks, which can be the same number, so a 0 stands before this one.
   fn takes(&mut self, row: i64) -> i64 {
     if self.kind() == "say" && let [_, Value::String(who), _, _] = self.said.as_mut_slice() && who.ends_with('.') {
-      *who = format!("{who}ask{row}");
+      *who = format!("{who}ask0{row}");
     }
     row
   }

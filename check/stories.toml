@@ -4923,7 +4923,7 @@ kill daemon
 see got heard: Which color?
 run a = ask(str, "Before it", "two"); b = call("furb", {"do": "ask", "in": "two", "text": "Beside it", "type": "str"}); say("Behind it", "two"); print("then", await a, await b)
 see then heard
-holds furb run two 't = str(history); print("order", -1 < t.find("Before" + " it") < t.find("Beside" + " it") < t.find("Behind" + " it"))' | grep "order True"'''
+holds furb run two 't = str(history); print("order", "main.ask0" in t and -1 < t.find("Before" + " it") < t.find("Beside" + " it") < t.find("Behind" + " it"))' | grep "order True"'''
 read = '''client window 5 | A message to another session says at its row whether it was read there
 model say("Look at this", "two")\nsay("told")
 open

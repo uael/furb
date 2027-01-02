@@ -4,7 +4,7 @@ description: Use before you change or judge what furb keeps of an agent and how 
 ---
 # Decisions: the log and what plays it
 
-One agent is one file, and all that it is comes from that file. The tables, a lost log and its spares stand in `crates/furb-log/AGENTS.md`, the choice of the interpreter in `crates/furb-agent/interpreter/AGENTS.md`, how a decision is taken in `design`.
+One agent is one file, and all that it is comes from that file. The tables, a lost log and its spares stand in `crates/furb-log/AGENTS.md`, the choice of the interpreter in `crates/furb-agent/interpreter/AGENTS.md`.
 
 ## The one truth
 
@@ -74,7 +74,7 @@ One kind of change has no step that lifts it: another interpreter that gives ano
 An event, the calls that it caused and the state of each open ask stand in one transaction, or none of them does. The memory
 follows when the work since the last save passes a bound, or when the agent rests (88, against 60 for a save at each step).
 What a program does between two awaits is thus one step. When a step runs past its limit or breaks a law of the door, it
-leaves no row, and the agent hears why (`blame` in `crates/furb-daemon/src/work.rs`). The sandbox then opens again from its pages and the few events after
+leaves no row, and the agent hears why. The sandbox then opens again from its pages and the few events after
 them, as at each start, so the undo has no path of its own. A replay meets no event that was cut, so no limit of time enters it.
 
 A save goes to a file of its own, which is written whole beside the last one and then takes its place (92). A second file of SQLite (70) also lets the thread go, but no sandbox can map it. A save that fails costs only
@@ -94,7 +94,6 @@ Chance comes from the id of the session, which is drawn at its birth, with the r
 two sessions draw the same. Refused: an event for each draw (70).
 
 The collector of Python cleans up lost programs at any line, and that can start a call in the middle of a loop over the calls. So what a program calls copies its list first.
-To collect only while code of a program or a kit runs has 88, since the next loop forgets such a copy, and nothing holds it yet.
 
 A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
 Refused: `running` leaves out the program that reads it (55). A stop of a program ends what it awaits too. To end it alone had 90.
@@ -135,7 +134,4 @@ Four rules follow:
 - The limit of a command belongs to its job, which counts only while the machine is awake. A `sleep` names a moment, so it ends when that
   moment has passed, also after the machine slept.
 - The limit of a step is fuel: a count of the instructions that the interpreter ran, never a time (87, against 62 for a clock of the daemon). A
-  busy machine then never cuts a good step, the same step ends at the same instruction on each machine, and a test can bound the work of a
-  step by a number.
-
-The price: a program that times a loop of its own reads zero, and measures with a command instead.
+  busy machine then never cuts a good step, and the same step ends at the same instruction on each machine.
