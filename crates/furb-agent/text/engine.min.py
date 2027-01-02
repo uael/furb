@@ -74,7 +74,7 @@ def answer(value,id):
 		if owed.endswith(id)and fits(value,asks[owed]):break
 	else:raise Refused(f"You owe {asks}: {value!r:.200} is no answer to {id}")
 	del asks[owed];news.discard(program.get());send('answer',owed,value)
-def say(text,to='',about=''):settled();send('say',to,about,str(text))
+def say(text,to='',about=''):settled();send('say',to,str(about),str(text))
 def settled():news.difference_update({(who:=program.get()),'@'+who})
 def stop(name=''):
 	name,own=str(name),program.get()

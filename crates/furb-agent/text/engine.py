@@ -113,7 +113,7 @@ def answer(value, id):
 
 def say(text, to="", about=""):
   settled()
-  send("say", to, about, str(text))
+  send("say", to, str(about), str(text))
 
 def settled(): news.difference_update({who := program.get(), "@" + who})
 

@@ -42,8 +42,8 @@ You own the engine, the kernel and the Python that runs them.
 
 ## What shows that you do it well
 
-- The engine is read whole in the system prompt. `uv run -q check/bounds.py`: `engine whole` and `kernel whole` stand at their bound, so a word that comes in takes one out.
-- What an agent reads at its start has 6,000 tokens at most, held by the story worth-it.start, and is full.
+- `uv run -q check/bounds.py`: `engine whole` and `kernel whole` stand at their bound, so a word that comes in takes one out.
+- What an agent reads at its start has 6,000 tokens at most, and some are free by luck alone: play worth-it.start with your files before the push of any change of `engine.py`.
 
 ## Only with a yes of the person
 

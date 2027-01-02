@@ -515,6 +515,12 @@ def _():
   w.end(id, None, "cut: it broke off")
   assert w.all("bash") == ["one"] and "# bash('two')" in w.past(id), w.past(id)
 
+@law("What a word is about goes out as text, also when it is a number or a call", "to, str(about)", "to, about")
+def _():
+  w, _ = start()
+  w.reply("say('So', about=7)\n")
+  assert ["say", "main", "", "7", "So"] in [[one[0], "main", *one[2:]] for one in w.state["calls"]], w.state["calls"]
+
 @law("What ends while a reply thinks waits for it, so a person who asked gets his word", 'me.reply in new', '"reply" in str(new)')
 def _():
   w, id = start(who="@ada")
