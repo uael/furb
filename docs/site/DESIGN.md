@@ -7,7 +7,7 @@ The brand comes first, and the website, the window, the README, a chart, a film 
 **The logo in fur.** furb is a word for something soft and alive, so the ring and its λ grow violet fur that moves as in a light wind and turns to who points at it. It stands once on each page, large, and runs out at the edge. Nothing else is furry: no icon, no bar, no button.
 
 - The claim beside it says what kind of thing furb is and what one gains, so that somebody who has never heard of it can say both after this line alone. The sentence below gives one job from daily work. One measured number with what it is measured against begins on the same screen, and the recorded run stands right below it.
-- Who asked his system for less motion sees the fur stand still. Who has no graphics card, no WebGL or no script sees the plain logo at the same place.
+- The first thing that one sees of it is a picture of its first moment, and the living fur begins in that very pose. Who asked his system for less motion, or has no graphics card, no WebGL or no script, keeps the picture.
 - Two grounds take turns, pale lilac and a violet near to black, each as a large sheet with round corners that lies over the one before. What one has to read for long stands between them on the plain page.
 
 ## The colors

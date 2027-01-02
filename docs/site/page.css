@@ -28,15 +28,16 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 
 [hidden] { display: none !important }
 
-/* The mark in its fur: the plain one stands until the fur grows out of it, and fur.js draws at the same place */
+/* The mark in its fur: a picture of its first moment, and over it the living one, which begins in the same pose and then turns. Who wants no motion, or has no graphics card, keeps the picture */
 .scene { --x: .5; --y: 0; --s: 1.1; position: absolute; inset: 0; container-type: size; overflow: hidden }
 .scene::before { content: ""; position: absolute; inset: 0; background: radial-gradient(var(--sun, 90% 80% at 30% 15%), light-dark(rgb(255 255 255 / .22), transparent), transparent 65%), radial-gradient(var(--glow, 60% 75% at 74% 48%), light-dark(transparent, color-mix(in srgb, var(--shine) 17%, transparent)), transparent 75%), radial-gradient(var(--dusk, 62% 70% at 92% 100%), rgb(0 0 0 / .16), transparent 70%) }
 .scene svg { position: absolute; width: calc(97.8cqmin * var(--s)); left: calc((1 + var(--x)) * 50%); top: calc((1 - var(--y)) * 50%); translate: -50% -50%; overflow: visible }
 .scene .shade { color: #000; opacity: .25; filter: blur(34px); margin: 4% 0 0 4%; transform: scaleX(var(--turn, 1)) }
-.scene .mark { color: var(--fur-mid); transition: opacity .9s .5s }
+.scene .mark { position: absolute; width: calc(117.4cqmin * var(--s)); height: auto; max-width: none; left: calc((1 + var(--x)) * 50%); top: calc((1 - var(--y)) * 50%); translate: -50% -50%; background-size: 100% 100%; transition: opacity .3s .5s }
 .grown .mark { opacity: 0 }
 canvas { touch-action: pan-y }
-.scene canvas { position: absolute; inset: 0; width: 100%; height: 100% }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s }
+.grown canvas { opacity: 1 }
 header { position: relative; z-index: 2; display: flex; gap: 28px; align-items: center; height: 92px; padding: 0 calc(50vw - var(--wide) / 2); font-size: 18px; width: fit-content }
 header a { text-decoration: none }
 header a:hover, header [aria-current] { text-decoration: underline; text-decoration-thickness: 2px }

@@ -1,10 +1,16 @@
 // The mark of furb as a thing of fur: strands on the strokes of the logo, lit, blown by wind and brushed by the pointer.
-const PATHS = ["M100 0A100 100 0 0 1 -100 0A100 100 0 0 1 100 0Z", "M-99.7 -7.3A47.5 47.5 0 0 1 -8 -20.9L8 20.9A47.5 47.5 0 0 0 99.7 7.3", "M0 0L-27 46.8"];
+// The strokes of the logo as in its svg, with y upwards: the ring, the bow with its two arcs, the leg. Each piece knows its length, its point at a length and its point nearest to another one
+const mix = (a,b,u) => [a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u], off = (a,b) => (a[0]-b[0])**2+(a[1]-b[1])**2;
+const line = (a,b) => { const l = Math.sqrt(off(a,b)); return {l, at: s => mix(a,b,s/l), near: p => mix(a,b,Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l/l)))}; };
+const arc = (c,r,from,turn) => { const on = f => [c[0]+r*Math.cos(f), c[1]+r*Math.sin(f)], way = Math.sign(turn), l = r*Math.abs(turn), a = on(from), b = on(from+turn), full = 2*Math.PI;
+  return {l, at: s => on(from+way*s/r), near: p => { const f = Math.atan2(p[1]-c[1],p[0]-c[0]); return ((f-from)*way%full+full)%full <= Math.abs(turn) ? on(f) : off(p,a)<off(p,b) ? a : b; }}; };
+const bow = (a,b,r,way) => { const w = Math.sqrt(off(a,b)), h = way*Math.sqrt(r*r-w*w/4)/w, c = [(a[0]+b[0])/2-(b[1]-a[1])*h, (a[1]+b[1])/2+(b[0]-a[0])*h]; return arc(c,r,Math.atan2(a[1]-c[1],a[0]-c[0]),way*2*Math.asin(w/2/r)); };
+const STROKES = [[arc([0,0],100,0,-2*Math.PI)], [bow([-99.7,7.3],[-8,20.9],47.5,-1), line([-8,20.9],[8,-20.9]), bow([8,-20.9],[99.7,-7.3],47.5,1)], [line([0,0],[-27,-46.8])]];
 const SEG = 8, GRID = 96, SPAN = 135;
 const VS = `#version 300 es
 precision highp float; precision highp sampler2D;
 in vec3 p, n, g, c; in vec4 r;
-uniform mat3 R; uniform vec4 view; uniform vec3 key, rim, spin; uniform float time, len, wide, px, shake, high, grow;
+uniform mat3 R; uniform vec4 view; uniform vec3 key, rim, spin; uniform float time, len, wide, px, shake, high;
 uniform sampler2D brush, field;
 out vec3 T, V, N; out float t, lit, glow; flat out vec4 q; out vec2 at;
 float noise(vec3 x){ return sin(x.x*1.7+sin(x.y*1.3+x.z))*sin(x.y*1.9+sin(x.z*1.1+x.x*.7)); }
@@ -19,7 +25,7 @@ void main(){
   vec3 drag = cross(p/100., spin)*1.6;
   vec3 B = g*.55 + (vec3(r.x,r.y,r.z)-.5)*.75 + wind + down + drag + b + shake*vec3(sin(time*46.+p.y*.05),cos(time*41.+p.x*.05),0.)*.5;
   B -= n*min(0., dot(B,n)+.55);
-  float up = clamp(grow*2.2 - (uv.x*.75+r.z*.45), 0., 1.); up = up*up*(3.-2.*up); float L = max(.02, len*(.62+.55*r.w)*up*(1.+.35*sin(up*3.14159)));
+  float L = len*(.62+.55*r.w);
   float s = 1./sqrt(1.+dot(B,B)*.75);
   vec3 o = p + s*L*(n*t + B*t*t) + c*t*t*.72;
   vec3 tan = normalize(n + 2.*B*t + c*t*1.4/L);
@@ -67,19 +73,16 @@ const unit = v => { const l = Math.hypot(...v); return v.map(x => x/l); };
 const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
 
 function lines(){
-  return PATHS.map(d => { const e = document.createElementNS("http://www.w3.org/2000/svg","path"); e.setAttribute("d",d); const l = e.getTotalLength(), k = Math.ceil(l/1.5);
-    const f = Math.ceil(l*4), many = Array.from({length:f+1},(_,i) => { const a = e.getPointAtLength(l*i/f); return [a.x,-a.y]; });
-    return {l, many, dots: Array.from({length:k+1},(_,i)=>{const a=e.getPointAtLength(l*i/k);return [a.x,-a.y];})}; });
+  return STROKES.map(parts => { const l = parts.reduce((a,x) => a+x.l,0), k = Math.ceil(l/1.5), at = s => { let i = 0; while(i<parts.length-1 && s>parts[i].l) s -= parts[i++].l; return parts[i].at(s); };
+    return {l, at, near: p => parts.map(x => x.near(p)).reduce((a,b) => off(p,a)<off(p,b) ? a : b), dots: Array.from({length:k+1},(_,i) => at(l*i/k))}; });
 }
-const along = ({l, many}) => s => { const f = many.length-1, u = Math.min(f-1e-6,Math.max(0,s/l*f)), i = u|0, v = u-i; return [many[i][0]*(1-v)+many[i+1][0]*v, many[i][1]*(1-v)+many[i+1][1]*v]; };
 function strands(all, count, core){
-  const ways = all.map(along), total = all.reduce((a,x)=>a+x.l,0)+core*2, out = new Float32Array(count*16); let n = 0, seed = 7;
+  const total = all.reduce((a,x)=>a+x.l,0)+core*2, out = new Float32Array(count*16); let n = 0, seed = 7;
   const rnd = () => { seed = (seed*16807)%2147483647; return seed/2147483647; };
-  const inside = (x,y,z,own) => all.some((o,i) => i!==own && (i===0 ? Math.hypot(Math.hypot(x,y)-100,z) < core*.96 : o.dots.some(d => (d[0]-x)**2+(d[1]-y)**2+z*z < core*core*.92)));
   const step = 2.6;
   while(n < count){
     let u = rnd()*total, own = 0; while(own<2 && u>all[own].l){ u-=all[own].l; own++; }
-    const line = all[own], at = ways[own]; let p, nn, tang, c;
+    const line = all[own], at = line.at; let p, nn, tang, c;
     const cap = own===2 && u>line.l, s = Math.min(u,line.l);
     const a = at(Math.max(0,s-.4)), b = at(Math.min(line.l,s+.4)), m = at(s), d = unit([b[0]-a[0],b[1]-a[1],0]), side = [-d[1],d[0],0];
     if(cap){ const z = rnd(), f = rnd()*6.2832, h = Math.sqrt(1-z*z); nn = [0,1,2].map(i => d[i]*z + side[i]*h*Math.cos(f) + (i===2)*h*Math.sin(f)); c = [0,0,0]; }
@@ -87,8 +90,8 @@ function strands(all, count, core){
       const gs = (Math.round(s/step)+ .7*(Math.sin(Math.round(s/step)*12.9+Math.round(f*core/step)*78.2)*43758.5%1))*step, gf = (Math.round(f*core/step)+.7*(Math.sin(Math.round(s/step)*39.3+Math.round(f*core/step)*11.1)*24634.6%1))*step/core;
       c = [0,1,2].map(i => d[i]*(gs-s) + core*((i<2?side[i]:0)*(Math.cos(gf)-Math.cos(f)) + (i===2)*(Math.sin(gf)-Math.sin(f)))); }
     p = [m[0]+nn[0]*core, m[1]+nn[1]*core, nn[2]*core];
-    if(inside(...p,own)) continue;
-    let near = 1e9, hit = null; all.forEach((o,i) => { if(i===own) return; for(const q of o.dots){ const e = (q[0]-p[0])**2+(q[1]-p[1])**2; if(e<near){ near=e; hit=q; } } });
+    let near = 1e9, hit = null; all.forEach((o,i) => { if(i===own) return; const q = o.near(p), e = off(p,q); if(e<near){ near=e; hit=q; } });
+    if(near+p[2]*p[2] < core*core*.92) continue;  // it would stand within another stroke
     near = Math.sqrt(near+p[2]*p[2]); if(near < core+10){ const k = .5+.5*Math.max(0,Math.min(1,(near-core)/10)); nn = unit([nn[0]*k+(p[0]-hit[0])/near*(1-k), nn[1]*k+(p[1]-hit[1])/near*(1-k), nn[2]*k+p[2]/near*(1-k)]); }
     tang = own===0 ? d.map(x=>-x) : d;
     out.set([...p,...nn,...tang,...c,rnd(),rnd(),rnd(),rnd()], n*16); n++;
@@ -106,16 +109,16 @@ function distance(all){
   return out;
 }
 // The same file builds the strands in a worker, so that the page never waits for them
-if(typeof document === "undefined") onmessage = ({data: {all, count, core}}) => { const made = [strands(all,count,core), tubes(all,core), distance(all)]; postMessage(made, made.map(one => one.buffer)); };
+if(typeof document === "undefined") onmessage = ({data: {count, core}}) => { const all = lines(), made = [strands(all,count,core), tubes(all,core), distance(all)]; postMessage(made, made.map(one => one.buffer)); };
 export function fur(canvas, o = {}){
-  o = {count: 220000, core: 7, len: 12, wide: .2, vivid: 1.12, amb: .55, gloss: .6, size: .86, x: 0, y: 0, tilt: .5, slow: 1.8, dpr: 2, ...o};
+  o = {count: 220000, core: 7, len: 12, wide: .2, vivid: 1.12, amb: .55, gloss: .6, size: .86, x: 0, y: 0, tilt: .5, dpr: 2, still: false, ...o};  // still draws one frame alone, the one in which it begins
   const gl = canvas.getContext("webgl2", {antialias:true, alpha:true, premultipliedAlpha:true, powerPreference:"high-performance"}); if(!gl || !gl.getExtension("EXT_color_buffer_float") && !gl.getExtension("OES_texture_float_linear") && !gl.getExtension("EXT_color_buffer_half_float")) return null;
   const card = gl.getExtension("WEBGL_debug_renderer_info"); if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gl.getParameter(card ? card.UNMASKED_RENDERER_WEBGL : gl.RENDERER))) return null;  // with no graphics card it would draw 5 frames a second and hold up each other page
   const make = (v,f) => { const P = gl.createProgram(); for(const [k,s] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){ const S = gl.createShader(k); gl.shaderSource(S,s); gl.compileShader(S); if(!gl.getShaderParameter(S,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(S)); gl.attachShader(P,S); } gl.linkProgram(P); if(!gl.getProgramParameter(P,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(P)); const u = {}; return {P, u: k => u[k] ??= gl.getUniformLocation(P,k)}; };
-  const hair = make(VS,FS), body = make(TV,TF), D = 620, still = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = 190;
+  const hair = make(VS,FS), body = make(TV,TF), D = 620, still = o.still, soft = 190;
   const key = unit([-.5,.75,.62]), rim = unit([.8,.25,-.55]), inks = Object.fromEntries(["root","mid","tip","tip2","sheen","band"].map(k => [k,hex(o[k])]));
   const see = {yaw:0, pitch:0, px:0, py:0, hand:null, was:null, shake:0, blow:0}, bend = new Float32Array(GRID*GRID*4), speed = new Float32Array(GRID*GRID*2);
-  let view, R = [1,0,0,0,1,0,0,0,1], grown = still ? 1 : 0, time = 3, last = 0, busy = false, seen = true, hairs, tube, corners, share = 1, dpr = o.dpr, slow = 0, calm = 0, before = scrollY;
+  let view, R = [1,0,0,0,1,0,0,0,1], awake = 0, time = 3, last = 0, busy = false, seen = true, hairs, tube, corners, share = 1, dpr = o.dpr, slow = 0, calm = 0, before = scrollY;
   const buffer = (data, program, parts) => { const v = gl.createVertexArray(); gl.bindVertexArray(v); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,data,gl.STATIC_DRAW);
     for(const [k,s,f] of parts){ const a = gl.getAttribLocation(program,k); if(a<0) continue; gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a,s,gl.FLOAT,false,parts.length>1?64:0,f*4); if(parts.length>1) gl.vertexAttribDivisor(a,1); } return v; };
   const tex = (slot, d) => { const x = gl.createTexture(); gl.activeTexture(gl.TEXTURE0+slot); gl.bindTexture(gl.TEXTURE_2D,x); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,GRID,GRID,0,gl.RGBA,gl.FLOAT,d); for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR); for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE); };
@@ -127,25 +130,25 @@ export function fur(canvas, o = {}){
       vx+=(-26*bx-5.2*vx)*dt; vy+=(-26*by-5.2*vy)*dt; bx+=vx*dt; by+=vy*dt; const l=Math.hypot(bx,by); if(l>1.7){ bx*=1.7/l; by*=1.7/l; } bend[i*4]=bx; bend[i*4+1]=by; speed[i*2]=vx; speed[i*2+1]=vy; }
     gl.activeTexture(gl.TEXTURE0); gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,GRID,GRID,gl.RGBA,gl.FLOAT,bend); };
   const paint = dt => { size(); stroke(dt); see.shake *= Math.exp(-dt*3.2); if(see.shake<.01) see.shake = 0;
-    const ty = Math.sin(time*.42)*o.tilt+see.px*.28, tx = Math.sin(time*.31+1)*.16+see.py*.18, k = 1-Math.exp(-dt*3), dy = (ty-see.yaw)*k, dx = (tx-see.pitch)*k; see.yaw += dy; see.pitch += dx;
+    const ty = Math.sin(time*.42)*o.tilt+see.px*.28, tx = Math.sin(time*.31+1)*.16+see.py*.18, k = (1-Math.exp(-dt*3))*awake, dy = (ty-see.yaw)*k, dx = (tx-see.pitch)*k; see.yaw += dy; see.pitch += dx;
     const y = see.yaw+see.shake*Math.sin(time*38)*.16, x = see.pitch, cy=Math.cos(y), sy=Math.sin(y), cx=Math.cos(x), sx=Math.sin(x);
-    R = [cy, sx*sy, -cx*sy, 0, cx, sx, sy, -sx*cy, cx*cy]; if(grown<1) grown = Math.min(1,grown+dt/o.slow); canvas.parentElement.style.setProperty("--turn",cy.toFixed(3));
+    R = [cy, sx*sy, -cx*sy, 0, cx, sx, sy, -sx*cy, cx*cy]; awake = Math.min(1,awake+dt/1.5); canvas.parentElement.style.setProperty("--turn",cy.toFixed(3));
     gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     const B = body.u; gl.useProgram(body.P); gl.uniformMatrix3fv(B("R"),false,R); gl.uniform4fv(B("view"),view); gl.uniform3fv(B("root"),inks.root); gl.uniform1f(B("high"),o.y); gl.bindVertexArray(tube); gl.drawArrays(gl.TRIANGLES,0,corners);
     const U = hair.u; gl.useProgram(hair.P); gl.uniformMatrix3fv(U("R"),false,R); gl.uniform4fv(U("view"),view); gl.uniform3fv(U("key"),key); gl.uniform3fv(U("rim"),rim); gl.uniform3fv(U("spin"),[dx/Math.max(dt,.008),dy/Math.max(dt,.008),0]); gl.uniform1i(U("brush"),0); gl.uniform1i(U("field"),1);
-    for(const [k,v] of Object.entries({time, high:o.y, grow:grown, len:o.len, wide:o.wide/Math.sqrt(share), px:2/(canvas.height*view[1]), shake:see.shake, amb:o.amb, gloss:o.gloss, vivid:o.vivid})) gl.uniform1f(U(k),v);
+    for(const [k,v] of Object.entries({time, high:o.y, len:o.len, wide:o.wide/Math.sqrt(share), px:2/(canvas.height*view[1]), shake:see.shake, amb:o.amb, gloss:o.gloss, vivid:o.vivid})) gl.uniform1f(U(k),v);
     for(const k in inks) gl.uniform3fv(U(k),inks[k]);
     gl.bindVertexArray(hairs); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,(SEG+1)*2,Math.round(o.count*share)); canvas.frames = (canvas.frames||0)+1; };
   // A machine that cannot hold 40 frames in a second gets fewer points, then fewer and wider strands
   const ease = dt => { slow = dt>.025 ? slow+1 : Math.max(0,slow-2); if(slow>24){ slow = -30; if(dpr>1.25) dpr = Math.max(1.25,dpr-.5); else if(share>.3) share *= .6; } };
   const loop = ms => { busy = false; if(!seen||document.hidden) return last = 0; const dt = last ? Math.min(.033,(ms-last)/1000) : .016; if(last) ease((ms-last)/1000); last = ms; time += dt; paint(dt); go(); };
   const go = () => { if(!busy&&hairs&&!still){ busy = true; requestAnimationFrame(loop); } };
-  const worker = new Worker(new URL(import.meta.url),{type:"module"}); worker.postMessage({all:lines(), count:o.count, core:o.core});
-  worker.onmessage = ({data: [hair_, tube_, far]}) => { worker.terminate(); hairs = buffer(hair_,hair.P,[["p",3,0],["n",3,3],["g",3,6],["c",3,9],["r",4,12]]); tube = buffer(tube_,body.P,[["p",3,0]]); corners = tube_.length/3; tex(1,far); tex(0,bend); gl.enable(gl.DEPTH_TEST); paint(.016); canvas.parentElement.classList.add("grown"); go(); if(still) addEventListener("resize",() => paint(.016)); };
+  const worker = new Worker(new URL(import.meta.url),{type:"module"}); worker.postMessage({count:o.count, core:o.core});
+  worker.onmessage = ({data: [hair_, tube_, far]}) => { worker.terminate(); hairs = buffer(hair_,hair.P,[["p",3,0],["n",3,3],["g",3,6],["c",3,9],["r",4,12]]); tube = buffer(tube_,body.P,[["p",3,0]]); corners = tube_.length/3; tex(1,far); tex(0,bend); gl.enable(gl.DEPTH_TEST); paint(.016); canvas.parentElement.classList.add("grown"); go(); };
   if(!still){
     addEventListener("pointermove", e => { if(!view||!seen) return; const b = canvas.getBoundingClientRect(); see.px = ((e.clientX-b.left)/b.width-.5-o.x/2)*2; see.py = ((e.clientY-b.top)/b.height-.5)*2; see.hand = ray(e.clientX,e.clientY); }, {passive:true});
     addEventListener("scroll", () => { see.blow += Math.max(-3,Math.min(3,(scrollY-before)*.045)); before = scrollY; }, {passive:true}); canvas.addEventListener("pointerdown", () => see.shake = 1);
   }
   new IntersectionObserver(e => { seen = e.at(-1).isIntersecting; go(); }).observe(canvas); document.addEventListener("visibilitychange",go);
-  return {see, options:o, inks: to => { for(const k in to) if(k in inks) inks[k] = hex(to[k]); if(still&&hairs) paint(.016); }};
+  return {see, options:o, inks: to => { for(const k in to) if(k in inks) inks[k] = hex(to[k]); }};
 }
