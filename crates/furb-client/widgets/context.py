@@ -32,6 +32,7 @@ def text_at(n, size_, head_=""):
 
 FILE = re.compile(r"(?!\$ |https?:)([^\s,]*[./][^\s,]*), (\d+ of )?\d+ lines")
 ROW = re.compile(r'''(history\.append\(\[(?:'.*?'|".*?"), (?:said\d+ := |\(said\d+ := me\.said\d+\) and )?|[\w.]+(?:\[.*?\])? = |forget\([\[(].*?[\])], )(r?("""|\'\'\'|"|'))(.*)''', re.S)  # a row of the past as Python: what stands before its words, with the name that it gives them, the quotes, and they
+NAMED_AS = re.compile(r"(?s)history\.append\(\[(['\"]).*?\1, \(?(said\d+) := .*")  # a message has one name for good
 def says_in(head): return row_[4] if (row_ := ROW.match(head)) else head  # the words of a row, out of the first line of its Python
 def row_says(said):
   """All words of a row, as somebody said them or a program gave them: who it was stands above."""
@@ -110,11 +111,12 @@ def parts_read():
   if used and whole_: known.rate = used / whole_
   for x in view.talk.log if not past_ else ():
     if x.row <= (cut_.row if cut_ else s.get("read", 0)): continue
-    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", x.printed.rstrip(), late=True)] * bool(x.printed)
-    elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", x.text, late=True))
+    if isinstance(x, Act): made_ += [part_of("Messages", "Program", f"  {clock(x.at)}", None, x.code, name=f"program {x.name}", late=True)] + [part_of("Results", output_of(x.name), f"  {clock(x.at)}", "", x.printed.rstrip(), name=x.name, late=True)] * bool(x.printed)
+    elif x.sort == "talk" and not x.own: made_.append(part_of("Messages", x.who, "", "md", x.text, name=f"said{x.row}", late=True))
   for p in made_:  # named by what it is, since a newer list gives its place to another
-    met[p.kind, p.title] += 1
-    p.at, p.tokens = f"{met[p.kind, p.title]} {p.kind} {p.title}", p.size * (used / whole_ if used and whole_ and not past_ else known.rate)
+    own_ = p.kind, p.title, "" if p.kind in FILED else NAMED_AS.sub(r"\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2]) else p.name
+    met[own_] += 1
+    p.at, p.tokens = " ".join([str(met[own_]), *own_]), p.size * (used / whole_ if used and whole_ and not past_ else known.rate)
   known.got, known.of, known.parts = got, of, made_
   return made_
 worked = types.SimpleNamespace(of=None, wide=0, got={})

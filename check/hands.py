@@ -826,7 +826,7 @@ def one_row(hand):
       ("Changed agents/SKILL.md +20 −11 …", 40, [*two, *ran_]), ("Read a.py", 7, reads("a.py")), ("Ran git log -C blog -3", 40, ran("git -C blog log -3")), ("Ran git log, make", 40, ran("git log; make")), ("Ran git log -C blog -3", 40, [call("bash", "git fetch; git -C blog log -3", "", 600, ".", None, code=1)]), ("Ran make all the things…", 26, ran_), ("Changed agents/SKILL.md, brief/SKILL.md", 49, two), ("Changed agents/SKILL.md +20 −11, brief/SKILL.md +3", 50, two),
       ("You answered, changed c.py +1 −1", 40, [call("ask", "@people", "str", "Which?", value="blue as the sea is", who="@ada"), change("c.py", 1, 1)])): assert (got := h.letters(h.spelled(h.summed(those), room_))) == shown, got
 
-@law('tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_', "some.pop()", "break", "None or agent_of(b)", "None", "asked_[1:]", "0", "(len(asked_) == ROLLS + 1)", "0", "* bool(asked_[most:])", "* 0", "if last_line(those[-1]) else []", "* 0", "all(b.exit == 0 for b in runs_)", "0", '/|[', '[', r"(?::|\s+[–—-])\s+", r"\W+", r"(?::|\s+[–—-])\s+", ":::", 'open_ or bad ', 'open_ ', "|holds", '?|holds', "n < last_", "0", "short(name_of(who), most)", "name_of(who)", 'OPTIONS.sub("", code_)', "code_", "(map(asks_me, those)", '(b.kind == "ask" for b in those', (Work, '"))[1', '"))[0', "one_ or"), [', "raise Refused("', "(b.error or way_(b) not in known_) and ", " or one_.cut", "not FAILS.search(said) and", '(?<!/)', r"(?=[.,:;!)]*(?:\s|\Z))", "p.code or ", r"|[:=] ?0\b"], wide=70)
+@law('tall(all_ := column(*small_), within(', 'bool(all_ := column(*small_', "some.pop()", "break", "None or agent_of(b)", "None", "asked_[1:]", "0", "(len(asked_) == ROLLS + 1)", "0", "* bool(asked_[most:])", "* 0", "if last_line(those[-1]) else []", "* 0", "all(b.exit == 0 for b in runs_)", "0", '/|[', '[', r"(?::|\s+[–—-])\s+", r"\W+", r"(?::|\s+[–—-])\s+", ":::", 'open_ or bad ', 'open_ ', "|holds", '?|holds', "n < last_", "0", "short(name_of(who), most)", "name_of(who)", 'OPTIONS.sub("", code_)', "code_", "(map(asks_me, those)", '(b.kind == "ask" for b in those', (Work, '"))[1', '"))[0', "one_ or"), [', "raise Refused("', "(b.error or way_(b) not in known_) and ", " or one_.cut", "not FAILS.search(said) and", '(?<!/)', r"(?=[.,:;!)]*(?:\s|\Z))", "p.code or ", r"|[:=] ?0\b", "(\\})?", r"You owe \{"], wide=70)
 def says_itself(h):
   """A closed row shows a small change whole, what each agent found and how far a stopped command came. A failure is red until its agent goes on."""
   one = h.replies("t = await read('a.py')\nawait write(t)"); h.ends(h.begin("read", "a.py", ".", by=one), value="x")
@@ -840,6 +840,7 @@ def says_itself(h):
   for look in "bad", "dim": assert look in h.finds("✗", look=True) and "all ok" not in (h.line("No program") or "all ok"); two = h.replies("say('On', 'judge')"); h.makes("call", name="say#", kind="say", by=two, line=1, words=["judge", "", "On"]); h.tells().done(two)
   one = h.replies(f"say('I go on')\nawait bash('{'echo a; ' * 20}', ok=None)"); h.bash("echo a", one, 2); h.ends(one).rest(2).sees("echo a", no=["say(", "ok="])
   assert not next(node for node in nodes(h.tree, "t") if "echo a; " in json.dumps(node))[1].get("cut")
+  for owed, said in ("", "nobody waits for"), ("'ask5': 'str'", "does not fit the"): one = h.replies("answer(1, 'ask5')"); h.ends(h.bash("ls", one), value="a", code=0).fails(one, f"furb.Refused: You owe {{{owed}}}: 1 is no answer to ask5").done(one).shows(said, no=["You owe"])
   for many in 8, 9: h.says("Next"); one = h.replies("1"); [h.ends(h.begin("ask", f"n{n}", "str", "", by=one), value="x") for n in range(many)]; h.done(one).shows(*["n7"] * (many == 8), *["2 more"] * (many == 9), no=["n8", "1 more"])
 @law(", not me.touched", ", True", "a.at < me.began - ")
 def went_on(hand):
@@ -1470,7 +1471,16 @@ def shows_python(hand):
   assert [p.title for p in parts][:8] == ["How to work in furb", "Built-in tools", "Its setup", "Tools of the kit two-agents", "$ uname -srm", "Known skills", "~/room/AGENTS.md", "Its variables"]
   h.clicks("kind Everything").shows("for name in kits: 0", "Repair the total", "/home/ada/room", no=["history.append(['@"])
 
-@law('name == "names"', '1', 'name, "", None', 'name, "", ""', r're.match(r"\(?said\d+ := ", rest_)', '0', '], "", "md"', '], "", None', 'ast.literal_eval(said[row_.start(2):].rstrip("])"))', "row_[4].rpartition(row_[3])[0]", '(legible', '(str', "not p.said.strip()", '0', (Context, '(), "", None', '(), "", "md"', "\\(?", "", "(]", "", '.rstrip(".")'), [' or name[:1] == "@"', ' or about_ and rest_ == head', ' and rest_ == head', ' and head[:15] != "history.append("', r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?", r"|forget\([\[(].*?[\])], "])
+@law((Context, ' else NAMED_AS.sub(r"\\2", p.nums[0][2]) if p.nums and NAMED_AS.match(p.nums[0][2])', ""), 'name=f"said{x.row}", ', "")
+def opens_that_one(hand):
+  """A press on a message in the context opens that very one, also once the past before it went or a reply took it."""
+  h = filled(hand); rest = h.gives["context"][0]; row = lambda n: part_in("@ada", f"history.append(['@ada', said{n} := 'Order {n}'])")
+  def lists(*those): h.gives["context"] = [rest, *map(row, those)]; h.state(used=h.now).rest(4); [h.own["said_of"](p) for p in h.own["parts_read"]()]; h.rest()
+  def opens(at, n): h.clicks(f"reading {at}").shows(f"Order {n}", no=[f"Order {n - 1}", f"Order {n + 1}"]).key("esc")
+  last = lambda: h.own["parts_read"]()[-1].at
+  lists(7, 8, 9); at = last(); lists(8, 9); opens(at, 9); h.state(read=h.row); h.says("Order 0", "@ada"); at, n = last(), h.view.talk.log[-1].row; lists(9, n, n + 1); opens(at, n)
+
+@law('name == "names"', '1', 'name, "", None', 'name, "", ""', r're.match(r"\(?said\d+ := ", rest_)', '0', '], "", "md"', '], "", None', 'ast.literal_eval(said[row_.start(2):].rstrip("])"))', "row_[4].rpartition(row_[3])[0]", '(legible', '(str', "not p.said.strip()", '0', (Context, '(), "", None', '(), "", "md"', 'r"\\(?said', 'r"said', "(]", "", '.rstrip(".")'), [' or name[:1] == "@"', ' or about_ and rest_ == head', ' and rest_ == head', ' and head[:15] != "history.append("', r"(?:said\d+ := |\(said\d+ := me\.said\d+\) and )?", r"|forget\([\[(].*?[\])], "])
 def inks_what_it_binds(hand):
   """What furb binds has the ink of a Python string to its last line, what somebody said stands there as he said it, in the colors of its own language."""
   h = filled(hand).stands("notes", name="./Review notes").knows(1); said_ = '"""# Each `price`\nis in cents"""'; own = h.own
@@ -1551,7 +1561,7 @@ def held_arrow(h):
   ran = []; sys.setprofile(lambda frame, kind, _: kind == "call" and ran.append(frame.f_code.co_name))
   h.step(*[["key", "down"]] * 40); sys.setprofile(None); assert "sheet m" in h.lit() and ran.count("found") < 4
 
-@law('met[p.kind, p.title]} {p.kind} {p.title', 'made_.index(p)', "if all_: self.part = None", "pass")
+@law('[str(met[own_]), *own_]', '[str(made_.index(p))]', "if all_: self.part = None", "pass")
 def part_stays(hand):
   """The part that he opened stays open when a newer list gives it another place, and one that is gone there leads back to them all."""
   h = filled(hand); h.press("Messages").press("@ada").sees("1 part ", "Repair the total")
