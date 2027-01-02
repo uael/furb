@@ -1,6 +1,6 @@
 # Kits
 
-Kits are extensions. Eleven of them come with furb and are already on, the others you install by name:
+Kits are extensions. Twelve of them come with furb and are already on, the others you install by name:
 
 ```
 /install git
@@ -25,6 +25,7 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | [Setup](../kits/setup) | `/onboard`, `/doctor` when something's broken, and `/demo` |
 | [Kit store](../kits/store) | `/kits` and `/install`. Changes you made to a kit survive its updates. Where you and its author changed the same lines, yours stays |
 | [Fleet](../kits/fleet) | `/fleet` opens your sessions on your phone or another computer, over Tailscale |
+| [Logos](../kits/logos) | Each project's logo in the list of sessions, and each service's before its account |
 
 ## Your code
 
@@ -77,7 +78,6 @@ A kit can do everything you can do on your machine. The ones on this page come f
 | Kit | What it does |
 | --- | --- |
 | [Theme](https://github.com/uael/furb-theme) | `/theme`, or your own colors |
-| [Logos](https://github.com/uael/furb-logos) | Each project's logo in the list of sessions |
 
 ## Make your own
 
