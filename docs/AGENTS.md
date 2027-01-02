@@ -5,7 +5,6 @@
 | You | Do |
 |---|---|
 | hear a person say what he wants or what is wrong | list it by `task()`, with `files=` for what it changes, so that its owner gets it, and `can=` for who else could do it, and begin when it is yours. `product` weighs it |
-| cannot make a line hold | say why, and what can hold in its place, to `product` |
 | want to take a line, or a power that one names, away | ask `product` first, also when nobody uses it yet: each line stands for words of a person |
 
 ## The pages
@@ -14,7 +13,6 @@
 - Play each command of a page as it stands, behind `check/door.py`, whose `HOME` is new, twice in that home, since a script runs again, and once where it refuses. `LENDS=FOLDER` in front, by its real path, keeps what a play writes there: the door refuses all else, and the play goes on as if it stood. Let one that waits come to its own end: cut before its bound, it looks like a hang. Begin his shell by `env -i`, since the door names this tree in `FURB_ROOT`, and an installed furb then takes the kits of the tree.
 - **Before you write anew, lead or reorder what strangers read** (one sentence of fact in its place needs only the page around it), such as `README.md`, an article, the site or the film, load `positioning-furb` and `prose`: there stands how such a page is made, who judges it and what may not be claimed.
 - **License**: AGPL-3.0-only, with `KITS-EXCEPTION` for kits under any license, and `CONTRIBUTING.md` gives the owner other terms (84, chosen by the owner). FSL-1.1 (74) is no open source. Apache-2.0 (62) cannot be taken back.
-- Each way to a model that `README.md` names is played with the stand-in for its service, and no check asks a real model. What only the service itself can show is told as not proven, before the release.
 
 ## Where furb goes
 

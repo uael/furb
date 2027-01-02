@@ -51,7 +51,7 @@ Keep three groups: now, next and later. What a person asked for stands in now or
 4. What others stand on, and what is hardest or most likely to be wrong.
 5. What he meets often, before what he meets once.
 
-Say no by leaving it in later, with its reason. Take a new feature when it makes those that are there worth more and uses their gestures, and leave out one that is only one more.
+Say no by leaving it in later, with its reason.
 
 How it looks and feels stands in the first rank of each plan, beside what works. A matter of craft, such as a layout, a text or a chart, its owner decides alone, and no card asks the person for it. When he can't, he is no expert yet: he learns the craft from its best sources, proves by a blind trial that his work got better, and only then draws. The first place among poor rivals proves nothing. The person sees it finished, and what he says of it goes first.
 
@@ -84,5 +84,3 @@ When an owner says that a line cannot hold or costs too much, he gives the reaso
 ## Between two calls
 
 You rest once each work of yours waits for somebody in all its parts, which its `needs` name: a page whose numbers still come gets its words, its drawing and its readers now. Then your last word to him says what wakes you. Then play that story and weigh anew.
-
-After a day on which he said much, read the list and the rules that took it in whole: lines that say one thing become one, with no claim or measure lost.
