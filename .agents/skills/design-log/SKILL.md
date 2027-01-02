@@ -19,7 +19,6 @@ each one of over 1,000 bytes, stands once in the table `text`, by its digest. Ev
 | How a fork is made | `cp` clones the file and then its `-wal` while a read holds both still, or one in five is not whole, and each key goes out (`Log::copy`): 88. Its saved memory and how it stood come along, so only one from an earlier row plays the past again | A clone by the system call: 80, with `unsafe` and none on Linux |
 | A log of another version | Who changes its form brings the step that lifts each one of a release: 90. One that no step knows, as of a newer furb, is refused by its number and stays as it is | To refuse each older one: 0. Its session would end with an update |
 
-The file carries the version of its tables (93, `VERSION` in `crates/furb-log/src/lib.rs`; to look which column is missing 45).
 
 furb writes over no file that it did not make, and deletes none that it cannot read.
 
@@ -91,12 +90,12 @@ right to write over a file whose text the event brought. What a write may replac
 moment when the daemon puts the event in the queue (10).
 
 Chance comes from the id of the session, which is drawn at its birth, with the row and the time (92), so a session plays again the same and no
-two sessions draw the same. Refused: an event for each draw (70).
+two sessions draw the same.
 
 The collector of Python cleans up lost programs at any line, and that can start a call in the middle of a loop over the calls. So what a program calls copies its list first.
 
 A program that waits for itself, or in a ring with others, is not refused: the agent is asked again, as at each wait for nothing.
-Refused: `running` leaves out the program that reads it (55). A stop of a program ends what it awaits too. To end it alone had 90.
+A stop of a program ends what it awaits too. To end it alone had 90.
 
 ## A new memory
 

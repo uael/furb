@@ -40,7 +40,7 @@ async def _look(rules):
 
 async def _own():
   """The names of the model without its effort, as -codex-gpt-6-sol-, and of a short one what it stands for now, as -opus- -claude-opus-5-6-."""
-  try: names = await call("furb", {"do": "models", "name": me.model})
+  try: names = me.model and await call("furb", {"do": "models", "name": me.model})
   except Refused: names = [me.model]
   return " ".join(f"-{re.sub('(/(none|minimal|low|medium|high|xhigh|max|ultra|persistent))+$', '', one).replace('/', '-')}-" for one in names)
 

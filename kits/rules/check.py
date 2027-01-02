@@ -210,8 +210,11 @@ def one_model(w):
     names = [line["name"]]
     while (one := names[-1].split("/"))[0] in models: names.append("/".join([models[one[0]], *one[1:]]))
     return names
-  w.furb = stands
+  w.furb = lambda line: stands(line) if line["name"] else [{"name": "opus"}]
   for path, text in {"home/.agents/AGENTS.opus.md": "Opus", "AGENTS.gpt-6.md": "Sol", "AGENTS.high.md": "High", "deep/low/AGENTS.opus.md": "Low"}.items(): w.put(path, text + " rule")
+  w.step("set", "me.model = ''")
+  w.go("forget()")
+  assert "Deep rule" not in w.past() and "AGENTS.opus.md'" in w.past(), w.past()
   for model in "a/claude-opus-5-6", "b/opus-7/high", "b/opus-7/persistent", "best/persistent", "opus/high", "best":
     w.step("set", f"me.model = {model!r}")
     w.go("forget()")
