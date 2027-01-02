@@ -3,7 +3,8 @@ import base64, json, datetime, html, os, pathlib, re, shutil, sys, urllib.reques
 import markdown
 from inks import code, field, shown
 docs, out = map(pathlib.Path, sys.argv[1:3])
-first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text()
+tiny = "data:image/webp;base64," + base64.b64encode((docs / "site/play/fur-40.webp").read_bytes()).decode()  # it goes along in the text, so the logo is there with the first letters, until the large one has come
+first = (pathlib.Path(__file__).resolve().parent / "index.html").read_text().replace("url(play/fur-40.webp)", f"url({tiny})")
 frame = lambda name: re.search(rf"<{name}>.*?</{name}>", first, re.S)[0]
 BLOB = "https://github.com/uael/furb/blob/main/"
 KIT = os.environ.get("KITS", "https://raw.githubusercontent.com/uael/furb-{}/main/")  # where a kit lies, as KITS="file:///../furb-{}/" for what is not out yet
@@ -81,7 +82,7 @@ def drawn(text, post=False):
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/((?:blog/)?\w+)\.webp"[^>]*>', film, made)
   made = re.sub(r'<img [^>]*src="https://raw.githubusercontent.com/uael/furb/main/docs/(\w+)\.svg"[^>]*>', chart, made)
   made = re.sub(r"<blockquote>(?=\s*<p>(?:<[^>]+>\s*)*Warning)", '<blockquote class="warning">', made)
-  if post: made = made.replace("<blockquote>", '<blockquote class="told">')  # an article tells what somebody wrote, and nobody types that again
+  if post: made = made.replace("<blockquote>", '<blockquote class="quote">')  # an article tells what somebody wrote, and nobody types that again
   return re.sub("<blockquote>(.*?)</blockquote>", lambda found: field("\n\n".join(html.unescape(re.sub("<.*?>", "", one)) for one in re.findall("<p>(.*?)</p>", found[1], re.S))), made, flags=re.S)  # a message to furb is typed too
 
 def parts(body): return '<nav class="on" aria-label="On this page">' + "".join(f'<a href="#{at}">{says}</a>' for at, says in re.findall(r'<h2 id="(.+?)">(.+?)</h2>', body)) + "</nav>"
@@ -118,7 +119,6 @@ def blog(files, out_now):
   at = "https://uael.github.io/furb/"
   (out / "feed.xml").write_text(f'<?xml version="1.0" encoding="utf-8"?>\n<feed xmlns="http://www.w3.org/2005/Atom"><title>furb</title><id>{at}blog.html</id><link href="{at}blog.html"/><link rel="self" href="{at}feed.xml"/><updated>{told[0][0]}T00:00:00Z</updated>' + "".join(
     f'<entry><title>{html.escape(title)}</title><id>{at}{name}.html</id><link href="{at}{name}.html"/><updated>{day}T00:00:00Z</updated><author><name>{html.escape(by)}</name></author><summary>{html.escape(about)}</summary></entry>' for day, name, title, by, about in told) + "</feed>\n")
-  (out / "index.html").write_text(first.replace("<link rel=\"stylesheet\"", '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1))
 
 HIDDEN = set()  # online for who has the address, and listed nowhere, until its writer says that it is out
 posts = [*docs.glob("blog/*.md")]
@@ -126,6 +126,8 @@ out_now = [one for one in posts if one.stem not in HIDDEN]
 if out_now: first = first.replace('<a href="https://github.com/uael/furb">', '<a href="blog.html">Blog</a><a href="https://github.com/uael/furb">')  # in the header and in the footer
 header, scene = frame("header"), re.search(r'<div class="scene".*?</div>', first, re.S)[0]
 if posts: blog(posts, out_now)
+if out_now: first = first.replace('<link rel="stylesheet"', '<link rel="alternate" type="application/atom+xml" href="feed.xml">\n<link rel="stylesheet"', 1)
+(out / "index.html").write_text(first)
 page("start", "Getting started with furb", "A first session with furb: connect a model, give it a real task, step in while it works, leave and come back.")
 page("functions", "Turn a recurring task into a function", "How a task that comes back every few weeks becomes a function, then a skill that furb finds by itself, then a weekly run.")
 page("kits", "Kits for furb", "Each kit adds one thing to furb: a command, a page in the window, or something that your agents can do.", '\n<input type="search" id="find" placeholder="Find a kit" aria-label="Find a kit"><p id="none" hidden>No kit here does that. Type <code>/store</code> in furb to find those that others made, or ask your agent to make one.</p>')
@@ -133,6 +135,3 @@ for one in sorted(out.glob("*.html")):  # a window and what a program said are l
   for found in re.finditer(r'<pre(?! class="(?:w |said"))[^>]*>.*?</pre>(<button type="button" class="copy">)?|\bline"><(?!pre|(?:(?!</div>).)*?class="copy")|<blockquote>', one.read_text(), re.S):
     if not found[1]: sys.exit(f"{one.name}: nobody can copy {found[0][:90]!r}. Make it by field() of inks.py")
 
-# The logo is there with the first letters of a page: a tiny picture of it goes along in the text, until the large one has come
-tiny = "data:image/webp;base64," + base64.b64encode((docs / "site/play/fur-40.webp").read_bytes()).decode()
-for one in out.glob("*.html"): one.write_text(one.read_text().replace("url(play/fur-40.webp)", f"url({tiny})"))
