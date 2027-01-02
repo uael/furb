@@ -359,11 +359,14 @@ key esc esc
 send Again
 see Shut
 holds ! ls ~/letters/c'''
-walled-first = '''core real | An agent of a new user writes only into its project from the start, with nothing to turn on, and where furb cannot hold its commands no notice speaks of a setting that nobody made
-model a = await bash("echo hers > ~/hers", ok=None)\ntry: await write("~/his", "hers")\nexcept Exception as x: print("so not:", x)\nsay("Tried")
-say Go
-see Tried
-holds furb log main | grep "so not: ~/his lies outside"
+walled-first = '''core real | An agent of a new user writes only into its project and the $TMPDIR of the one that began it, and where furb cannot hold its commands no notice names a setting
+run await bash("mkdir $TMPDIR/17"); await call("furb", {"do": "begin", "folder": me.cwd, "name": "kid"})
+model*3 await bash("echo > ~/hers", ok=None)\ntry: at = await bash("echo ../h/sessions/*/tmp/17"); await write(f"{at}/{me.name}", "hers"); await bash(f"echo > {at}/{me.name}.b"); await write("~/his", "hers")\nexcept Exception as x: say(x)
+$ furb begin other; furb say main Go; furb say other Go
+holds furb say kid Go
+log main "~/his lies outside"
+log other "17/other lies outside"
+holds echo $(ls ../h/sessions/*/tmp/17) | grep -x 'kid kid.b main main.b'
 holds test ! -e ~/hers || ! sandbox-exec -p '(version 1)(allow default)' true
 $ sleep 2 | furb link > ../link; furb log main --faults >> ../link
 holds ! grep 'write anywhere' ../link'''

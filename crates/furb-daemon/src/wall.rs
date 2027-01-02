@@ -1,6 +1,6 @@
 //! Where an agent may write: the places of the setting `outside`, the wall of macOS round each command, and what that held back.
 
-use crate::{kits::runs, now, settings::text, site::{Counts, Info, Site, shared, top}};
+use crate::{core::is_id, kits::runs, now, settings::text, site::{Counts, Info, Site, shared, top}};
 use furb_log::Log;
 use furb_machine::{Fault, Result};
 use serde_json::{Value, json};
@@ -36,7 +36,9 @@ impl Site {
       // A program writes a file by one beside it, whose name begins so too.
       format!("{}{}", place.display(), if place.is_file() { "*" } else { "" })
     };
-    let mut all: Vec<String> = [own.join("tmp"), own.join("kits"), private.clone(), project.join(".git")].iter().map(|one| real(one).display().to_string()).collect();
+    // Who began it can make a worktree for it there.
+    let parent = is_id(&info.by).then(|| self.folder(&info.by).join("tmp"));
+    let mut all: Vec<String> = [own.join("tmp"), own.join("kits"), private.clone(), project.join(".git")].iter().chain(&parent).map(|one| real(one).display().to_string()).collect();
     all.extend(["/dev", "/tmp", "/var/tmp", "/var/folders"].iter().filter(|one| !at.home.starts_with(real(Path::new(one)))).chain(&places).map(|one| holds(one)));
     all.extend(Some(real(top(&info.folder))).filter(|one| !at.home.starts_with(one) && !real(&at.kept).starts_with(one)).map(|one| one.display().to_string()));
     let programs = programs.into_iter().filter_map(finds).chain(self.program()).filter_map(|one| fs::canonicalize(one).ok()).collect();

@@ -284,7 +284,7 @@ fn among<'a>(info: &'a Info, top: &'a Path, far: bool) -> Option<&'a Path> {
 }
 
 /// Whether this is the id of a session, which no session has as its name.
-fn is_id(name: &str) -> bool { name.len() == 16 && name.bytes().all(|sign| sign.is_ascii_hexdigit()) }
+pub(crate) fn is_id(name: &str) -> bool { name.len() == 16 && name.bytes().all(|sign| sign.is_ascii_hexdigit()) }
 
 /// What ends a name at the begin of a message, or parts two of them.
 fn parts(sign: char) -> bool { sign.is_whitespace() || ",:;".contains(sign) }
