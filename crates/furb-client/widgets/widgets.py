@@ -104,7 +104,7 @@ def screen(below):
   far = behind if middle_ else lambda node: node  # a list leaves the talk in its place, half as bright
   if middle_: sight.over = None
   drawn = lambda card, over_=over_(): [far(loose(node, named=v.name, **{"from": v.first})) for v, node in over_.items() if (v.name == "Question") == card]
-  made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else loose(said_, lift=True)], "views": drawn(False), "card": drawn(True),
+  made = {"head": [far(topped()), far(asked_above()) or ""], "talk": [shown_] if (shown_ := middle_ and show("example")) else [far(show("room")), far(show("new")) or ""], "notices": [None if middle_ else loose(said_, lift=True)], "views": drawn(False), "card": drawn(True),
     "input": [loose(column(asks_, said_, middle_), lift=fresh())] if middle_ else typed_(), "bar": [*last_, *floats, None if middle_ or holder().over else show("foot")]}
   return column(*[node for part in show("frame")["page"] for node in made.get(part, ())])
 @draws("frame")

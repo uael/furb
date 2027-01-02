@@ -1814,6 +1814,18 @@ class Few(Long):
   assert len({*stood}) == 1, stood
 
 
+@law("those = kits_in(size) if", "those = kits_in('normal') if", 'bool(k["on"]) != (name in those)', 'name in those', "if lacks_: run", "if 0: run", 'steps.size = ""; passes()', "0", " + \"  now\" * (size == now_)", "", kits=["setup"])
+def three_sizes(h):
+  """He picks one of three sizes, sees in a session above them what each brings, and has these kits on then. The next step waits until they are so."""
+  comes = ["providers", "rules", "skills", "compact", "images", "store", "git", "agents", "questions", "fleet"]
+  def has(*off): h.told(kit_list=[h.kit(name, on=name not in off, folder=f"/furb/kits/{name}") for name in comes]); h.rest()
+  h.gives |= {"models": [], "providers here": {"claude": ""}, **NO_FINDS, "fleet stands": {"on": False, "devices": []}}; has()
+  h.sends("/onboard").rest(9); h.press("Kits").rest().shows("Changed cart.py", "11 kits  now", no=["This session cost"])
+  h.key("down").shows("This session cost", "Changed cart.py").key("up", "up").shows("image-1.png", no=["Changed cart.py"])
+  h.enter(); assert {line["name"]: line["value"] for line in h.of("set")} == {f"kits.{name}.on": False for name in ("git", "agents", "questions", "fleet")}, h.said
+  h.rest().shows("How much furb"); has("git", "agents", "questions", "fleet"); h.shows(no=["How much furb"])
+  h.press("Kits").rest().shows("Small").key("down", "down").enter(); assert "'guard'" in h.last("run")["code"], h.said
+
 @law('value != "hidden"', "True", 'many and', '0 and', (Side, ', show("side at"))', ")", 'if breadth() or keys.on == "Beside" else "dim"', 'else "dim"'.replace("else", "if 1 else"), 'left_ else "', 'not left_ else "', 'breadth() and show("side at")', '0', 'if fresh() and not (', 'if is_first() and not (', 'int(side_at() == "left")', '0', 'if view.talk.come: aside', 'if 1: aside', 'open_ and knows', 'knows', 'show("side at") or ', "", '"side first" if fresh() and not (aside.now == "side" and open_) else ', "", ' or open_ and knows("does") == "halted"', "", ' and not (aside.now == "side" and open_)'), (Window, 'show("side at") or'), (Parts, 'view.since', 'me.began'))
 def sign_of_the_side(hand):
   """One sign closes and opens the sidebar on both sides, wide and narrow, and a setting hides it, for him alone. At the left it stands one column further from the talk. Beside the logo it begins closed, also once a lost link is back, and never where no model answers."""

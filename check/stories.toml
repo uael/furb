@@ -4142,7 +4142,11 @@ key enter
 see 5 of 6
 see ctrl+b or the icon in the top corner
 holds grep -q 'sidebar = "right"' $TOML
-see Recommended
+see You can answer from your phone
+key up
+gone You can answer from your phone
+key down
+see How much furb do you want
 key enter
 gone ctrl+b or the icon
 see 6 of 6

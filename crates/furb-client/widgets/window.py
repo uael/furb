@@ -6,7 +6,7 @@ me = types.SimpleNamespace(filed=True, was=0.0, next=0.0, heard=0.0, who="", at=
   theme=None, status=None, back="", asked="", barred="", accounts=[], settings=[], machines=[], wrong=[], faults=[], unkept="", had={}, kits={}, notes={}, newer="", tries="", own="", marks=False, held=0.0, waits=None, off={}, left=(), bare=0.0, drawing="", gap="", moved=0, grew=0, slowed=0, slow=0.0, urgent=None)
 out, made, doors, notices, basename = [], [], {}, [], posixpath.basename
 own_kits, all_kits = {}, {}  # the window.py of each kit beside this window, and each kit by its name and the session that made it
-loading, files = "furb", {"furb"}  # whose code is read now, and the names of the code that a fault can name
+loading, files = "furb", {"furb", "window.py"}  # whose code is read now, and the names of the code that a fault can name
 
 def keeping(most):
   """As functools.lru_cache, with a bound on the letters: what is made of a text takes some hundred times its room."""

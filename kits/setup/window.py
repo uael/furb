@@ -68,7 +68,7 @@ def doctor():
 WALK = {"fleet": ("Fleet", "Your phone and your other machines."), "accounts": ("Accounts", "Which accounts furb uses, and in what order."), "model": ("Model", "The model new sessions start with, and how much it thinks."), "settings": ("Config", "The sidebar, animations and other defaults."),
   "kits": ("Kits", "What furb can do, and what you can add."), "import": ("Import", "What other tools left here and at home.")}
 WORTH = {"guard": "Asks before risky commands. Without it, furb never asks.", "tasks": "Keeps a list of what you ask for. A task stays there until it's done."}
-steps = state("onboard", step="", none=False, more=False, since=0, came=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, when he began, and when that step opened
+steps = state("onboard", step="", size="", none=False, more=False, since=0, came=0)  # the one in which he is, whether nobody was signed in there yet, whether he wants to see all settings, when he began, and when that step opened
 def kept(): return me.notes.get("onboard") or []  # the steps that he saw, and "done" once he wants no more of it
 def keeps(*those): note("onboard", [*{*kept(), *those}])
 def is_new(): return view.talk.come and "done" not in kept() and (bool(kept()) or len(stands) < 2)
@@ -133,10 +133,60 @@ def side_at(below):
   if steps.step != "settings" or keys.on != "Config": return below()
   side = setting("sidebar", "left")
   return side if one("Config").at != "side" else "left" if side == "right" else "right"
+SMALL = "providers", "rules", "skills", "compact", "images", "setup", "store"
+MORE = "guard", "inspect", "lessons", "mcp", "schedule", "spending", "tasks", "threads"  # without what needs another program, a phone or his yes
+SIZES = {"small": "Your model, rules and skills, no more", "normal": "Adds a diff view, questions, agents", "full": "Adds tasks, guard, spending and more"}
+def kits_in(size):
+  comes = [name for name, k in me.kits.items() if k["folder"] == f"{me.root}/kits/{name}"]
+  return [*SMALL] if size == "small" else [*dict.fromkeys([*SMALL, *comes, *MORE * (size == "full")])]
+def adds_(size): return [name for name in kits_in(size) if size == "small" or name not in kits_in("small" if size == "normal" else "normal")]
+def brought(kit): return letters(pieces(title_of(kit))) if kit in me.kits else "MCP" if kit == "mcp" else kit.capitalize()
+def has_on(): return {name for name, k in me.kits.items() if k["on"]}
+def size_now(): return next((size for size in SIZES if has_on() & {*kits_in("full")} == {*kits_in(size)}), "")  # "": he chose each himself
+def sizes(size):
+  """Turn on what this size holds, and off what only a larger one does, which keeps its settings. What he added besides stays."""
+  those = kits_in(size); lacks_ = [name for name in those if name not in me.kits]
+  for name, k in me.kits.items():
+    if name in kits_in("full") and bool(k["on"]) != (name in those): send("set", name=f"kits.{name}.on", value=name in those, place="person")
+  if lacks_: run("""import asyncio
+async def adds(kit):
+  try: await install(kit)
+  except Refused as why: return kit, str(why)
+if left := [one for one in await asyncio.gather(*map(adds, {those})) if one]: raise Refused(f"{', '.join(kit for kit, _ in left)} could not be added. All else is on. Pick Full in /onboard to try again: {' '.join(left[0][1].split())[:99]}")""", says=f"Add {many(len(lacks_), 'kit')}", those=lacks_, then=lambda got, why: why and notice(why, "bad", 60))
+  steps.size = size; settles()
+@on("kit_list")
+def settles(*_):
+  """The next step comes once the kits are as he chose, since one of them can be that step."""
+  if steps.size and not [name for name in kits_in("full") if name in me.kits and (name in has_on()) != (name in kits_in(steps.size))]: steps.size = ""; passes()
+def lit_size(): return one("Kits").at if one("Kits").at in SIZES else size_now() or "normal"
+@draws("example")
+def example(below):
+  """A session as each size shows it. Each part names the kit that brings it."""
+  if steps.step != "kits" or steps.more or keys.on != "Kits": return below and below()
+  size, wide, high = lit_size(), min(84, me.width - 2), me.height - 20  # what the three leave to it
+  roomy = high > 17; news_ = adds_(size); those = kits_in(size) if roomy else news_  # a low window shows only what this size adds
+  dim = lambda said: (said, "dim")
+  part = lambda kit, *said: [text(*said, right=(f"  {brought(kit)}", "accent" if kit in news_ else "faint"), cut=True)] * (kit in those)
+  groups = [("fill", part("images", "The total is wrong, see ", ("⊡ image-1.png", "chip-picture"))),
+    ("", [text("The discount came off each item. Now it comes off the sum.")] * roomy),
+    ("", [*part("git", dim("Changed cart.py  "), ("+4", "plus"), " ", ("−1", "minus")), *part("agents", dim("The agent review reads that change")), *part("fleet", dim("You can answer from your phone"))]),
+    ("quiet", [*(asks_ := part("questions", ("Round each price, or only the sum?", "bold"))), *[text(dim("1  "), "Only the sum"), text(dim("2  "), "Each price")] * (bool(asks_) and high > 21)]),
+    ("", [*part("branch", dim("fix-total, pull request #12, checks passed")), *part("web", dim("Read a page on how shops round")), *part("rewind", dim("Go back to before this message")), *part("charts", dim("Before "), beam(10, "accent"), " 49.90   ", dim("now "), beam(9, "accent"), " 45.00"),
+      *part("tasks", dim("Totals are right, 1 of 2 steps done")), *part("guard", dim("Asks you before git push")), *part("spending", dim("This session cost $0.14"))])]
+  if not roomy: groups = [("", [one for _, rows in groups for one in rows][:max(0, high - 4)])]
+  made_ = [x for fill, rows in groups if rows for x in (plate(column(*rows), fill, soft=False) if fill else box(column(*rows), edge="level", pad=2), *[""] * roomy)]
+  side = max(0, me.width - wide) // 2
+  return column(box(column(*[""] * roomy, *made_), edge="none", left=side, inset=side), column(grow=True, yields=True), grow=True)
 def kits_(v, by):
-  wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
-  adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
-  return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
+  if steps.more:
+    wide = max((len(i.left[0][0]) for i in by.values() if i.name in me.kits), default=12)
+    adds = [item(name, [cell(name.capitalize(), wide), (WORTH[name], "dim")], ("add", "accent"), [("enter", "add it", lambda name=name: presses(f"takes {name}"))]) for name in lacking()]
+    return "Kits are furb's extensions. You can turn any of them off.", [goes_on(then_(), "Open this list anytime with /kits."), *[item("", ("Recommended", "dim")), *adds] * bool(adds)]
+  now_ = size_now()
+  def all_(): steps.more, v.at = True, "go"
+  v.opens = [*SIZES].index(now_) if now_ else 0
+  row_ = lambda size: item(size, [cell(size.capitalize(), 10), (SIZES[size], "dim")], (f"{len(kits_in(size))} kits" + "  now" * (size == now_), "dim"), [("enter", "keep it" if size == now_ else "take it", passes if size == now_ else lambda: sizes(size))], said=f"{'Adds ' * (size != 'small')}{', '.join(map(brought, adds_(size)))}")
+  return "How much furb do you want? The example above shows each.", [*[goes_on("Keep the kits I chose")] * (not now_), *map(row_, SIZES), item("all", "Choose each kit", does=[("enter", "see them", all_)])]
 def joined(s): return len([one for one in s.get("devices", ()) if not one.get("removed")]) + len(s.get("computers", ()))
 def fleet_(v, by):
   s = look("fleet", "stands", every=2) or {"on": True}
@@ -161,14 +211,14 @@ def leads(below, v, those):
   if not steps.step or v.name != WALK[steps.step][0]: return below()
   way = walk()
   v.says, rows = globals()[steps.step + "_"](v, {i.name: i for i in those})
-  v.was, v.stays, v.title, v.step = "Setup", True, v.title if getattr(v, "doing", None) else steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
+  v.was, v.stays, v.title, v.step = "Setup", steps.step != "kits" or steps.more, v.title if getattr(v, "doing", None) else steps.step.capitalize(), f"{way.index(steps.step) + 1} of {len(way)}" if steps.step in way else ""
   if v.sought: return those
   first, stood = {"model", *(i.name for i in rows if i.name)}, vars(v).get("stood")  # the model had its own step
   if each := steps.step not in ("accounts", "fleet") and next((i for i in those if i.name and i.name == v.at and i.does), None):  # once he changed the row where he stands, enter goes on: it takes nothing back, and the way on can be out of sight
     so = each.name, each.does[0][1], str(each.left[1:2])
     if not stood or stood[0] != v.at: v.stood = so
     elif stood != so: each.does = [("enter", then_()[0].lower() + then_()[1:], passes), *each.does[1:]]
-  return [*rows, *[i for i in those if i.name not in first] * (not steps.none if steps.step == "accounts" else steps.step != "settings" or steps.more)]
+  return [*rows, *[i for i in those if i.name not in first] * (not steps.none if steps.step == "accounts" else steps.step not in ("settings", "kits") or steps.more)]
 @draws("standing")
 def standing(below):
   """The way on, behind a question of a kit and once a step left a row in the talk, which ends the first page, until his first word."""
