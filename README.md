@@ -12,9 +12,9 @@ It can do this because the model doesn't pick from a list of tools. It writes Py
 
 furb works with your **Claude or ChatGPT subscription**, an API key, OpenRouter, or a model on your own machine. Anthropic hasn't approved furb though, and could restrict your account, so read [the part about Claude](#claude) before you connect that one.
 
-<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="furb saves a way of fixing bugs as the function tdd, and after /clear uses it on the next bug in humanize without being told. In a separate session it starts five agents, and each of them fixes another bug."></picture>
+<picture><source media="(max-width: 767px)" srcset="docs/window-narrow.webp"><img src="docs/window.webp" width="900" alt="A person asks furb for Snake above the message box and plays it while furb works. Five agents fix five bugs at the same time, and they go on while the terminal is closed. In a second session furb writes the function tdd for fixing bugs, and after /clear calls it on the next bug without being told. Then the context is opened and read, and a pull request whose check failed is repaired and merged."></picture>
 
-<p align="center"><sub>Watch what is typed after `/clear`: only a different bug, and furb calls the function that it wrote for the one before. Then another session, with an agent for each bug. Both are real, with Claude Sonnet 5.6, and the waiting is cut.</sub></p>
+<p align="center"><sub>Watch what is typed after <code>/clear</code>: only a different bug, and furb calls the function that it wrote for the one before. These are two real sessions with Claude Sonnet 5.6, and the waiting is cut. Only GitHub is simulated.</sub></p>
 
 ## Install
 
