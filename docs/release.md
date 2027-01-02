@@ -2,7 +2,7 @@ The biggest change in this release is that your computers now work together. You
 
 ## If you have 0.5.0
 
-Type `/update` in furb, and anything that's running goes on meanwhile. Then check these:
+Run the install command at the end of this page. If your furb already has `/update`, that does the same, and anything that's running goes on meanwhile. Then check these:
 
 - **On a Mac, agents only write to your project, the temporary folders and a few caches.** That includes the commands they start, so a build that puts its output somewhere else will fail at first. furb then asks you, and you can allow the place for this project or everywhere. If you know the folder already, add it to "Where agents may write" in `/config`. To get the old behavior back, add `/` there. A list that you made yourself stays as it is.
 - **When a provider's safety check stops the same reply twice, furb asks another model for it.** That model then reads the whole session, and it can belong to another provider that you're signed in to. furb tries the fallback models that you set in `/config`, or else one that isn't more expensive, and your own model goes on after that reply. If you don't want this, turn off "Switch models if a reply is blocked" there.
