@@ -1882,7 +1882,8 @@ def receive(kind, *x):
       def turned(over):
         me.over, what = over, over.removeprefix("tell ").split(" ")[0]
         return any(v.name == what and v.stands() and v.wheel(rows) is not False for v in views()) or any(guarded(kit, name, f, rows) is not False for kit, f, _ in reversed(doors.get(("wheel", what), [])))
-      if any(map(turned, (on_, *around))): me.moved, me.urgent = me.moved + 1, False
+      if v.floats: on_[:6] == "picks " and v.moves(1 if rows > 0 else -1)
+      elif any(map(turned, (on_, *around))): me.moved, me.urgent = me.moved + 1, False
       elif not (v.room and v.wheel(rows) is not False): strikes(name)  # a list at the side turns beside a page too
     case ["goes"]:
       keeps_state()

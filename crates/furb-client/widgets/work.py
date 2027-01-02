@@ -628,7 +628,7 @@ def texts_of(code_):
       if "(" in m[0]: at = re.compile(rf"[ \t\n]*(?:#[^\n]*\n[ \t\n]*)*[+{',' * bool(listed)}]?[ \t\n]*").match(code_, at).end()
     open_, short_, call = each and not each["over"], len(said) < 60, m
     if m["name"]:
-      if not long_ or listed or sum(map(bare_[:m.start()].count, '([{')) > sum(map(bare_[:m.start()].count, ')]}')) or (at < len(code_) if short_ else not is_prose(said)): continue
+      if not long_ or listed or sum(map((had := bare_[:m.start()]).count, '([{')) > sum(map(had.count, ')]}')) or (at < len(code_) if short_ else not is_prose(said)): continue
       call = next((c for c in SAYS.finditer(bare_, at) if re.search(rf"(?<!\blen\()\b{m['name']}\b", bare_[c.end():call_at(bare_, c.end())[1]])), None)
     commas, ends_ = call_at(bare_, call.end("say")) if call else ((), None)
     people = None if open_ or not ends_ else not any(AGENT.match(code_, n, ends_) for n in commas)
@@ -638,6 +638,7 @@ def awaits(a, t, line=1): return "await" in "\n".join(bare(a.code)[:t[5]].split(
 def is_late(a, t):
   """Whether these words stand below their program: behind work, or under a name that a later say() can give. What is written after them then moves neither."""
   return t[4] == "yet" or awaits(a, t) or not OPENS.match(a.code, t[0])["say"] and not SAID.match(spoken(a.code[:a.code.rfind("\n", t[1], bare(a.code).rfind("say(", t[1], t[5])) + 1 or t[0]])[0])
+@functools.lru_cache(20)  # asked thrice a frame
 def spoken(code_):
   """A program as it comes, without what only says words, whose lines are empty, and these texts."""
   texts_ = texts_of(code_)

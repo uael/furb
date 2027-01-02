@@ -453,7 +453,7 @@ f2|Change the model
 f4|See what's in the context
 f6|Change the settings
 f7|Update this window to the latest version
-ctrl+d|Close this window. Running work continues"""
+ctrl+d|Close this window. You choose what happens to running work"""
 def begins_command(c, was=""):
   was, keys.on = was or keys.on, ""
   if any(w["must"] for w in c["words"]): show_view("Words", of=c, was=was)
@@ -579,7 +579,7 @@ class Menu(View):
     x, y = self.at
     rows = [text((what[:1].upper() + what[1:] if f else what, "dim" if not f else "bad" if what.split(" ")[0].lower() in "stop remove retire drop end delete archive".split() else ""), right=[(" esc  ", "dim")] if not f else None, lead="  ", cut=bool(f), fill="mark" if n == self.pick else "", on=f"picks {n}" if f else "") for n, (what, f) in enumerate(self.those)]
     return above(max(0, min(x, me.wide - wide)), max(0, min(y + bool(self.those[0][1]), me.height - tall(column(*rows), wide) - 2)), plate(column(*rows), "float", soft=False, pad=0), wide)
-  def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *self.turning(up=-1, down=1, wheelup=-1, wheeldown=1), *self.closing()]
+  def keys(self): return [("enter", "do it", lambda: self.picks(self.pick)), *self.turning(up=-1, down=1), *self.closing()]
   def moves(self, by):
     self.pick = (self.pick + by) % len(self.those)
     if not self.those[self.pick][1]: self.moves(by)
